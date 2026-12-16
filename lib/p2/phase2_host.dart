@@ -71,7 +71,7 @@ class _Phase2App extends ConsumerWidget {
         }
       },
       child: MaterialApp.router(
-        title: 'Powerbunk Host details',
+        title: 'Powerbunk charger details',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         routerConfig: router,

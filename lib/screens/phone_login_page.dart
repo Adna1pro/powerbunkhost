@@ -279,30 +279,39 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     if (_error != null)
       Text(_error!, style: PbText.bodySmall.copyWith(color: PbColors.error)),
     const SizedBox(height: 8),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton(
-        onPressed: _resendIn > 0 || _busy ? null : _send,
-        child: Text(
-          _resendIn > 0
-              ? 'Resend code in 0:${_resendIn.toString().padLeft(2, '0')}'
-              : 'Resend code',
-          style: PbText.link,
-        ),
+    // A real button with a countdown, not a link. (A1)
+    OutlinedButton.icon(
+      onPressed: _resendIn > 0 || _busy ? null : _send,
+      icon: const Icon(Icons.refresh, size: 18),
+      label: Text(
+        _resendIn > 0
+            ? 'Resend code in 0:${_resendIn.toString().padLeft(2, '0')}'
+            : 'Resend code',
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: PbColors.ink,
+        minimumSize: const Size.fromHeight(48),
+        side: const BorderSide(color: PbColors.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     if (_busy)
       const Padding(
-        padding: EdgeInsets.only(top: 12),
-        child: Center(
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: PbColors.ink,
+        padding: EdgeInsets.only(top: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: PbColors.ink,
+              ),
             ),
-          ),
+            SizedBox(width: 10),
+            Text('Checking code…', style: PbText.bodySmall),
+          ],
         ),
       ),
   ];

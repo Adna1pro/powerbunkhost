@@ -18,7 +18,7 @@ Widget _layout(BuildContext context, {required int step, required String title, 
     backgroundColor: Colors.white,
     body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-        Text('PowerBunk', style: _type(20, weight: FontWeight.w600)),
+        Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
         Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
       ])),
       const Divider(height: 1, color: _border),

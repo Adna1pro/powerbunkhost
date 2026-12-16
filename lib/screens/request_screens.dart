@@ -276,9 +276,9 @@ class _ChargerSummary extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (s.address.isNotEmpty)
+          if (s.displayAddress.isNotEmpty)
             Text(
-              s.address,
+              s.displayAddress,
               style: PbText.bodySmall,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

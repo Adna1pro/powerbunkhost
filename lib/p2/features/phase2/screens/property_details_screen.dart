@@ -59,7 +59,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
       backgroundColor: Colors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-          Text('PowerBunk', style: _type(20, weight: FontWeight.w600)),
+          Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
           Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
         const Divider(height: 1, color: Color(0xFFE5E5E5)),
@@ -91,7 +91,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
               return _VehicleCard(vehicle: v, selected: reg.vehicles.contains(v.id), onTap: () => ctrl.toggleVehicle(v.id));
             }),
             const SizedBox(height: 10),
-            Text('${reg.vehicles.length} vehicle types selected', style: _type(12, color: _muted)),
+            Text('${reg.vehicles.length} vehicle ${reg.vehicles.length == 1 ? 'type' : 'types'} selected', style: _type(12, color: _muted)),
           ]),
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: ok, child: Container(

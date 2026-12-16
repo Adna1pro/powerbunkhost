@@ -66,7 +66,7 @@ class PowerbunkHostWebApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'Powerbunk Host',
+        title: 'Powerbunk',
         debugShowCheckedModeBanner: false,
         theme: buildPbTheme(),
         // Centre the app in a column on wide screens. On a phone browser

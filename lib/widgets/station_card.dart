@@ -102,7 +102,7 @@ class StationCard extends StatelessWidget {
                         [
                           distance,
                           if (hasOp) op,
-                          if (s.address.isNotEmpty) s.address,
+                          if (s.displayAddress.isNotEmpty) s.displayAddress,
                         ].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -127,11 +127,13 @@ class StationCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 8),
+          // Wraps onto a second line on narrow phones instead of cutting
+          // "Share" off at the card edge. (C1)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (onRequest != null) ...[
                   _ActionPill(
@@ -140,7 +142,6 @@ class StationCard extends StatelessWidget {
                     primary: true,
                     onTap: onRequest!,
                   ),
-                  const SizedBox(width: 8),
                 ],
                 if (onAddStop != null) ...[
                   _ActionPill(
@@ -149,7 +150,6 @@ class StationCard extends StatelessWidget {
                     primary: onRequest == null,
                     onTap: onAddStop!,
                   ),
-                  const SizedBox(width: 8),
                 ],
                 _ActionPill(
                   icon: LucideIcons.navigation,
@@ -157,7 +157,6 @@ class StationCard extends StatelessWidget {
                   primary: onRequest == null && onAddStop == null,
                   onTap: onDirections,
                 ),
-                const SizedBox(width: 8),
                 _ActionPill(
                   icon: LucideIcons.bookmark,
                   text: saved
@@ -166,7 +165,6 @@ class StationCard extends StatelessWidget {
                   active: saved,
                   onTap: onSave,
                 ),
-                const SizedBox(width: 8),
                 _ActionPill(
                   icon: LucideIcons.share2,
                   text: 'Share',
@@ -185,12 +183,12 @@ class StationCard extends StatelessWidget {
                 children: [
                   if (s.liveStatus != null)
                     _Chip(icon: LucideIcons.circleDot, text: s.liveStatus!),
+                  // No "Price not listed": most stations don't share a
+                  // price, so the line only added noise. (M7)
                   if (s.price != null)
-                    _Chip(icon: LucideIcons.indianRupee, text: '${s.price}/kWh')
-                  else if (!s.isPowerbunk)
-                    const _Chip(
+                    _Chip(
                       icon: LucideIcons.indianRupee,
-                      text: 'Price not listed',
+                      text: '${s.price}/kWh',
                     ),
                   if (s.hours?.label(DateTime.now()) case final String h)
                     _Chip(icon: LucideIcons.clock, text: h),

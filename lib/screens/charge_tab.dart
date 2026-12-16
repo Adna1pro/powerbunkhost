@@ -1629,7 +1629,7 @@ class _ChargeTabState extends State<ChargeTab> {
         'https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}';
     final String text =
         '${s.name}\n'
-        '${s.address.isEmpty ? '' : '${s.address}\n'}'
+        '${s.displayAddress.isEmpty ? '' : '${s.displayAddress}\n'}'
         '$link\nFound on Powerbunk';
     try {
       await SharePlus.instance.share(ShareParams(text: text, subject: s.name));

@@ -297,7 +297,7 @@ class AvailabilityLayout extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-          Text('PowerBunk', style: avText(20, weight: FontWeight.w600)),
+          Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),
           Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
         const Divider(height: 1, color: avBorder),

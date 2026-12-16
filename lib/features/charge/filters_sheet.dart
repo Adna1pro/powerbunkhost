@@ -325,9 +325,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
                     ],
                   ),
                 ),
-                if (_f.count > 0)
-                  _TextLink('Reset', () => _set(const ChargeFilters())),
-                const SizedBox(width: 4),
+                // One way to clear: "Clear all" at the bottom. (F1)
                 _RoundIcon(
                   icon: LucideIcons.x,
                   label: 'Close',
@@ -554,7 +552,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           title: 'Open now',
           sub: _closedN == 0
               ? 'Hides chargers that are closed right now'
-              : 'Hides $_closedN that are closed right now',
+              : 'Hides $_closedN that ${_closedN == 1 ? 'is' : 'are'} closed right now',
           value: _f.openNow,
           onChanged: (b) => _set(_f.copyWith(openNow: b)),
         ),

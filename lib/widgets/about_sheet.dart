@@ -51,7 +51,7 @@ class _AboutSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Powerbunk Host', style: PbText.h1),
+              const Text('Powerbunk', style: PbText.h1),
               const SizedBox(height: 4),
               FutureBuilder<PackageInfo>(
                 future: PackageInfo.fromPlatform(),
@@ -81,9 +81,9 @@ class _AboutSheet extends StatelessWidget {
               _Link('Terms of Service', () => openLink(kTermsUrl)),
               _Link(kSupportEmail, () => emailSupport()),
               const SizedBox(height: 18),
-              const Text('© 2026 PowerBunk. All rights reserved.', style: PbText.bodySmall),
+              const Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
               TextButton(
-                onPressed: () => showLicensePage(context: context, applicationName: 'Powerbunk Host'),
+                onPressed: () => showLicensePage(context: context, applicationName: 'Powerbunk'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
                 child: const Text('Open-source licences',
                     style: TextStyle(fontFamily: PbText.family, color: PbColors.blue,
