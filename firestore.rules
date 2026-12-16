@@ -616,6 +616,21 @@ service cloud.firestore {
         && (validHostAnswer() || validDriverCancel());
       allow delete: if false;
     }
+    // 14d. EV MODEL CATALOG
+    // The car / bike list for the vehicle pickers. Public info, so anyone
+    // can read it (the app loads it before sign-in). Only an active team
+    // admin may change it from the app; the admin panel uses the Admin
+    // SDK, which skips these rules.
+    match /ev_models/{modelId} {
+      allow read: if true;
+      allow write: if isActiveTeamAdmin();
+    }
+    // Small public settings documents, e.g. app_config/ev_catalog
+    // { version } which tells phones to download the EV list again.
+    match /app_config/{configId} {
+      allow read: if true;
+      allow write: if isActiveTeamAdmin();
+    }
     // 15. ADMIN CHARGER COLLECTION GROUP
     match /{path=**}/chargers/{chargerId} {
       allow list: if isActiveTeamAdmin();

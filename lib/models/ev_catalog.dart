@@ -1,7 +1,12 @@
 // Built from evindia.online, cardekho.com and autocarindia.com (crawled
-// 11 Dec 2026) plus the earlier hand-made list. Add or fix a model by
-// editing its line.
-// 1264 models: 70 cars, 318 two-wheelers, 828 three-wheelers, 48 vans and trucks.
+// 11 Dec 2026) plus the earlier hand-made list.
+//
+// This is the OFFLINE COPY. The live list is the Firestore collection
+// ev_models, which the admin edits (see lib/services/ev_catalog_sync.dart
+// and tools/ev_catalog/README.md). The app uses this list until it has
+// downloaded the online one, so add big batches of new models here too
+// before a release.
+// 1263 models: 70 cars, 318 two-wheelers, 827 three-wheelers, 48 vans and trucks.
 // ignore_for_file: lines_longer_than_80_chars
 import 'package:powerbunkhost/models/body_type.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
@@ -4178,7 +4183,6 @@ const List<EvModel> kEvCatalog = [
     topKmh: 50,
     body: BodyType.cargo3w,
   ),
-  EvModel(VehicleType.threeWheeler, 'Piaggio', 'Ape E-City', [kThreePin]),
   EvModel(
     VehicleType.threeWheeler,
     'Euler',

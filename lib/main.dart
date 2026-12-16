@@ -11,6 +11,7 @@ import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/services/demo_otp_service.dart';
+import 'package:powerbunkhost/services/ev_catalog_sync.dart';
 import 'package:powerbunkhost/services/host_registration_service.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/station_repository.dart';
@@ -69,6 +70,12 @@ class PowerbunkHostApp extends StatelessWidget {
           create: (_) => StationIndex()..init(),
           lazy: false,
           dispose: (_, s) => s.dispose(),
+        ),
+        // EV list for the vehicle pickers: built-in copy first, then the
+        // admin-managed list from Firestore.
+        Provider<EvCatalogSync>(
+          create: (_) => EvCatalogSync()..init(),
+          lazy: false,
         ),
         Provider<SavedRepository>(create: (_) => SavedRepository()),
         Provider<VehicleRepository>(create: (_) => VehicleRepository()),

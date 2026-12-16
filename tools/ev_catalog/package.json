@@ -1,0 +1,11 @@
+{
+  "name": "powerbunk-ev-catalog-tools",
+  "private": true,
+  "description": "Uploads the EV catalog to Firestore (ev_models).",
+  "scripts": {
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  }
+}
