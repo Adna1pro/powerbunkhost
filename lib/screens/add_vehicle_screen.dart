@@ -560,14 +560,22 @@ class _TypeTile extends StatelessWidget {
             children: [
               VehicleGlyph(body: type.defaultBody, size: 36, color: fg),
               const SizedBox(height: 4),
-              Text(
-                type.label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
+              // Side padding + scale down: labels never touch the edges.
+              // (V5)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    type.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -736,7 +744,7 @@ class _ModelCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 spec,
-                maxLines: 1,
+                maxLines: 2, // specs no longer cut off (V4)
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: PbText.family,

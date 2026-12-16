@@ -113,15 +113,21 @@ class BrandBadge extends StatelessWidget {
       brand,
       px: (size * MediaQuery.devicePixelRatioOf(context)).round(),
     );
-    final Widget initials = Center(
-      child: Text(
-        brandInitials(brand),
-        style: TextStyle(
-          fontFamily: PbText.family,
-          fontSize: size * (brandInitials(brand).length > 2 ? 0.26 : 0.32),
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.2,
-          color: PbColors.ink,
+    // Scales down to fit, so "BMW" never wraps onto two lines. (V1)
+    final Widget initials = Padding(
+      padding: EdgeInsets.all(size * 0.14),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          brandInitials(brand),
+          style: TextStyle(
+            fontFamily: PbText.family,
+            fontSize: size * (brandInitials(brand).length > 2 ? 0.26 : 0.32),
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: PbColors.ink,
+          ),
+          maxLines: 1,
         ),
       ),
     );
@@ -132,7 +138,8 @@ class BrandBadge extends StatelessWidget {
         height: size,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: url == null ? PbColors.backdrop : PbColors.white,
+          // One neutral style for logos and initials alike. (V2)
+          color: PbColors.white,
           shape: BoxShape.circle,
           border: Border.all(
             color: selected ? PbColors.ink : PbColors.line,
@@ -148,8 +155,10 @@ class BrandBadge extends StatelessWidget {
                   fit: BoxFit.contain,
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => initials,
+                  // Blank while the logo loads, so initials don't flash
+                  // before it. (V3)
                   frameBuilder: (_, child, frame, sync) =>
-                      frame == null && !sync ? initials : child,
+                      frame == null && !sync ? const SizedBox.shrink() : child,
                 ),
               ),
       ),
