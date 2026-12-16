@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/models/body_type.dart';
 import 'package:powerbunkhost/models/ev_catalog.dart';
 
@@ -102,7 +103,6 @@ class Vehicle {
   }
 }
 
-/// One model in the catalog.
 /// One model in the catalog, with what drivers and the map need to know.
 /// Specs are model-wide: [batteries] lists every pack sold, the rest are
 /// the best figure across versions. Null = not published by our sources.
@@ -156,7 +156,7 @@ class EvModel {
   BodyType get shape => body ?? type.defaultBody;
 
   String get name => '$brand $model';
-  /// Stable Firestore document ID, e.g. "car_tata_nexon-ev".
+  /// Stable Firestore document ID, e.g. "car-tata-nexon-ev".
   /// Type is included because a brand can sell the same model name
   /// in two categories.
   String get id => '${type.name}_$brand $model'
@@ -236,10 +236,39 @@ class EvModel {
   ].join(' · ');
 }
 
+/// The EV list the app uses right now.
+///
+/// It starts as the copy built into the app ([kEvCatalog]), so the
+/// pickers work offline and on the very first launch. EvCatalogSync
+/// swaps in the online list from Firestore once it has it.
+class EvCatalog {
+  EvCatalog._();
+
+  static List<EvModel> _models = kEvCatalog;
+
+  /// Goes up by one each time the list is replaced, so a screen can
+  /// listen and rebuild.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
+  static List<EvModel> get models => _models;
+
+  /// Uses [list] from now on. An empty list is ignored, so a broken
+  /// download can never leave the pickers blank.
+  static void replace(List<EvModel> list) {
+    if (list.isEmpty) return;
+    _models = List<EvModel>.unmodifiable(list);
+    revision.value++;
+  }
+
+  /// Back to the built-in list (used by tests).
+  @visibleForTesting
+  static void reset() => _models = kEvCatalog;
+}
+
 /// The catalog entry for a saved vehicle (null for one typed in by hand).
 EvModel? findModel(String brand, String model) {
   final String b = brand.toLowerCase(), m = model.toLowerCase();
-  for (final EvModel e in kEvCatalog) {
+  for (final EvModel e in EvCatalog.models) {
     if (e.brand.toLowerCase() == b && e.model.toLowerCase() == m) return e;
   }
   return null;
@@ -247,14 +276,14 @@ EvModel? findModel(String brand, String model) {
 
 List<String> brandsOf(VehicleType t) {
   final List<String> out = [];
-  for (final EvModel m in kEvCatalog) {
+  for (final EvModel m in EvCatalog.models) {
     if (m.type == t && !out.contains(m.brand)) out.add(m.brand);
   }
   return out;
 }
 
 List<EvModel> modelsOf(VehicleType t, String brand) => [
-  for (final EvModel m in kEvCatalog)
+  for (final EvModel m in EvCatalog.models)
     if (m.type == t && m.brand == brand) m,
 ];
 
@@ -268,7 +297,7 @@ List<EvModel> searchCatalog(String q) {
   ).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return const [];
   final List<(int, EvModel)> hits = [];
-  for (final EvModel m in kEvCatalog) {
+  for (final EvModel m in EvCatalog.models) {
     final String hay = norm(
       [m.name, m.type.label, m.shape.name, ...m.aliases].join(' '),
     );
