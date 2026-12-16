@@ -807,6 +807,18 @@ class _ChargeTabState extends State<ChargeTab> {
     return r is RenderBox && r.hasSize ? top + r.size.height : top + 150;
   }
 
+  // The route line, built once per route instead of on every rebuild, so
+  // the map plugin doesn't re-send the same polyline each frame. (N4)
+  RouteResult? _linesFor;
+  Set<Polyline> _lines = const {};
+  Set<Polyline> _routeLines() {
+    if (!identical(_linesFor, _route)) {
+      _linesFor = _route;
+      _lines = buildRoutePolylines(_route);
+    }
+    return _lines;
+  }
+
   /// Highest the drawer may go: just under the search bar or trip panel,
   /// so it never slides beneath them on short phones. (M2)
   void _measureSheetMax(double screenH) {
@@ -2240,7 +2252,7 @@ class _ChargeTabState extends State<ChargeTab> {
                     },
                     onCameraIdle: _onIdle,
                     markers: _markers,
-                    polylines: buildRoutePolylines(_route),
+                    polylines: _routeLines(),
                     mapType: _mapType,
                     trafficEnabled: _traffic,
                     padding: EdgeInsets.only(
