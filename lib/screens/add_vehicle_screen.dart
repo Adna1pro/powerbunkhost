@@ -7,6 +7,7 @@ import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:powerbunkhost/widgets/brand_badge.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 import 'package:powerbunkhost/widgets/vehicle_art.dart';
 import 'package:provider/provider.dart';
 
@@ -520,11 +521,8 @@ class _Tap extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      PbPressable(onTap: onTap, child: child);
 }
 
 class _TypeTile extends StatelessWidget {
@@ -545,7 +543,7 @@ class _TypeTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: type.label,
-      child: GestureDetector(
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -905,8 +903,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
               itemCount: items.length,
               itemBuilder: (context, i) {
                 final T it = items[i];
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                return PbPressable(
                   onTap: () => Navigator.of(context).pop(it),
                   child: widget.tile(it, widget.selected(it)),
                 );

@@ -5,6 +5,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Small rounded label, e.g. "Public station".
 class ChargePill extends StatelessWidget {
@@ -194,7 +195,7 @@ class ChargeBarButton extends StatelessWidget {
 /// otherwise a public station (purple number).
 /// One row of the nearby list, Google Maps style: name and distance on the
 /// first line, the specs a driver decides on (power, plugs, ports) below.
-/// No icon on the left: the space goes to the name and the specs.
+/// Shown as a tappable card with a plug tile on the left.
 class ChargeRowCard extends StatelessWidget {
   const ChargeRowCard({
     super.key,
@@ -227,12 +228,15 @@ class ChargeRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A card, not a list line: border, soft shadow, a plug tile on the
+    // left, a chevron on the right and a press effect, so each charger
+    // reads as something to tap.
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
+        scale: 0.98,
         child: AnimatedContainer(
           duration: PbMotion.card,
           padding: EdgeInsets.fromLTRB(
@@ -244,9 +248,34 @@ class ChargeRowCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? PbColors.backdrop : PbColors.white,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? PbColors.ink : PbColors.line,
+              width: selected ? 1.5 : 1,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: selected ? PbColors.ink : PbColors.backdrop,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  LucideIcons.zap,
+                  size: 20,
+                  color: selected ? PbColors.white : PbColors.ink,
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -137,9 +137,21 @@ class BrandBadge extends StatelessWidget {
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           // One neutral style for logos and initials alike. (V2)
           color: PbColors.white,
+          shape: BoxShape.circle,
+          // A soft lift so the badge reads as a button.
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        // Ring drawn on top, so a logo that fills the circle never hides it.
+        foregroundDecoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
             color: selected ? PbColors.ink : PbColors.line,
@@ -148,11 +160,12 @@ class BrandBadge extends StatelessWidget {
         ),
         child: url == null
             ? initials
-            : Padding(
-                padding: EdgeInsets.all(size * 0.16),
+            : SizedBox.expand(
+                // The logo fills the circle edge to edge; the circle clips
+                // the square icon's corners.
                 child: Image.network(
                   url,
-                  fit: BoxFit.contain,
+                  fit: BoxFit.cover,
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => initials,
                   // Blank while the logo loads, so initials don't flash

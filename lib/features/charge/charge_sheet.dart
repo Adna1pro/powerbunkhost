@@ -351,17 +351,8 @@ class ChargeSheet extends StatelessWidget {
               ),
             );
           }
-          if (i < items.length - 1) {
-            children.add(
-              const Divider(
-                height: 1,
-                thickness: 1,
-                indent: 12,
-                endIndent: 12,
-                color: PbColors.line,
-              ),
-            );
-          }
+          // Space between cards instead of divider lines.
+          if (i < items.length - 1) children.add(const SizedBox(height: 8));
         }
       }
     }
