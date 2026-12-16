@@ -3,7 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
+import 'package:google_maps_flutter/google_maps_flutter.dart'
+    show LatLng, LatLngBounds;
 import 'package:http/http.dart' as http;
 import 'package:powerbunkhost/services/google_api.dart';
 
@@ -12,6 +13,66 @@ class PlaceSuggestion {
   final String placeId;
   final String primary;
   final String secondary;
+}
+
+/// A place Google understood: name, address, where, and how big it is.
+class PlaceResult {
+  const PlaceResult({
+    required this.name,
+    required this.address,
+    required this.pos,
+    this.id = '',
+    this.viewport,
+    this.types = const [],
+  });
+
+  final String id;
+  final String name;
+  final String address;
+  final LatLng pos;
+
+  /// The area the place covers (a neighbourhood is km wide, a shop metres).
+  final LatLngBounds? viewport;
+  final List<String> types;
+
+  /// A neighbourhood, town or city (not a single building or street).
+  bool get isArea => types.any(const {
+        'locality',
+        'sublocality',
+        'sublocality_level_1',
+        'sublocality_level_2',
+        'neighborhood',
+        'administrative_area_level_1',
+        'administrative_area_level_2',
+        'administrative_area_level_3',
+        'political',
+        'postal_code',
+      }.contains);
+
+  static PlaceResult? fromPlace(Map p) {
+    final Map? loc = p['location'] as Map?;
+    if (loc == null) return null;
+    LatLngBounds? vp;
+    final Map? v = p['viewport'] as Map?;
+    if (v != null && v['low'] is Map && v['high'] is Map) {
+      LatLng pt(Map m) => LatLng((m['latitude'] as num).toDouble(),
+          (m['longitude'] as num).toDouble());
+      vp = LatLngBounds(
+          southwest: pt(v['low'] as Map), northeast: pt(v['high'] as Map));
+    }
+    return PlaceResult(
+      id: (p['id'] as String?) ?? '',
+      name: ((p['displayName'] as Map?)?['text'] as String?) ?? '',
+      address: (p['formattedAddress'] as String?) ?? '',
+      pos: LatLng((loc['latitude'] as num).toDouble(),
+          (loc['longitude'] as num).toDouble()),
+      viewport: vp,
+      types: [
+        for (final Object? t in (p['types'] as List?) ?? const [])
+          if (t is String) t,
+      ],
+    );
+  }
 }
 
 class PlaceAddress {
@@ -76,6 +137,128 @@ class PlacesService {
       as String,
     ))
         .toList();
+  }
+
+  static const String _placeFields =
+      'id,displayName,formattedAddress,location,viewport,types';
+
+  /// Full details of a suggestion the driver picked.
+  Future<PlaceResult> place(String placeId, String session) async {
+    final res = await http
+        .get(
+          Uri.https('places.googleapis.com', '/v1/places/$placeId',
+              {'sessionToken': session}),
+          headers: GoogleApi.headers(fieldMask: _placeFields),
+        )
+        .timeout(_timeout);
+    if (res.statusCode != 200) {
+      GoogleApi.log('Place Details', res.statusCode, res.body);
+      throw Exception('Place ${res.statusCode}');
+    }
+    final PlaceResult? r =
+        PlaceResult.fromPlace(jsonDecode(res.body) as Map);
+    if (r == null) throw Exception('Place has no location');
+    return r;
+  }
+
+  /// Google Text Search: understands names like "IIT", "Phoenix mall",
+  /// "airport" in context. Results near [near] come first.
+  Future<List<PlaceResult>> textSearch(String query,
+      {LatLng? near, int max = 5}) async {
+    final res = await http
+        .post(
+          Uri.parse('https://places.googleapis.com/v1/places:searchText'),
+          headers: GoogleApi.headers(
+            json: true,
+            fieldMask: _placeFields
+                .split(',')
+                .map((f) => 'places.$f')
+                .join(','),
+          ),
+          body: jsonEncode({
+            'textQuery': query,
+            'regionCode': 'in',
+            'languageCode': 'en',
+            'pageSize': max,
+            if (near != null)
+              'locationBias': {
+                'circle': {
+                  'center': {
+                    'latitude': near.latitude,
+                    'longitude': near.longitude,
+                  },
+                  'radius': 50000.0,
+                },
+              },
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode != 200) {
+      GoogleApi.log('Text Search', res.statusCode, res.body);
+      throw Exception('Text Search ${res.statusCode}');
+    }
+    return [
+      for (final Object? p in (jsonDecode(res.body)['places'] as List?) ?? [])
+        if (p is Map)
+          if (PlaceResult.fromPlace(p) case final PlaceResult r) r,
+    ];
+  }
+
+  /// Geocoding fallback for an address or area name, in India.
+  Future<PlaceResult?> geocode(String query) async {
+    final res = await http
+        .get(
+          Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
+            'address': query,
+            'components': 'country:IN',
+            'language': 'en',
+            'key': GoogleApi.key,
+          }),
+          headers: GoogleApi.headers(),
+        )
+        .timeout(_timeout);
+    final Map body = jsonDecode(res.body) as Map;
+    if (res.statusCode != 200 || body['status'] != 'OK') return null;
+    final Map r = (body['results'] as List).first as Map;
+    final Map g = r['geometry'] as Map;
+    final Map l = g['location'] as Map;
+    LatLngBounds? vp;
+    final Map? v = g['viewport'] as Map?;
+    if (v != null) {
+      LatLng pt(Map m) =>
+          LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble());
+      vp = LatLngBounds(
+          southwest: pt(v['southwest'] as Map),
+          northeast: pt(v['northeast'] as Map));
+    }
+    final String addr = (r['formatted_address'] as String?) ?? query;
+    return PlaceResult(
+      id: (r['place_id'] as String?) ?? '',
+      name: addr.split(',').first,
+      address: addr,
+      pos: LatLng((l['lat'] as num).toDouble(), (l['lng'] as num).toDouble()),
+      viewport: vp,
+      types: [
+        for (final Object? t in (r['types'] as List?) ?? const [])
+          if (t is String) t,
+      ],
+    );
+  }
+
+  /// Best guess for what the driver meant: Text Search, then Geocoding.
+  Future<PlaceResult?> resolve(String query, {LatLng? near}) async {
+    try {
+      final List<PlaceResult> r = await textSearch(query, near: near, max: 1);
+      if (r.isNotEmpty) return r.first;
+    } catch (e) {
+      debugPrint('[places] text search failed: $e');
+    }
+    try {
+      return await geocode(query);
+    } catch (e) {
+      debugPrint('[places] geocode failed: $e');
+      return null;
+    }
   }
 
   Future<LatLng> placeLatLng(String placeId, String session) async {

@@ -16,6 +16,9 @@ class StationIndex {
   static const Duration _checkEvery = Duration(hours: 1);
 
   List<Station> _all = const [];
+  List<Station> _fileStations = const []; // from stations.v1.json
+  // Added while the app runs: Open Charge Map areas and Powerbunk chargers.
+  final Map<String, Station> _extra = {};
   int _version = 0;
   Future<void>? _initFuture;
   Timer? _timer;
@@ -24,7 +27,7 @@ class StationIndex {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   List<Station> get all => _all;
-  bool get isReady => _all.isNotEmpty;
+  bool get isReady => _fileStations.isNotEmpty || _extra.isNotEmpty;
 
   /// Safe to call many times: the work runs once.
   Future<void> init() => _initFuture ??= _start();
@@ -113,9 +116,39 @@ class StationIndex {
   }
 
   void _apply(_Parsed p) {
-    _all = p.stations;
+    _fileStations = p.stations;
     _version = p.version;
+    _merge();
+  }
+
+  /// File stations plus extras; an extra with the same id wins (it is
+  /// newer, e.g. a live Open Charge Map row).
+  void _merge() {
+    final Set<String> extraIds = _extra.keys.toSet();
+    _all = [
+      for (final Station s in _fileStations)
+        if (!extraIds.contains(s.id)) s,
+      ..._extra.values,
+    ];
     revision.value++;
+  }
+
+  /// Adds or refreshes stations fetched for an area (Open Charge Map).
+  void addArea(List<Station> list) {
+    if (list.isEmpty) return;
+    for (final Station s in list) {
+      _extra[s.id] = s;
+    }
+    _merge();
+  }
+
+  /// Replaces every Powerbunk charger with [list].
+  void setPowerbunk(List<Station> list) {
+    _extra.removeWhere((id, s) => s.isPowerbunk);
+    for (final Station s in list) {
+      _extra[s.id] = s;
+    }
+    _merge();
   }
 
   // ---------- queries ----------

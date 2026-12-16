@@ -12,6 +12,12 @@ import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
+import 'package:powerbunkhost/widgets/about_sheet.dart';
+import 'package:powerbunkhost/services/auth_service.dart';
+import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/screens/vehicles_screen.dart';
+import 'package:powerbunkhost/screens/request_screens.dart';
+import 'package:powerbunkhost/screens/green_impact_screen.dart';
 import 'package:provider/provider.dart';
 
 /// Every account now has a Google or email login, so a host can log out and
@@ -167,6 +173,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _closeToRoot() {
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  /// Guest = silent anonymous login. Signed in = a verified phone, or Google.
+  bool get _anon => FirebaseAuth.instance.currentUser?.isAnonymous ?? true;
+  bool get _signedIn => _phone.trim().isNotEmpty || !_anon;
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+    setState(() => _loaded = false);
+    await _load();
+  }
+
+  Future<void> _signInPhone() async {
+    final bool ok = await requirePhone(
+      context,
+      reason: 'Sign in to save your vehicles, request chargers and host.',
+    );
+    if (ok) await _reload();
+  }
+
+  /// Links Google to this account (keeps everything), or signs in to an
+  /// existing Google account (AuthGate then reloads the app for it).
+  Future<void> _google() async {
+    if (_accountBusy) return;
+    setState(() => _accountBusy = true);
+    try {
+      final bool ok = await context.read<AuthService>().signInWithGoogle();
+      if (ok) await _reload();
+    } on AuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  void _openHost() {
+    final OnboardingState s = context.read<OnboardingState>();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    s.setTab(HomeTab.host);
+  }
+
+  Future<void> _becomeHost() async {
+    final bool ok = await requirePhone(
+      context,
+      reason: 'To host a charger, verify your mobile number. '
+          'Drivers and our team use it to reach you.',
+    );
+    if (!ok || !mounted) return;
+    final OnboardingState s = context.read<OnboardingState>();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    s.startAddCharger();
   }
 
   Future<void> _logOut() async {
@@ -332,75 +393,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                      child: ListenableBuilder(
-                        listenable: _name,
-                        builder: (_, __) => _Avatar(
-                          photoUrl: _photoUrl,
-                          name: _name.text,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    const _Section('Account'),
-                    const _Label('Phone number'),
-                    _PhoneTile(text: _phoneShown, onEdit: _editPhone),
-                    const SizedBox(height: 20),
-
-                    const _Label('Name'),
-                    TextField(
-                      controller: _name,
-                      onChanged: _onChanged,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.name],
-                      maxLength: 50,
-                      style: PbText.input,
-                      decoration: _decoration('Your full name'),
-                    ),
-                    const SizedBox(height: 20),
-
-                    const _Label('Email (your login)'),
-                    _PhoneTile(text: _savedEmail.isEmpty ? '-' : _savedEmail),
-                    const SizedBox(height: 24),
-                    _SaveStatus(status: _status),
-                    const SizedBox(height: 28),
-                    const _Section('Preferences'),
-                    const _Label('Open the app on'),
-                    const _DefaultTabPicker(),
-                    const SizedBox(height: 28),
-                    const _Section('Help'),
-                    const SizedBox(height: 20),
-                    _SupportRow(
-                      onTap: () => SupportLauncher.open?.call(),
-                    ),
-                    const SizedBox(height: 36),
-                    if (kShowLogout) ...[
-                      _ActionButton(
-                        label: 'Log out',
-                        icon: LucideIcons.logOut,
-                        busy: _accountBusy,
-                        onTap: _logOut,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    _ActionButton(
-                      label: 'Delete account',
-                      icon: LucideIcons.trash2,
-                      danger: true,
-                      busy: _accountBusy,
-                      onTap: _deleteAccount,
-                    ),
-                    const SizedBox(height: 8),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        'Deleting your account permanently removes your '
-                            'profile and chargers.',
-                        style: PbText.bodySmall,
-                      ),
-                    ),
+                    ...(_signedIn ? _accountView() : _guestView()),
                   ],
                 ),
               ),
@@ -409,6 +402,180 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  /// No account yet: the map works without one; sign in only to do more.
+  List<Widget> _guestView() => [
+        const SizedBox(height: 8),
+        const Text('Hi there', style: PbText.h1),
+        const SizedBox(height: 6),
+        const Text(
+          'Find chargers, search places and get directions without an '
+              'account. Sign in to save vehicles, request chargers and host.',
+          style: PbText.body,
+        ),
+        const SizedBox(height: 24),
+        PbButton(
+          label: 'Continue with phone',
+          icon: LucideIcons.smartphone,
+          color: PbColors.ink,
+          onPressed: _accountBusy ? null : _signInPhone,
+        ),
+        const SizedBox(height: 12),
+        _ActionButton(
+          label: 'Continue with Google',
+          icon: LucideIcons.logIn,
+          busy: _accountBusy,
+          onTap: _google,
+        ),
+        const SizedBox(height: 32),
+        const _Section('Hosting'),
+        _RowButton(
+          icon: LucideIcons.plugZap,
+          label: 'Become a host',
+          detail: 'List your charger and earn',
+          onTap: _becomeHost,
+        ),
+        const SizedBox(height: 28),
+        const _Section('Help'),
+        _SupportRow(onTap: () => SupportLauncher.open?.call()),
+        const SizedBox(height: 12),
+        _RowButton(
+          icon: LucideIcons.info,
+          label: 'About Powerbunk',
+          onTap: () => showAboutSheet(context),
+        ),
+      ];
+
+  List<Widget> _accountView() {
+    final String email =
+        _savedEmail.isNotEmpty ? _savedEmail : (FirebaseAuth.instance.currentUser?.email ?? '');
+    return [
+      Center(
+        child: ListenableBuilder(
+          listenable: _name,
+          builder: (_, __) => _Avatar(photoUrl: _photoUrl, name: _name.text),
+        ),
+      ),
+      const SizedBox(height: 28),
+      const _Section('Account'),
+      const _Label('Phone number'),
+      _phone.trim().isEmpty
+          ? _PhoneTile(text: 'Add your number', onEdit: _signInPhone)
+          : _PhoneTile(text: _phoneShown, onEdit: _editPhone),
+      const SizedBox(height: 20),
+      const _Label('Name'),
+      TextField(
+        controller: _name,
+        onChanged: _onChanged,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+        maxLength: 50,
+        style: PbText.input,
+        decoration: _decoration('Your full name'),
+      ),
+      const SizedBox(height: 20),
+      if (_anon) ...[
+        const _Label('Google account'),
+        _ActionButton(
+          label: 'Link Google account',
+          icon: LucideIcons.logIn,
+          busy: _accountBusy,
+          onTap: _google,
+        ),
+        const SizedBox(height: 8),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Link it to sign in on a new phone and keep your chargers.',
+            style: PbText.bodySmall,
+          ),
+        ),
+      ] else ...[
+        const _Label('Email (your login)'),
+        _PhoneTile(text: email.isEmpty ? '-' : email),
+      ],
+      const SizedBox(height: 24),
+      _SaveStatus(status: _status),
+      const SizedBox(height: 28),
+      const _Section('Driving'),
+      _RowButton(
+        icon: LucideIcons.car,
+        label: 'My vehicles',
+        detail: 'The map shows chargers that fit',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const VehiclesScreen()),
+        ),
+      ),
+      const SizedBox(height: 12),
+      _RowButton(
+        icon: LucideIcons.history,
+        label: 'Charging requests',
+        detail: 'Sent to Powerbunk hosts',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
+        ),
+      ),
+      const SizedBox(height: 12),
+      _RowButton(
+        icon: LucideIcons.leaf,
+        iconColor: kLeafGreen,
+        label: 'Green impact',
+        detail: 'Money and CO₂ saved vs petrol',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GreenImpactScreen()),
+        ),
+      ),
+      const SizedBox(height: 28),
+      const _Section('Hosting'),
+      _RowButton(
+        icon: LucideIcons.plugZap,
+        label: 'Host dashboard',
+        detail: 'Chargers, requests and earnings',
+        onTap: _openHost,
+      ),
+      const SizedBox(height: 28),
+      const _Section('Preferences'),
+      const _Label('Open the app on'),
+      const _DefaultTabPicker(),
+      const SizedBox(height: 28),
+      const _Section('Help'),
+      _SupportRow(onTap: () => SupportLauncher.open?.call()),
+      const SizedBox(height: 12),
+      _RowButton(
+        icon: LucideIcons.info,
+        label: 'About Powerbunk',
+        onTap: () => showAboutSheet(context),
+      ),
+      const SizedBox(height: 36),
+      // A phone-only account cannot sign back in after logging out (the
+      // code check is a demo), so Log out appears once Google is linked.
+      if (kShowLogout && !_anon) ...[
+        _ActionButton(
+          label: 'Log out',
+          icon: LucideIcons.logOut,
+          busy: _accountBusy,
+          onTap: _logOut,
+        ),
+        const SizedBox(height: 12),
+      ],
+      _ActionButton(
+        label: 'Delete account',
+        icon: LucideIcons.trash2,
+        danger: true,
+        busy: _accountBusy,
+        onTap: _deleteAccount,
+      ),
+      const SizedBox(height: 8),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4),
+        child: Text(
+          'Deleting your account permanently removes your profile and chargers.',
+          style: PbText.bodySmall,
+        ),
+      ),
+    ];
   }
 
   InputDecoration _decoration(String hint, {bool error = false}) {
@@ -790,9 +957,9 @@ class _DefaultTabPicker extends StatelessWidget {
 
     return Row(
       children: [
-        pill(HomeTab.host, 'Host', LucideIcons.house),
+        pill(HomeTab.charge, 'Map', LucideIcons.map),
         const SizedBox(width: 12),
-        pill(HomeTab.charge, 'Charge', LucideIcons.mapPin),
+        pill(HomeTab.host, 'Host', LucideIcons.plugZap),
       ],
     );
   }
@@ -859,6 +1026,64 @@ class _Section extends StatelessWidget {
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
           color: PbColors.muted,
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlined row with an icon, a label, an optional grey detail and a chevron.
+class _RowButton extends StatelessWidget {
+  const _RowButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.detail,
+    this.iconColor = PbColors.ink,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String? detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: PbColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        side: const BorderSide(color: PbColors.line),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: PbSpace.inputHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: iconColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label,
+                          style: PbText.input.copyWith(color: PbColors.ink)),
+                      if (detail != null)
+                        Text(detail!, style: PbText.bodySmall),
+                    ],
+                  ),
+                ),
+                const Icon(LucideIcons.chevronRight,
+                    size: 20, color: PbColors.muted),
+              ],
+            ),
+          ),
         ),
       ),
     );

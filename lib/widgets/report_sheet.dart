@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_sheet.dart';
 
@@ -134,6 +135,17 @@ class _ReportSheetState extends State<_ReportSheet> {
                   ? null
                   : () => Navigator.of(context)
                   .pop(ReportChoice(_reason!, _note.text.trim())),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  SupportLauncher.open?.call();
+                },
+                child: const Text('Problem with the app? Contact support',
+                    style: PbText.link),
+              ),
             ),
           ],
         ),

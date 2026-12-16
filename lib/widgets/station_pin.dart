@@ -1,3 +1,4 @@
+// lib/widgets/station_pin.dart
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -20,8 +21,8 @@ Future<BitmapDescriptor> _toIcon(
   );
 }
 
-/// Indigo teardrop with an orange dot: a public charging station.
-/// (Your own chargers keep the violet / orange default pins.)
+/// One black teardrop with a white centre. Used for every charger:
+/// public stations and my own hosted chargers.
 Future<BitmapDescriptor> buildStationPinIcon() async {
   const double w = 36, h = 46;
   final ui.PictureRecorder rec = ui.PictureRecorder();
@@ -37,27 +38,19 @@ Future<BitmapDescriptor> buildStationPinIcon() async {
   final Path pin = Path.combine(PathOperation.union, head, tail);
 
   c.drawShadow(pin, const Color(0xFF000000), 2, true);
-  c.drawPath(pin, Paint()..color = PbColors.indigo);
-  c.drawCircle(const Offset(18, 18), 8.5, Paint()..color = PbColors.yellow);
-  c.drawCircle(
-    const Offset(18, 18),
-    8.5,
-    Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2,
-  );
+  c.drawPath(pin, Paint()..color = PbColors.ink);
+  c.drawCircle(const Offset(18, 18), 6.5, Paint()..color = Colors.white);
   return _toIcon(rec, w, h);
 }
 
-/// Purple bubble with a white number: [count] stations close together.
+/// Black circle with a white number: [count] stations close together.
 Future<BitmapDescriptor> buildClusterIcon(int count) async {
   const double s = 48;
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)..scale(_scale);
   const Offset mid = Offset(s / 2, s / 2);
 
-  c.drawCircle(mid, 22, Paint()..color = PbColors.blue);
+  c.drawCircle(mid, 22, Paint()..color = PbColors.ink);
   c.drawCircle(
     mid,
     22,

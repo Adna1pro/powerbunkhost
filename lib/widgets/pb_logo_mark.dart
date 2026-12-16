@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:powerbunkhost/core/brand.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 
-/// The colour PB monogram inside a white circle. Tappable when [onTap] is set.
+/// White PB logo inside a black circle. Tappable when [onTap] is set.
 class PbLogoMark extends StatelessWidget {
   const PbLogoMark({super.key, this.size = 40, this.onTap});
 
@@ -13,20 +12,20 @@ class PbLogoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: onTap != null,
-      label: 'About Powerbunk',
+      label: 'Support',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
           width: size,
           height: size,
-          padding: EdgeInsets.all(size * 0.13),
-          decoration: BoxDecoration(
-            color: PbColors.white,
+          padding: EdgeInsets.all(size * 0.2),
+          decoration: const BoxDecoration(
+            color: PbColors.ink,
             shape: BoxShape.circle,
-            border: Border.all(color: PbColors.line),
           ),
-          child: Image.asset(kLogoMark, fit: BoxFit.contain),
+          child: Image.asset('assets/brand/pb_logo_white.png',
+              fit: BoxFit.contain),
         ),
       ),
     );

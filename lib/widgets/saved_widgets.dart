@@ -123,17 +123,6 @@ class SavedRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: PbColors.yellow,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(LucideIcons.bookmark,
-                  size: 18, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

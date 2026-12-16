@@ -15,6 +15,14 @@ import 'package:powerbunkhost/services/host_registration_service.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/station_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
+import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/services/ocm_service.dart';
+import 'package:powerbunkhost/services/firebase_otp_service.dart';
+import 'package:powerbunkhost/services/google_ev_service.dart';
+import 'package:powerbunkhost/services/engagement_repository.dart';
+import 'package:powerbunkhost/services/public_charger_repository.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:powerbunkhost/services/session_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/auth_gate.dart';
 import 'package:provider/provider.dart';
@@ -47,7 +55,13 @@ class PowerbunkHostApp extends StatelessWidget {
       providers: [
         // Not used for login any more (the OTP screen is skipped); the
         // onboarding state still expects an OtpService until real SMS exists.
-        Provider<OtpService>(create: (_) => DemoOtpService()),
+        // Real SMS once Firebase phone sign-in is set up:
+        // flutter run --dart-define=REAL_OTP=true …
+        Provider<OtpService>(
+          create: (_) => const bool.fromEnvironment('REAL_OTP')
+              ? FirebaseOtpService()
+              : DemoOtpService(),
+        ),
         Provider<AuthService>(create: (_) => AuthService()),
         Provider<UserRepository>(create: (_) => UserRepository()),
         Provider<ChargerRepository>(create: (_) => ChargerRepository()),
@@ -58,6 +72,14 @@ class PowerbunkHostApp extends StatelessWidget {
           dispose: (_, s) => s.dispose(),
         ),
         Provider<SavedRepository>(create: (_) => SavedRepository()),
+        Provider<VehicleRepository>(create: (_) => VehicleRepository()),
+        Provider<SessionRepository>(create: (_) => SessionRepository()),
+        Provider<RequestRepository>(create: (_) => RequestRepository()),
+        Provider<PublicChargerRepository>(
+            create: (_) => PublicChargerRepository()),
+        Provider<OcmService>(create: (_) => OcmService()),
+        Provider<GoogleEvService>(create: (_) => GoogleEvService()),
+        Provider<EngagementRepository>(create: (_) => EngagementRepository()),
         Provider<ReportRepository>(create: (_) => ReportRepository()),
         Provider<HostRegistrationService>(
           create: (_) => MockHostRegistrationService(),

@@ -3,24 +3,39 @@ import 'dart:math' as math;
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:powerbunkhost/features/charge/charge_map_layer.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/features/charge/charge_filters.dart';
+import 'package:powerbunkhost/features/charge/filters_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
+import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/features/charge/charge_search_dropdown.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
+import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
+import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/models/charge_request.dart';
+import 'package:powerbunkhost/screens/request_screens.dart';
+import 'package:powerbunkhost/services/ocm_service.dart';
+import 'package:powerbunkhost/services/public_charger_repository.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
+import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/widgets/report_sheet.dart';
 import 'package:powerbunkhost/widgets/save_tag_sheet.dart';
 import 'package:powerbunkhost/widgets/saved_widgets.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:powerbunkhost/services/routes_service.dart';
 import 'package:powerbunkhost/services/search_history.dart';
-import 'package:powerbunkhost/widgets/about_sheet.dart';
 import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
-import 'package:powerbunkhost/widgets/route_card.dart';
+import 'package:powerbunkhost/features/charge/trip_panel.dart';
+import 'package:powerbunkhost/services/google_ev_service.dart';
+import 'package:powerbunkhost/services/engagement_repository.dart';
+import 'package:powerbunkhost/services/search_intent.dart';
 import 'package:powerbunkhost/widgets/station_card.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
 import 'package:flutter/foundation.dart';
@@ -55,7 +70,11 @@ class ChargeTab extends StatefulWidget {
     required this.onEdit,
     required this.onBell,
     required this.onProfile,
+    this.active = true,
   });
+
+  /// False while the Host screen is shown on top (Back then belongs there).
+  final bool active;
 
   final HomeData data;
 
@@ -90,12 +109,32 @@ class _ChargeTabState extends State<ChargeTab> {
   final SearchHistory _history = SearchHistory();
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _search = TextEditingController();
+  ChargeFilters _filters = const ChargeFilters(); // what the chips set
+
+  /// The chip filters plus the active vehicle's plugs: what the map uses.
+  ChargeFilters get _f =>
+      _filters.plugs != null ? _filters : _filters.withPlugs(_vehicle?.plugs);
+  StreamSubscription<List<Vehicle>>? _vehicleSub;
+  List<Vehicle> _vehicles = const [];
+  Vehicle? get _vehicle {
+    for (final Vehicle v in _vehicles) {
+      if (v.active) return v;
+    }
+    return null;
+  }
+
   final FocusNode _searchFocus = FocusNode();
   final ValueNotifier<double> _extent = ValueNotifier<double>(0.40);
   final ValueNotifier<double> _bearing = ValueNotifier<double>(0);
   late final StationIndex _index;
   late final SavedRepository _savedRepo;
   late final ReportRepository _reportRepo;
+  late final OcmService _ocm;
+  StreamSubscription<List<Station>>? _pubSub;
+  StreamSubscription<List<ChargeRequest>>? _myReqSub;
+
+  /// The driver's request that is still waiting or accepted (one at a time).
+  ChargeRequest? _openRequest;
   StreamSubscription<List<SavedCharger>>? _savedSub;
   Map<String, SavedCharger> _saved = const {};
   bool _showSaved = false;
@@ -113,14 +152,32 @@ class _ChargeTabState extends State<ChargeTab> {
   int _seq = 0;
   bool _searching = false;
   String? _selectedId;
-  PickedPlace? _picked;
+
+  // Trip: a searched place turns the search bar into From / To.
+  // _dest != null = trip mode.
+  TripPoint _from = const TripPoint.me();
+  TripPoint? _dest;
+  List<TripPoint> _via = const []; // charging stops, in order
+  static const int _maxStops = 3;
+  int _placeTab = 0; // drawer: 0 = near the destination, 1 = on the way
+  _Edit _editing = _Edit.none; // a trip field being changed via search
+  int _editIndex = 0;
+  String? _operatorOnly; // "Tata Power" picked up from a search
+  bool _routeFailed = false;
 
   // Driving route (in-app).
   RouteResult? _route;
-  LatLng? _routeTo; // not null = a route is loading or shown
-  String? _routeTitle;
   bool _routeLoading = false;
   int _routeSeq = 0;
+  Object? _alongKey;
+  List<NearItem> _alongCache = const [];
+  Object? _nearKey;
+  List<NearItem> _nearCache = const [];
+  final DraggableScrollableController _sheetCtl =
+      DraggableScrollableController();
+  ScrollController? _sheetScroll;
+  late final GoogleEvService _googleEv;
+  late final EngagementRepository _engage;
 
   // Public stations in the visible map area.
   List<StationHit> _stations = const [];
@@ -169,13 +226,38 @@ class _ChargeTabState extends State<ChargeTab> {
     _index.revision.addListener(_onIndexChanged);
     _savedRepo = context.read<SavedRepository>();
     _reportRepo = context.read<ReportRepository>();
-    _savedSub = _savedRepo.watch().listen(
-          (list) {
-        if (!mounted) return;
-        setState(() => _saved = {for (final s in list) s.stationId: s});
-      },
-      onError: (Object e) => debugPrint('[saved] $e'),
+    _ocm = context.read<OcmService>();
+    _googleEv = context.read<GoogleEvService>();
+    _engage = context.read<EngagementRepository>();
+    final String? me = FirebaseAuth.instance.currentUser?.uid;
+    // Other hosts' live chargers join the map as "Powerbunk" stations.
+    _pubSub = context.read<PublicChargerRepository>().watch().listen(
+      (list) => _index.setPowerbunk([
+        for (final Station x in list)
+          if (x.hostUid != me) x,
+      ]),
+      onError: (Object e) => debugPrint('[public] $e'),
     );
+    _myReqSub = context.read<RequestRepository>().watchMine().listen((list) {
+      if (!mounted) return;
+      ChargeRequest? open;
+      for (final ChargeRequest r in list) {
+        if (r.isOpen) {
+          open = r;
+          break;
+        }
+      }
+      setState(() => _openRequest = open);
+    }, onError: (Object e) => debugPrint('[requests] $e'));
+    _savedSub = _savedRepo.watch().listen((list) {
+      if (!mounted) return;
+      setState(() => _saved = {for (final s in list) s.stationId: s});
+    }, onError: (Object e) => debugPrint('[saved] $e'));
+    _vehicleSub = context.read<VehicleRepository>().watch().listen((list) {
+      if (!mounted) return;
+      setState(() => _vehicles = list);
+      _rebuildClusters();
+    }, onError: (Object e) => debugPrint('[vehicles] $e'));
     widget.focus.addListener(_onFocus);
     _searchFocus.addListener(_onSearchFocus);
     _history.load().then((r) {
@@ -210,6 +292,10 @@ class _ChargeTabState extends State<ChargeTab> {
     _searchFocus.removeListener(_onSearchFocus);
     _stopSensors();
     _savedSub?.cancel();
+    _vehicleSub?.cancel();
+    _pubSub?.cancel();
+    _myReqSub?.cancel();
+    _sheetCtl.dispose();
     _idleTimer?.cancel();
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
@@ -220,6 +306,22 @@ class _ChargeTabState extends State<ChargeTab> {
     _extent.dispose();
     _bearing.dispose();
     super.dispose();
+  }
+
+  /// Vehicle tray: makes [id] the active vehicle (null = any vehicle).
+  Future<void> _pickVehicle(String? id) async {
+    try {
+      await context.read<VehicleRepository>().setActive(id);
+    } catch (e) {
+      debugPrint('[vehicles] switch failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't switch vehicle. Check your connection."),
+          ),
+        );
+      }
+    }
   }
 
   void _onSearchFocus() {
@@ -245,16 +347,17 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _startPosition() {
     _posSub?.cancel();
-    _posSub = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 3,
-      ),
-    ).listen((p) {
-      if (!mounted) return;
-      setState(() => _me = LatLng(p.latitude, p.longitude));
-      _followCamera();
-    }, onError: (_) {});
+    _posSub =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 3,
+          ),
+        ).listen((p) {
+          if (!mounted) return;
+          setState(() => _me = LatLng(p.latitude, p.longitude));
+          _followCamera();
+        }, onError: (_) {});
   }
 
   double _diff(double a, double b) => (((a - b + 540) % 360) - 180).abs();
@@ -294,9 +397,11 @@ class _ChargeTabState extends State<ChargeTab> {
           ? _heading!
           : _cam.bearing;
     }
-    m.moveCamera(CameraUpdate.newCameraPosition(
-      CameraPosition(target: me, zoom: _cam.zoom, bearing: bearing),
-    ));
+    m.moveCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: me, zoom: _cam.zoom, bearing: bearing),
+      ),
+    );
   }
 
   // ---------- location + camera ----------
@@ -319,6 +424,28 @@ class _ChargeTabState extends State<ChargeTab> {
     _located = true;
     _frameIfReady();
     _loadStations(r.position ?? _fallback, isMe: r.position != null);
+    _loadGoogleEv(r.position ?? _fallback);
+  }
+
+  /// Google's EV stations around [p]: adds missing ones and live
+  /// availability to ones we already have (matched within 80 m).
+  Future<void> _loadGoogleEv(LatLng p) async {
+    final List<Station>? g = await _googleEv.near(p);
+    if (g == null || g.isEmpty || !mounted) return;
+    final List<Station> add = [];
+    for (final Station s in g) {
+      final List<StationHit> near = _index.nearest(s.lat, s.lng, limit: 1);
+      if (near.isNotEmpty &&
+          near.first.km < 0.08 &&
+          !near.first.station.isGoogle) {
+        if (s.freeNow != null || s.rating != null || s.openNow != null) {
+          add.add(near.first.station.withGoogle(s));
+        }
+      } else {
+        add.add(s);
+      }
+    }
+    _index.addArea(add);
   }
 
   bool _valid(Charger c) => isValidCharger(c);
@@ -336,13 +463,15 @@ class _ChargeTabState extends State<ChargeTab> {
     final double dLng =
         _radiusKm / (111.0 * math.cos(c.latitude * math.pi / 180));
     try {
-      await m.animateCamera(CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(c.latitude - dLat, c.longitude - dLng),
-          northeast: LatLng(c.latitude + dLat, c.longitude + dLng),
+      await m.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(c.latitude - dLat, c.longitude - dLng),
+            northeast: LatLng(c.latitude + dLat, c.longitude + dLng),
+          ),
+          24,
         ),
-        24,
-      ));
+      );
       _framed = true;
     } catch (_) {}
   }
@@ -361,13 +490,15 @@ class _ChargeTabState extends State<ChargeTab> {
     }
     if (minLat == maxLat && minLng == maxLng) return;
     try {
-      await m.animateCamera(CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(minLat, minLng),
-          northeast: LatLng(maxLat, maxLng),
+      await m.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(minLat, minLng),
+            northeast: LatLng(maxLat, maxLng),
+          ),
+          70,
         ),
-        70,
-      ));
+      );
     } catch (_) {}
   }
 
@@ -428,14 +559,38 @@ class _ChargeTabState extends State<ChargeTab> {
       _bounds = b;
       _stations = hits;
       _origin = c;
-      _originIsMe = me != null &&
+      _originIsMe =
+          me != null &&
           Geolocator.distanceBetween(
-              me.latitude, me.longitude, c.latitude, c.longitude) <
+                me.latitude,
+                me.longitude,
+                c.latitude,
+                c.longitude,
+              ) <
               300;
       _stationsLoading = false;
       _stationsError = false;
     });
     _rebuildClusters();
+    _fetchArea(b);
+  }
+
+  /// Areas outside the stations file (e.g. a search for "Pondicherry"):
+  /// ask Open Charge Map live. The index then refreshes the map by itself.
+  Future<void> _fetchArea(LatLngBounds b) async {
+    if (!_ocm.enabled || _cam.zoom < 9) return;
+    final double lat = (b.northeast.latitude + b.southwest.latitude) / 2;
+    final double lng = (b.northeast.longitude + b.southwest.longitude) / 2;
+    final double radius =
+        Geolocator.distanceBetween(
+          lat,
+          lng,
+          b.northeast.latitude,
+          b.northeast.longitude,
+        ) /
+        1000;
+    final List<Station>? found = await _ocm.area(lat, lng, radius);
+    if (found != null && found.isNotEmpty) _index.addArea(found);
   }
 
   /// Groups close stations into bubbles when the map is zoomed far out.
@@ -457,7 +612,9 @@ class _ChargeTabState extends State<ChargeTab> {
         lngCell * math.cos(_cam.target.latitude * math.pi / 180);
     final Map<String, List<StationHit>> cells = {};
     for (final StationHit h in _stations) {
-      final String key = '${(h.station.lng / lngCell).floor()}_'
+      if (_f.active && !_f.matchesStation(h.station)) continue;
+      final String key =
+          '${(h.station.lng / lngCell).floor()}_'
           '${(h.station.lat / latCell).floor()}';
       (cells[key] ??= []).add(h);
     }
@@ -490,19 +647,28 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   void _pickStation(StationHit h, {bool move = false}) {
-    if (_routeTo != null) _clearRoute(); // a new station closes the route
     setState(() {
       _pickedStation = h;
-      _picked = null;
       _selectedId = h.station.id;
       if (move) _follow = FollowMode.free;
     });
+    _engage.log(h.station, 'view');
+    _showDrawer();
     if (move) {
-      _map?.animateCamera(CameraUpdate.newLatLngZoom(
-        LatLng(h.station.lat, h.station.lng),
-        math.max(_cam.zoom, 14.5),
-      ));
+      _map?.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(h.station.lat, h.station.lng),
+          math.max(_cam.zoom, 14.5),
+        ),
+      );
     }
+  }
+
+  /// "Tata Power" from a search: only that operator's chargers in the list.
+  bool _opOk(Station s) {
+    final String? op = _operatorOnly?.toLowerCase();
+    return op == null ||
+        '${s.name} ${s.operator ?? ''}'.toLowerCase().contains(op);
   }
 
   List<NearItem> _nearItems() {
@@ -521,14 +687,46 @@ class _ChargeTabState extends State<ChargeTab> {
       }
       final double km =
           Geolocator.distanceBetween(o.latitude, o.longitude, c.lat, c.lng) /
-              1000;
-      items.add(NearItem(km, charger: c));
+          1000;
+      if (_f.matchesCharger(c)) items.add(NearItem(km, charger: c));
     }
     for (final StationHit h in _stations.take(_listLimit)) {
-      items.add(NearItem(h.km, hit: h));
+      if ((!_f.active || _f.matchesStation(h.station)) && _opOk(h.station)) {
+        items.add(NearItem(h.km, hit: h));
+      }
     }
-    items.sort((a, b) => a.km.compareTo(b.km));
-    return items;
+    return sortNear(items, _filters.sort);
+  }
+
+  /// The chargers the Filters screen counts from: the ones around (or
+  /// around the destination), before filters.
+  List<Station> _filterPool() {
+    final LatLng? c = _dest == null ? null : _posOf(_dest!);
+    final Iterable<Station> base = c != null
+        ? _index
+              .nearest(c.latitude, c.longitude, limit: 400)
+              .where((h) => h.km <= 10)
+              .map((h) => h.station)
+        : _stations.map((h) => h.station);
+    return base.where(_opOk).toList();
+  }
+
+  Future<void> _openFilters() async {
+    _searchFocus.unfocus();
+    final ChargeFilters? f = await showFiltersSheet(
+      context,
+      initial: _filters,
+      pool: _filterPool(),
+      vehicle: _vehicle,
+    );
+    if (f == null || !mounted || f == _filters) return;
+    setState(() => _filters = f);
+    _rebuildClusters();
+  }
+
+  void _setFilters(ChargeFilters f) {
+    setState(() => _filters = f);
+    _rebuildClusters();
   }
 
   /// Locate button, like Google Maps:
@@ -548,13 +746,15 @@ class _ChargeTabState extends State<ChargeTab> {
         setState(() => _follow = FollowMode.centered);
         // If the list was showing another area, bring it back to me.
         if (!_originIsMe) _loadStations(me, isMe: true);
-        await _map?.animateCamera(CameraUpdate.newCameraPosition(
-          CameraPosition(
-            target: me,
-            zoom: _locateZoom,
-            bearing: _northLock ? 0 : _cam.bearing,
+        await _map?.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: me,
+              zoom: _locateZoom,
+              bearing: _northLock ? 0 : _cam.bearing,
+            ),
           ),
-        ));
+        );
         break;
       case FollowMode.centered:
         if (_northLock) {
@@ -566,15 +766,19 @@ class _ChargeTabState extends State<ChargeTab> {
           return;
         }
         setState(() => _follow = FollowMode.heading);
-        await _map?.animateCamera(CameraUpdate.newCameraPosition(
-          CameraPosition(target: me, zoom: _locateZoom, bearing: _heading!),
-        ));
+        await _map?.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(target: me, zoom: _locateZoom, bearing: _heading!),
+          ),
+        );
         break;
       case FollowMode.heading:
         setState(() => _follow = FollowMode.centered);
-        await _map?.animateCamera(CameraUpdate.newCameraPosition(
-          CameraPosition(target: me, zoom: _locateZoom, bearing: 0),
-        ));
+        await _map?.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(target: me, zoom: _locateZoom, bearing: 0),
+          ),
+        );
         break;
     }
   }
@@ -589,9 +793,11 @@ class _ChargeTabState extends State<ChargeTab> {
       _northLock = true;
       if (_follow == FollowMode.heading) _follow = FollowMode.centered;
     });
-    await _map?.animateCamera(CameraUpdate.newCameraPosition(
-      CameraPosition(target: _cam.target, zoom: _cam.zoom),
-    ));
+    await _map?.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: _cam.target, zoom: _cam.zoom),
+      ),
+    );
   }
 
   /// I moved the map with my fingers: stop following.
@@ -608,8 +814,9 @@ class _ChargeTabState extends State<ChargeTab> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           content: Text(
             text,
             style: const TextStyle(
@@ -622,10 +829,10 @@ class _ChargeTabState extends State<ChargeTab> {
           action: label == null
               ? null
               : SnackBarAction(
-            label: label,
-            textColor: PbColors.orangeTint,
-            onPressed: onTap ?? () {},
-          ),
+                  label: label,
+                  textColor: PbColors.orangeTint,
+                  onPressed: onTap ?? () {},
+                ),
         ),
       );
   }
@@ -633,20 +840,32 @@ class _ChargeTabState extends State<ChargeTab> {
   void _explain(LocationIssue issue) {
     switch (issue) {
       case LocationIssue.servicesOff:
-        _snack('Location is off, so we show chargers around central Chennai.',
-            label: 'Turn on', onTap: _loc.openLocationSettings);
+        _snack(
+          'Location is off, so we show chargers around central Chennai.',
+          label: 'Turn on',
+          onTap: _loc.openLocationSettings,
+        );
         break;
       case LocationIssue.denied:
-        _snack('Allow location to see chargers near you.',
-            label: 'Allow', onTap: _onLocate);
+        _snack(
+          'Allow location to see chargers near you.',
+          label: 'Allow',
+          onTap: _onLocate,
+        );
         break;
       case LocationIssue.deniedForever:
-        _snack('Location is blocked for Powerbunk. Allow it in Settings.',
-            label: 'Settings', onTap: _loc.openAppSettings);
+        _snack(
+          'Location is blocked for Powerbunk. Allow it in Settings.',
+          label: 'Settings',
+          onTap: _loc.openAppSettings,
+        );
         break;
       case LocationIssue.unavailable:
-        _snack("Couldn't find your location. Showing central Chennai.",
-            label: 'Retry', onTap: _onLocate);
+        _snack(
+          "Couldn't find your location. Showing central Chennai.",
+          label: 'Retry',
+          onTap: _onLocate,
+        );
         break;
       case LocationIssue.none:
         break;
@@ -693,74 +912,420 @@ class _ChargeTabState extends State<ChargeTab> {
   String? _distanceTo(LatLng p) {
     final LatLng? me = _me;
     if (me == null) return null;
-    final double km = Geolocator.distanceBetween(
-        me.latitude, me.longitude, p.latitude, p.longitude) /
+    final double km =
+        Geolocator.distanceBetween(
+          me.latitude,
+          me.longitude,
+          p.latitude,
+          p.longitude,
+        ) /
         1000;
     return fmtKm(km);
   }
 
-  // ---------- routes ----------
+  // ---------- trip: place → From / To, stops, route ----------
 
-  /// Draws the driving route from my location to [to] on the map.
-  /// If Google can't give a route, it opens the Google Maps app instead.
-  Future<void> _startRoute(LatLng to, String title) async {
-    if (_me == null) {
+  LatLng? _posOf(TripPoint p) => p.isMe ? _me : p.pos;
+
+  /// Brings the drawer up (details and lists live there, not over the map).
+  void _showDrawer() {
+    if (_sheetCtl.isAttached && _sheetCtl.size < 0.39) {
+      _sheetCtl.animateTo(
+        0.40,
+        duration: PbMotion.sheet,
+        curve: PbMotion.curve,
+      );
+    }
+    final ScrollController? sc = _sheetScroll;
+    if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
+  }
+
+  /// A place was chosen: pin it, show chargers in and around it, and turn
+  /// the search bar into From (my location) / To (the place).
+  Future<void> _openPlace(
+    TripPoint dest, {
+    LatLngBounds? area,
+    bool onTheWay = false,
+  }) async {
+    _closeSearch();
+    setState(() {
+      _dest = dest;
+      _from = const TripPoint.me();
+      _via = const [];
+      _route = null;
+      _routeFailed = false;
+      _placeTab = onTheWay ? 1 : 0;
+      _pickedStation = null;
+      _selectedId = dest.stationId;
+      _follow = FollowMode.free;
+    });
+    _showDrawer();
+    _focusAround(dest.pos!, area);
+    _loadGoogleEv(dest.pos!);
+    _ocm.area(dest.pos!.latitude, dest.pos!.longitude, 10).then((found) {
+      if (found != null && found.isNotEmpty) _index.addArea(found);
+    });
+    await _drive(fit: onTheWay);
+  }
+
+  /// Camera on the place and the chargers around it (5 km, else 10 km).
+  void _focusAround(LatLng c, [LatLngBounds? area]) {
+    final List<NearItem> near = _nearOf(c);
+    final List<LatLng> pts = [
+      c,
+      for (final NearItem it in near.take(8))
+        LatLng(it.hit!.station.lat, it.hit!.station.lng),
+      if (area != null) ...[area.southwest, area.northeast],
+    ];
+    if (pts.length < 2) {
+      _map?.animateCamera(CameraUpdate.newLatLngZoom(c, 14));
+      return;
+    }
+    _fitPoints(pts);
+  }
+
+  /// Chargers within 5 km of [c] (10 km if none), nearest first, with the
+  /// filters, vehicle and operator from the search applied.
+  List<NearItem> _nearOf(LatLng c) {
+    final ChargeFilters f = _f;
+    final String? op = _operatorOnly?.toLowerCase();
+    List<NearItem> pick(double km) => [
+      for (final StationHit h in _index.nearest(
+        c.latitude,
+        c.longitude,
+        limit: 400,
+      ))
+        if (h.km <= km &&
+            (!f.active || f.matchesStation(h.station)) &&
+            (op == null ||
+                '${h.station.name} ${h.station.operator ?? ''}'
+                    .toLowerCase()
+                    .contains(op)))
+          NearItem(h.km, hit: h),
+    ];
+    final List<NearItem> five = pick(5);
+    final List<NearItem> out = sortNear(
+      five.isNotEmpty ? five : pick(10),
+      f.sort,
+    );
+    return out.length > 60 ? out.sublist(0, 60) : out;
+  }
+
+  List<NearItem> _nearDest() {
+    final LatLng? c = _dest == null ? null : _posOf(_dest!);
+    if (c == null) return const [];
+    final ChargeFilters f = _f;
+    final Object key = Object.hash(c, _index.revision.value, f, _operatorOnly);
+    if (key == _nearKey) return _nearCache;
+    _nearKey = key;
+    return _nearCache = _nearOf(c);
+  }
+
+  /// "32 min · 12 km · arrive 6:40 PM" (null while loading).
+  String? get _routeSummary {
+    final RouteResult? r = _route;
+    if (r == null) {
+      if (_routeLoading) return null;
+      return _routeFailed
+          ? 'No route here: Start opens Google Maps'
+          : (_me == null ? 'Turn on location for drive time' : null);
+    }
+    final DateTime at = DateTime.now().add(Duration(seconds: r.seconds));
+    final int h = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    final String clock =
+        '$h:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
+    return '${r.durationLabel} · ${r.distanceLabel} · arrive $clock';
+  }
+
+  /// (Re)draws the route through the stops.
+  Future<void> _drive({bool fit = false}) async {
+    final TripPoint? d = _dest;
+    if (d == null) return;
+    LatLng? from = _posOf(_from), to = _posOf(d);
+    if ((from == null || to == null) && _me == null) {
       final LocationResult r = await _locate();
-      if (!mounted) return;
+      if (!mounted || _dest != d) return;
       if (r.position == null) {
-        _explain(r.issue);
+        setState(() => _routeLoading = false);
         return;
       }
+      from = _posOf(_from);
+      to = _posOf(d);
     }
-    final LatLng from = _me!;
+    if (from == null || to == null) return;
     final int mine = ++_routeSeq;
     setState(() {
       _routeLoading = true;
-      _route = null;
-      _routeTo = to;
-      _routeTitle = title;
-      _follow = FollowMode.free;
+      _routeFailed = false;
     });
     try {
-      final RouteResult r = await _routes.drive(from, to);
+      final RouteResult r = await _routes.drive(
+        from,
+        to,
+        via: [
+          for (final TripPoint v in _via)
+            if (v.pos != null) v.pos!,
+        ],
+      );
       if (!mounted || mine != _routeSeq) return;
       setState(() {
         _route = r;
         _routeLoading = false;
       });
-      _fitPoints(r.points);
+      if (fit || _placeTab == 1) _fitPoints(r.points);
     } catch (e) {
       debugPrint('[route] failed: $e');
       if (!mounted || mine != _routeSeq) return;
       setState(() {
+        _route = null;
         _routeLoading = false;
-        _routeTo = null;
+        _routeFailed = true;
       });
-      _snack("Couldn't draw the route here. Opening Google Maps instead.");
-      _openInMaps(to);
     }
   }
 
-  void _clearRoute() {
+  /// Adds or removes a charger as a stop, then redraws the route.
+  void _toggleStop(StationHit h) {
+    final bool has = _via.any((x) => x.stationId == h.station.id);
+    if (!has && _via.length >= _maxStops) {
+      _snack('Up to $_maxStops stops. Remove one first.');
+      return;
+    }
+    // Keep stops in driving order (the along-route list order).
+    final List<String> order = [
+      for (final NearItem it in _alongRoute()) it.hit!.station.id,
+    ];
+    int rank(TripPoint p) {
+      final int i = order.indexOf(p.stationId ?? '');
+      return i < 0 ? 1 << 20 : i;
+    }
+
+    final List<TripPoint> next = has
+        ? _via.where((x) => x.stationId != h.station.id).toList()
+        : ([
+            ..._via,
+            TripPoint(
+              h.station.name,
+              LatLng(h.station.lat, h.station.lng),
+              stationId: h.station.id,
+            ),
+          ]..sort((a, b) => rank(a).compareTo(rank(b))));
+    setState(() => _via = next);
+    _drive();
+  }
+
+  /// Chargers within 2 km of the route, in driving order. km = how far
+  /// along the route they are. Cached until the route, data or filters change.
+  List<NearItem> _alongRoute() {
+    final RouteResult? r = _route;
+    if (r == null || r.points.length < 2) return const [];
+    final ChargeFilters f = _f;
+    final Object key = Object.hash(
+      identityHashCode(r),
+      _index.revision.value,
+      f,
+    );
+    if (key == _alongKey) return _alongCache;
+
+    // Points about every 300 m, each with its distance from the start.
+    final List<(LatLng, double)> samples = [];
+    double km = 0;
+    LatLng prev = r.points.first;
+    samples.add((prev, 0));
+    for (final LatLng p in r.points.skip(1)) {
+      final double d =
+          Geolocator.distanceBetween(
+            prev.latitude,
+            prev.longitude,
+            p.latitude,
+            p.longitude,
+          ) /
+          1000;
+      km += d;
+      if (km - samples.last.$2 >= 0.3) samples.add((p, km));
+      prev = p;
+    }
+    double minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+    for (final (LatLng p, double _) in samples) {
+      minLat = math.min(minLat, p.latitude);
+      maxLat = math.max(maxLat, p.latitude);
+      minLng = math.min(minLng, p.longitude);
+      maxLng = math.max(maxLng, p.longitude);
+    }
+    const double pad = 0.02; // about 2 km
+    final List<NearItem> out = [];
+    for (final Station s in _index.all) {
+      if (s.lat < minLat - pad || s.lat > maxLat + pad) continue;
+      if (s.lng < minLng - pad || s.lng > maxLng + pad) continue;
+      if (f.active && !f.matchesStation(s)) continue;
+      double best = double.infinity, at = 0;
+      final double cosLat = math.cos(s.lat * math.pi / 180);
+      for (final (LatLng p, double along) in samples) {
+        // Flat-earth distance: fine at 2 km.
+        final double dy = (p.latitude - s.lat) * 111.32;
+        final double dx = (p.longitude - s.lng) * 111.32 * cosLat;
+        final double d = dx * dx + dy * dy;
+        if (d < best) {
+          best = d;
+          at = along;
+        }
+      }
+      if (best <= 4) out.add(NearItem(at, hit: StationHit(s, at)));
+    }
+    // Driving order, unless the driver asked for another order.
+    final bool byOther =
+        f.sort != ChargeSort.relevance && f.sort != ChargeSort.nearest;
+    final List<NearItem> sorted = byOther
+        ? sortNear(out, f.sort)
+        : (out..sort((a, b) => a.km.compareTo(b.km)));
+    _alongKey = key;
+    _alongCache = sorted.length > 60 ? sorted.sublist(0, 60) : sorted;
+    return _alongCache;
+  }
+
+  /// Stop label in the From / To box: "Phoenix EV Hub · 18 min".
+  String _stopLabel(int i) {
+    final RouteResult? r = _route;
+    final String name = _via[i].label;
+    if (r == null || r.legSeconds.length <= i || _routeLoading) return name;
+    int sum = 0;
+    for (int k = 0; k <= i; k++) {
+      sum += r.legSeconds[k];
+    }
+    return '$name · ${fmtDuration(sum)}';
+  }
+
+  /// Leaves trip mode: back to the nearby map.
+  void _exitTrip() {
     _routeSeq++;
     setState(() {
+      _dest = null;
+      _from = const TripPoint.me();
+      _via = const [];
       _route = null;
-      _routeTo = null;
       _routeLoading = false;
+      _routeFailed = false;
+      _placeTab = 0;
+      _editing = _Edit.none;
+      _operatorOnly = null;
+    });
+    _refreshVisible();
+  }
+
+  void _swap() {
+    final TripPoint? d = _dest;
+    if (d == null) return;
+    setState(() {
+      _dest = _from;
+      _from = d;
+      _route = null;
+    });
+    _drive(fit: true);
+  }
+
+  /// Directions to a charger: trip mode with the route and "On the way".
+  void _directionsTo(Station s) {
+    _engage.log(s, 'directions');
+    _openPlace(
+      TripPoint(s.name, LatLng(s.lat, s.lng), stationId: s.id),
+      onTheWay: true,
+    );
+  }
+
+  // Changing a From / To / stop field: the search bar comes back for it.
+  void _startEdit(_Edit e, [int i = 0]) {
+    final String text = switch (e) {
+      _Edit.from => _from.isMe ? '' : _from.label,
+      _Edit.to => (_dest?.isMe ?? true) ? '' : _dest!.label,
+      _Edit.stop => _via[i].label,
+      _ => '',
+    };
+    setState(() {
+      _editing = e;
+      _editIndex = i;
+      _search.text = text;
+      _search.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: text.length,
+      );
+      _matches = const [];
+    });
+    _searchFocus.requestFocus();
+  }
+
+  void _cancelEdit() {
+    _debounce?.cancel();
+    _search.clear();
+    _searchFocus.unfocus();
+    setState(() {
+      _editing = _Edit.none;
+      _matches = const [];
+      _searching = false;
     });
   }
 
-  /// Opens the Google Maps app with turn-by-turn directions.
-  Future<void> _openInMaps(LatLng to) async {
+  void _applyEdit(TripPoint p) {
+    final _Edit e = _editing;
+    _cancelEdit();
+    setState(() {
+      switch (e) {
+        case _Edit.from:
+          _from = p;
+        case _Edit.to:
+          _dest = p;
+          _nearKey = null;
+        case _Edit.stop:
+          _via = [..._via]..[_editIndex] = p;
+        case _Edit.newStop:
+          _via = [..._via, p];
+        case _Edit.none:
+          break;
+      }
+      _route = null;
+    });
+    if (e == _Edit.to && p.pos != null) _focusAround(p.pos!);
+    _drive(fit: e != _Edit.to);
+  }
+
+  /// Opens the Google Maps app with turn-by-turn directions and the stops.
+  Future<void> _startNavigation() async {
+    final TripPoint? d = _dest;
+    if (d == null) return;
+    final LatLng? to = _posOf(d);
+    if (to == null) return;
+    String ll(LatLng p) => '${p.latitude},${p.longitude}';
+    final String origin = _from.isMe ? '' : '&origin=${ll(_from.pos!)}';
+    final List<LatLng> via = [
+      for (final TripPoint v in _via)
+        if (v.pos != null) v.pos!,
+    ];
+    final String wp = via.isEmpty
+        ? ''
+        : '&waypoints=${Uri.encodeComponent(via.map(ll).join('|'))}';
     final Uri uri = Uri.parse(
       'https://www.google.com/maps/dir/?api=1'
-          '&destination=${to.latitude},${to.longitude}&travelmode=driving',
+      '$origin&destination=${ll(to)}$wp&travelmode=driving',
     );
     bool ok = false;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {}
     if (!ok) _snack("Couldn't open Google Maps.");
+  }
+
+  /// Long-press on the map: drop a pin there and plan to it.
+  Future<void> _dropPin(LatLng p) async {
+    String label = 'Dropped pin';
+    try {
+      final PlaceAddress a = await _places.reverseGeocode(p);
+      if (a.title.isNotEmpty) label = a.title;
+    } catch (_) {}
+    if (!mounted) return;
+    if (_editing != _Edit.none) {
+      _applyEdit(TripPoint(label, p));
+    } else {
+      _openPlace(TripPoint(label, p));
+    }
   }
 
   // ---------- save, share, report ----------
@@ -781,6 +1346,7 @@ class _ChargeTabState extends State<ChargeTab> {
         _snack('Removed from saved.');
       } else if (cur == null) {
         await _savedRepo.save(s, tag: c.tag, label: c.label);
+        _engage.log(s, 'save');
         _snack('Saved.');
       } else {
         await _savedRepo.setTag(s.id, tag: c.tag, label: c.label);
@@ -795,7 +1361,8 @@ class _ChargeTabState extends State<ChargeTab> {
   Future<void> _shareStation(Station s) async {
     final String link =
         'https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}';
-    final String text = '${s.name}\n'
+    final String text =
+        '${s.name}\n'
         '${s.address.isEmpty ? '' : '${s.address}\n'}'
         '$link\nFound on Powerbunk';
     try {
@@ -825,25 +1392,39 @@ class _ChargeTabState extends State<ChargeTab> {
   Future<void> _openSaved(SavedCharger s) async {
     final Station? st = _index.byId(s.stationId);
     if (st == null) {
-      _snack('That charger is no longer listed.',
-          label: 'Remove', onTap: () => _savedRepo.remove(s.stationId));
+      _snack(
+        'That charger is no longer listed.',
+        label: 'Remove',
+        onTap: () => _savedRepo.remove(s.stationId),
+      );
       return;
     }
-    final double km = Geolocator.distanceBetween(
-        _cam.target.latitude, _cam.target.longitude, st.lat, st.lng) /
+    final double km =
+        Geolocator.distanceBetween(
+          _cam.target.latitude,
+          _cam.target.longitude,
+          st.lat,
+          st.lng,
+        ) /
         1000;
     _pickStation(StationHit(st, km), move: true);
   }
 
   List<Widget> _savedRows() {
     final List<SavedCharger> list = _saved.values.toList()
-      ..sort((a, b) => (b.savedAt ?? DateTime.now())
-          .compareTo(a.savedAt ?? DateTime.now()));
+      ..sort(
+        (a, b) => (b.savedAt ?? DateTime.now()).compareTo(
+          a.savedAt ?? DateTime.now(),
+        ),
+      );
     if (list.isEmpty) {
       return const [
         SizedBox(height: 16),
-        Text('Nothing saved yet',
-            textAlign: TextAlign.center, style: PbText.cardTitle),
+        Text(
+          'Nothing saved yet',
+          textAlign: TextAlign.center,
+          style: PbText.cardTitle,
+        ),
         SizedBox(height: 6),
         Text(
           'Tap a station on the map, then tap Save to keep it here.',
@@ -855,11 +1436,13 @@ class _ChargeTabState extends State<ChargeTab> {
     }
     final List<Widget> rows = [];
     for (final SavedCharger s in list) {
-      rows.add(SavedRow(
-        saved: s,
-        distance: _distanceTo(LatLng(s.lat, s.lng)),
-        onTap: () => _openSaved(s),
-      ));
+      rows.add(
+        SavedRow(
+          saved: s,
+          distance: _distanceTo(LatLng(s.lat, s.lng)),
+          onTap: () => _openSaved(s),
+        ),
+      );
       rows.add(const SizedBox(height: 12));
     }
     return rows;
@@ -867,9 +1450,14 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- search ----------
 
+  /// Typing: understand the query; ask Google only about the place words
+  /// ("show chargers near Ady" → "Ady").
   void _onQuery(String v) {
     _debounce?.cancel();
-    final String q = v.trim();
+    final SearchIntent it = parseSearch(v);
+    final String q = _editing != _Edit.none
+        ? v.trim()
+        : (it.place.isNotEmpty ? it.place : (it.aboutChargers ? '' : v.trim()));
     if (q.length < 3) {
       _seq++;
       setState(() {
@@ -879,7 +1467,7 @@ class _ChargeTabState extends State<ChargeTab> {
       return;
     }
     setState(() => _searching = true);
-    _debounce = Timer(const Duration(milliseconds: 350), () => _run(q));
+    _debounce = Timer(const Duration(milliseconds: 300), () => _run(q));
   }
 
   Future<void> _run(String q) async {
@@ -888,7 +1476,7 @@ class _ChargeTabState extends State<ChargeTab> {
       final List<PlaceSuggestion> r = await _places.autocomplete(
         q,
         session: _session ??= _places.newSession(),
-        near: _me ?? _fallback,
+        near: _me ?? _cam.target,
       );
       if (!mounted || mine != _seq) return;
       setState(() {
@@ -913,18 +1501,88 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!_valid(c)) continue;
       final String name = c.displayName(widget.data.firstName);
       final String hay =
-      '$name ${c.addressTitle} ${c.addressSubtitle} ${c.locality}'
-          .toLowerCase();
+          '$name ${c.addressTitle} ${c.addressSubtitle} ${c.locality}'
+              .toLowerCase();
       if (words.every(hay.contains)) {
-        out.add(SearchHit(
-          title: name,
-          subtitle: c.addressTitle.isNotEmpty ? c.addressTitle : c.locality,
-          charger: c,
-        ));
+        out.add(
+          SearchHit(
+            title: name,
+            subtitle:
+                'Yours · ${c.addressTitle.isNotEmpty ? c.addressTitle : c.locality}',
+            charger: c,
+          ),
+        );
       }
       if (out.length == 3) break;
     }
     return out;
+  }
+
+  static const Set<String> _searchNoise = {
+    'charger',
+    'chargers',
+    'charging',
+    'charge',
+    'station',
+    'stations',
+    'ev',
+    'near',
+    'nearby',
+    'show',
+    'me',
+    'find',
+    'in',
+    'at',
+    'the',
+    'a',
+    'around',
+    'point',
+    'points',
+    'for',
+    'to',
+    'on',
+    'way',
+    'route',
+  };
+
+  /// Public and Powerbunk chargers whose name, operator or address has
+  /// every word typed ("adyar", "tata power velachery"). Instant.
+  List<SearchHit> _stationHits(String raw) {
+    final List<String> words = [
+      for (final String w in raw.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+        if (w.length > 1 && !_searchNoise.contains(w)) w,
+    ];
+    if (words.isEmpty) return const [];
+    final LatLng c = _me ?? _cam.target;
+    final List<StationHit> found = [];
+    for (final Station s in _index.all) {
+      final String hay = '${s.name} ${s.operator ?? ''} ${s.address}'
+          .toLowerCase();
+      if (words.every(hay.contains)) {
+        found.add(
+          StationHit(
+            s,
+            Geolocator.distanceBetween(c.latitude, c.longitude, s.lat, s.lng) /
+                1000,
+          ),
+        );
+      }
+    }
+    found.sort((a, b) => a.km.compareTo(b.km));
+    return [
+      for (final StationHit h in found.take(4))
+        SearchHit(
+          title: h.station.name,
+          subtitle: [
+            if (h.station.liveStatus != null) h.station.liveStatus!,
+            if (h.station.powerLabel != null) h.station.powerLabel!,
+            if (h.station.connectors.isNotEmpty) h.station.connectorsLabel,
+            if (h.station.operator != null) h.station.operator!,
+          ].join(' · '),
+          station: h.station,
+          distance: fmtKm(h.km),
+        ),
+    ];
   }
 
   void _remember(String text) {
@@ -936,63 +1594,166 @@ class _ChargeTabState extends State<ChargeTab> {
   void _closeSearch() {
     _debounce?.cancel();
     _seq++;
-    _routeSeq++; // a new search ends any route on the map
     _search.clear();
     _searchFocus.unfocus();
     setState(() {
       _matches = const [];
       _searching = false;
       _follow = FollowMode.free;
-      _route = null;
-      _routeTo = null;
-      _routeLoading = false;
     });
   }
 
+  /// A row of the search list was tapped.
   Future<void> _pickHit(SearchHit h) async {
+    final Station? st = h.station;
     final Charger? c = h.charger;
+    if (_editing != _Edit.none) {
+      if (st != null) {
+        _applyEdit(
+          TripPoint(st.name, LatLng(st.lat, st.lng), stationId: st.id),
+        );
+      } else if (c != null) {
+        _applyEdit(TripPoint(h.title, LatLng(c.lat, c.lng)));
+      } else {
+        final PlaceResult? p = await _placeOf(h.place!);
+        if (p != null && mounted) _applyEdit(TripPoint(p.name, p.pos));
+      }
+      return;
+    }
+    if (st != null) {
+      _remember(st.name);
+      _closeSearch();
+      final LatLng me = _me ?? _cam.target;
+      _pickStation(
+        StationHit(
+          st,
+          Geolocator.distanceBetween(
+                me.latitude,
+                me.longitude,
+                st.lat,
+                st.lng,
+              ) /
+              1000,
+        ),
+        move: true,
+      );
+      return;
+    }
     if (c != null) {
       _remember(h.title);
       _closeSearch();
-      setState(() {
-        _pickedStation = null;
-        _picked = PickedPlace(
-          title: h.title,
-          subtitle: h.subtitle,
-          pos: LatLng(c.lat, c.lng),
-          chargerId: c.id,
-        );
-      });
       _focusCharger(c);
       return;
     }
-    final PlaceSuggestion p = h.place!;
+    _remember(h.place!.primary);
+    final PlaceResult? p = await _placeOf(h.place!);
+    if (p == null || !mounted) return;
+    _openPlace(
+      TripPoint(p.name.isEmpty ? h.title : p.name, p.pos),
+      area: p.isArea ? p.viewport : null,
+    );
+  }
+
+  Future<PlaceResult?> _placeOf(PlaceSuggestion s) async {
     final String session = _session ?? _places.newSession();
     _session = null;
-    _remember(p.primary);
-    _closeSearch();
     try {
-      final LatLng pos = await _places.placeLatLng(p.placeId, session);
-      if (!mounted) return;
-      setState(() {
-        _pickedStation = null;
-        _picked = PickedPlace(
-          title: p.primary,
-          subtitle: p.secondary,
-          pos: pos,
-        );
-      });
-      await _map?.animateCamera(CameraUpdate.newLatLngZoom(pos, 16));
+      return await _places.place(s.placeId, session);
     } catch (_) {
-      _snack("Couldn't load that address.");
+      _snack("Couldn't load that place.");
+      return null;
+    }
+  }
+
+  /// Enter / the "understood" row: do what the query asks.
+  ///   "chargers near Adyar"  → trip mode at Adyar, chargers around it
+  ///   "fast CCS2 near me"    → filters on, nearby list
+  ///   "Guindy to OMR"        → route with chargers on the way
+  Future<void> _smartSearch(String text) async {
+    final String raw = text.trim();
+    if (raw.isEmpty) return;
+    final SearchIntent it = parseSearch(raw);
+    final LatLng near = _me ?? _cam.target;
+
+    if (_editing != _Edit.none) {
+      setState(() => _searching = true);
+      final PlaceResult? p = await _places.resolve(raw, near: near);
+      if (!mounted) return;
+      setState(() => _searching = false);
+      if (p == null) {
+        _snack("Couldn't find “$raw”. Try another name.");
+        return;
+      }
+      _applyEdit(TripPoint(p.name, p.pos));
+      return;
+    }
+
+    _remember(raw);
+    // Filters the driver typed become chips they can remove.
+    ChargeFilters f = _filters;
+    if (it.fast) f = f.withType('DC');
+    if (it.minKw != null) f = f.withKw(it.minKw);
+    if (it.plugs.isNotEmpty) f = f.withPlugs(it.plugs);
+    if (it.freeNow) f = f.copyWith(freeNow: true);
+    if (it.openNow) f = f.copyWith(openNow: true);
+    if (it.minRating != null) f = f.copyWith(minRating: it.minRating);
+    if (it.places.isNotEmpty)
+      f = f.copyWith(places: {...f.places, ...it.places});
+    if (it.vehicles.isNotEmpty) {
+      f = f.copyWith(vehicles: {...f.vehicles, ...it.vehicles});
+    }
+    final ChargeSort? sort = switch (it.sort) {
+      'cheapest' => ChargeSort.cheapest,
+      'rating' => ChargeSort.rating,
+      'fastest' => ChargeSort.fastest,
+      'nearest' => ChargeSort.nearest,
+      _ => null,
+    };
+    if (sort != null) f = f.copyWith(sort: sort);
+    setState(() {
+      _filters = f;
+      _operatorOnly = it.operator ?? _operatorOnly;
+      _searching = true;
+    });
+
+    if (it.place.isEmpty) {
+      // "fast chargers near me", "tata power": the nearby list, filtered.
+      _closeSearch();
+      if (_dest != null) _exitTrip();
+      if (_me != null) {
+        _map?.animateCamera(CameraUpdate.newLatLngZoom(_me!, 14));
+      }
+      _rebuildClusters();
+      _showDrawer();
+      return;
+    }
+
+    final PlaceResult? to = await _places.resolve(it.place, near: near);
+    PlaceResult? from;
+    if (it.route && it.routeFrom.isNotEmpty) {
+      from = await _places.resolve(it.routeFrom, near: near);
+    }
+    if (!mounted) return;
+    setState(() => _searching = false);
+    if (to == null) {
+      _snack("Couldn't find “${it.place}”. Try another name.");
+      return;
+    }
+    await _openPlace(
+      TripPoint(to.name.isEmpty ? it.place : to.name, to.pos),
+      area: to.isArea ? to.viewport : null,
+      onTheWay: it.route,
+    );
+    if (from != null && mounted) {
+      setState(() => _from = TripPoint(from!.name, from.pos));
+      _drive(fit: true);
     }
   }
 
   void _useRecent(String text) {
     _search.text = text;
     _search.selection = TextSelection.collapsed(offset: text.length);
-    _searchFocus.requestFocus();
-    _onQuery(text);
+    _smartSearch(text);
   }
 
   // ---------- voice ----------
@@ -1020,8 +1781,9 @@ class _ChargeTabState extends State<ChargeTab> {
       }
       try {
         final locales = await _speech.locales();
-        final bool hasIndia =
-        locales.any((l) => l.localeId.replaceAll('-', '_') == 'en_IN');
+        final bool hasIndia = locales.any(
+          (l) => l.localeId.replaceAll('-', '_') == 'en_IN',
+        );
         _localeId = hasIndia ? 'en_IN' : null; // null = phone's default
       } catch (_) {}
     }
@@ -1050,7 +1812,10 @@ class _ChargeTabState extends State<ChargeTab> {
     _search.text = words;
     _search.selection = TextSelection.collapsed(offset: words.length);
     _onQuery(words);
-    if (r.finalResult == true && mounted) setState(() => _listening = false);
+    if (r.finalResult == true && mounted) {
+      setState(() => _listening = false);
+      if (words.trim().isNotEmpty) _smartSearch(words);
+    }
   }
 
   // ---------- build ----------
@@ -1060,6 +1825,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final List<StationHit> out = [];
     for (final StationHit h in _stations) {
       if (_inCluster.contains(h.station.id)) continue;
+      if (_f.active && !_f.matchesStation(h.station)) continue;
       out.add(h);
       if (out.length >= _pinCap) break;
     }
@@ -1068,7 +1834,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   Set<Marker> get _markers {
     return buildChargeMarkers(
-      chargers: widget.data.chargers,
+      chargers: widget.data.chargers.where(_f.matchesCharger).toList(),
       firstName: widget.data.firstName,
       onChargerTap: (c) => setState(() {
         _selectedId = c.id;
@@ -1080,34 +1846,18 @@ class _ChargeTabState extends State<ChargeTab> {
       onStationTap: _pickStation,
       clusters: _clusters,
       clusterIcons: _clusterIcons,
-      onClusterTap: (c) => _map?.animateCamera(CameraUpdate.newLatLngZoom(
-        c.pos,
-        math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
-      )),
-      picked: _picked,
+      onClusterTap: (c) => _map?.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          c.pos,
+          math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
+        ),
+      ),
+      picked: _dest == null || _dest!.isMe || _dest!.stationId != null
+          ? null
+          : PickedPlace(title: _dest!.label, subtitle: '', pos: _dest!.pos!),
       me: _me,
       meIcon: _heading != null ? _beamIcon : _dotIcon,
       heading: _heading,
-    );
-  }
-
-  /// A card that floats above the sheet (place, station or route card).
-  Widget _cardLayer(BoxConstraints box, Widget child) {
-    return ValueListenableBuilder<double>(
-      valueListenable: _extent,
-      builder: (context, e, _) => Positioned(
-        left: 16,
-        right: 72,
-        bottom: box.maxHeight * e + 12,
-        child: IgnorePointer(
-          ignoring: e > 0.6,
-          child: AnimatedOpacity(
-            duration: PbMotion.quick,
-            opacity: e > 0.6 ? 0 : 1,
-            child: child,
-          ),
-        ),
-      ),
     );
   }
 
@@ -1115,210 +1865,321 @@ class _ChargeTabState extends State<ChargeTab> {
   Widget build(BuildContext context) {
     final double top = MediaQuery.of(context).padding.top;
 
-    return LayoutBuilder(
-      builder: (context, box) => Stack(
-        children: [
-          Positioned.fill(
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerMove: (e) {
-                if (e.delta.distance > 1.5) _dropFollow();
-              },
-              child: GoogleMap(
-                initialCameraPosition: _cam,
-                onMapCreated: (c) {
-                  _map = c;
-                  _frameIfReady();
+    // Back steps out one level: search → charger details → trip → app.
+    return PopScope(
+      canPop: !(widget.active && _hasLayer),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.active) _stepBack();
+      },
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerMove: (e) {
+                  if (e.delta.distance > 1.5) _dropFollow();
                 },
-                onCameraMove: (pos) {
-                  _cam = pos;
-                  if ((pos.bearing - _bearing.value).abs() > 0.5) {
-                    _bearing.value = pos.bearing;
-                  }
-                },
-                onCameraIdle: _onIdle,
-                markers: _markers,
-                polylines: buildRoutePolylines(_route),
-                mapType: _mapType,
-                trafficEnabled: _traffic,
-                padding: EdgeInsets.only(
-                  bottom: _padBottom ?? box.maxHeight * 0.40,
-                ),
-                // We draw our own dot with a heading beam (see _markers).
-                myLocationEnabled: false,
-                myLocationButtonEnabled: false,
-                zoomControlsEnabled: false,
-                mapToolbarEnabled: false,
-                compassEnabled: false,
-                rotateGesturesEnabled: !_northLock,
-                tiltGesturesEnabled: false,
-                onTap: (_) {
-                  _searchFocus.unfocus();
-                  if (_selectedId != null ||
-                      _picked != null ||
-                      _pickedStation != null) {
-                    setState(() {
-                      _selectedId = null;
-                      _picked = null;
-                      _pickedStation = null;
-                    });
-                  }
-                },
-              ),
-            ),
-          ),
-
-          // Draggable "Chargers nearby" sheet.
-          Positioned.fill(
-            child: NotificationListener<DraggableScrollableNotification>(
-              onNotification: (n) {
-                _extent.value = n.extent;
-                // Update the map padding only after the sheet stops moving.
-                _padTimer?.cancel();
-                _padTimer = Timer(const Duration(milliseconds: 150), () {
-                  if (!mounted) return;
-                  final double p = box.maxHeight * math.min(n.extent, 0.40);
-                  if ((p - (_padBottom ?? 0)).abs() > 1) {
-                    setState(() => _padBottom = p);
-                  }
-                });
-                return false;
-              },
-              child: DraggableScrollableSheet(
-                initialChildSize: 0.40,
-                minChildSize: 0.16,
-                maxChildSize: 0.85,
-                snap: true,
-                snapSizes: const [0.16, 0.40, 0.85],
-                builder: (context, sc) => _sheet(sc),
-              ),
-            ),
-          ),
-
-          // One card above the sheet: the route card wins while a route
-          // is loading or shown; otherwise the place or station card.
-          if (_routeTo != null)
-            _cardLayer(
-              box,
-              RouteCard(
-                title: 'To ${_routeTitle ?? 'destination'}',
-                summary: _route == null
-                    ? null
-                    : '${_route!.durationLabel} · ${_route!.distanceLabel}',
-                loading: _routeLoading,
-                onStart: () => _openInMaps(_routeTo!),
-                onClose: _clearRoute,
-              ),
-            )
-          else if (_picked != null)
-            _cardLayer(
-              box,
-              ChargePlaceCard(
-                picked: _picked!,
-                distance: _distanceTo(_picked!.pos),
-                onClose: () => setState(() => _picked = null),
-                onDirections: () => _startRoute(_picked!.pos, _picked!.title),
-              ),
-            )
-          else if (_pickedStation != null)
-              _cardLayer(
-                box,
-                StationCard(
-                  station: _pickedStation!.station,
-                  distance: _distanceTo(LatLng(_pickedStation!.station.lat,
-                      _pickedStation!.station.lng)) ??
-                      fmtKm(_pickedStation!.km),
-                  saved: _saved.containsKey(_pickedStation!.station.id),
-                  savedText: _saved[_pickedStation!.station.id]?.chipText ?? '',
-                  onClose: () => setState(() => _pickedStation = null),
-                  onDirections: () => _startRoute(
-                    LatLng(_pickedStation!.station.lat,
-                        _pickedStation!.station.lng),
-                    _pickedStation!.station.name,
+                child: GoogleMap(
+                  initialCameraPosition: _cam,
+                  onMapCreated: (c) {
+                    _map = c;
+                    _frameIfReady();
+                  },
+                  onCameraMove: (pos) {
+                    _cam = pos;
+                    if ((pos.bearing - _bearing.value).abs() > 0.5) {
+                      _bearing.value = pos.bearing;
+                    }
+                  },
+                  onCameraIdle: _onIdle,
+                  markers: _markers,
+                  polylines: buildRoutePolylines(_route),
+                  mapType: _mapType,
+                  trafficEnabled: _traffic,
+                  padding: EdgeInsets.only(
+                    top: _dest != null ? 150.0 + 50.0 * _via.length : 110,
+                    bottom: _padBottom ?? box.maxHeight * 0.40,
                   ),
-                  onSave: () => _saveStation(_pickedStation!.station),
-                  onShare: () => _shareStation(_pickedStation!.station),
-                  onReport: () => _reportStation(_pickedStation!.station),
+                  // We draw our own dot with a heading beam (see _markers).
+                  myLocationEnabled: false,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: false,
+                  mapToolbarEnabled: false,
+                  compassEnabled: false,
+                  rotateGesturesEnabled: !_northLock,
+                  tiltGesturesEnabled: false,
+                  onTap: (_) {
+                    _searchFocus.unfocus();
+                    if (_selectedId != null || _pickedStation != null) {
+                      setState(() {
+                        _selectedId = null;
+                        _pickedStation = null;
+                      });
+                    }
+                  },
+                  onLongPress: _dropPin,
                 ),
               ),
+            ),
 
-          // Right-hand control stack: layers, compass, locate.
-          // It follows the sheet and hides when the sheet is high.
-          ValueListenableBuilder<double>(
-            valueListenable: _extent,
-            builder: (context, e, _) => Positioned(
+            // Draggable "Chargers nearby" sheet.
+            Positioned.fill(
+              child: NotificationListener<DraggableScrollableNotification>(
+                onNotification: (n) {
+                  _extent.value = n.extent;
+                  // Update the map padding only after the sheet stops moving.
+                  _padTimer?.cancel();
+                  _padTimer = Timer(const Duration(milliseconds: 150), () {
+                    if (!mounted) return;
+                    final double p = box.maxHeight * math.min(n.extent, 0.40);
+                    if ((p - (_padBottom ?? 0)).abs() > 1) {
+                      setState(() => _padBottom = p);
+                    }
+                  });
+                  return false;
+                },
+                child: DraggableScrollableSheet(
+                  controller: _sheetCtl,
+                  initialChildSize: 0.40,
+                  minChildSize: 0.16,
+                  maxChildSize: 0.85,
+                  snap: true,
+                  snapSizes: const [0.16, 0.40, 0.85],
+                  builder: (context, sc) {
+                    _sheetScroll = sc;
+                    return _sheet(sc);
+                  },
+                ),
+              ),
+            ),
+
+            // Right-hand control stack: layers, compass, locate.
+            // It follows the sheet and hides when the sheet is high.
+            ValueListenableBuilder<double>(
+              valueListenable: _extent,
+              builder: (context, e, _) => Positioned(
+                right: 16,
+                bottom: box.maxHeight * e + 12,
+                child: IgnorePointer(
+                  ignoring: e > 0.6,
+                  child: AnimatedOpacity(
+                    duration: PbMotion.quick,
+                    opacity: e > 0.6 ? 0 : 1,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MapControlButton(
+                          icon: LucideIcons.layers,
+                          label: 'Map layers',
+                          active: _mapType != MapType.normal || _traffic,
+                          onTap: _openLayers,
+                        ),
+                        const SizedBox(height: 10),
+                        ValueListenableBuilder<double>(
+                          valueListenable: _bearing,
+                          builder: (context, b, _) => MapControlButton(
+                            label: _northLock
+                                ? 'Unlock north'
+                                : 'Lock map to north',
+                            onTap: _toggleNorthLock,
+                            child: CompassIcon(bearing: b, locked: _northLock),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        MapControlButton(
+                          icon: _follow == FollowMode.heading
+                              ? LucideIcons.navigation
+                              : _follow == FollowMode.centered
+                              ? LucideIcons.locateFixed
+                              : LucideIcons.locate,
+                          label: 'Use current location',
+                          active: _follow != FollowMode.free,
+                          onTap: _onLocate,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Floating search bar + drop-down.
+            Positioned(
+              top: top + 12,
+              left: 16,
               right: 16,
-              bottom: box.maxHeight * e + 12,
-              child: IgnorePointer(
-                ignoring: e > 0.6,
-                child: AnimatedOpacity(
-                  duration: PbMotion.quick,
-                  opacity: e > 0.6 ? 0 : 1,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      MapControlButton(
-                        icon: LucideIcons.layers,
-                        label: 'Map layers',
-                        active: _mapType != MapType.normal || _traffic,
-                        onTap: _openLayers,
-                      ),
-                      const SizedBox(height: 10),
-                      ValueListenableBuilder<double>(
-                        valueListenable: _bearing,
-                        builder: (context, b, _) => MapControlButton(
-                          label: _northLock
-                              ? 'Unlock north'
-                              : 'Lock map to north',
-                          onTap: _toggleNorthLock,
-                          child: CompassIcon(bearing: b, locked: _northLock),
+              child: Column(
+                children: [
+                  if (_editing != _Edit.none)
+                    _editBar()
+                  else if (_dest != null)
+                    TripPanel(
+                      from: _from.label,
+                      to: _dest!.label,
+                      stops: [
+                        for (int i = 0; i < _via.length; i++) _stopLabel(i),
+                      ],
+                      onBack: _exitTrip,
+                      onEditFrom: () => _startEdit(_Edit.from),
+                      onEditTo: () => _startEdit(_Edit.to),
+                      onEditStop: (i) => _startEdit(_Edit.stop, i),
+                      onRemoveStop: (i) {
+                        setState(() => _via = [..._via]..removeAt(i));
+                        _drive();
+                      },
+                      onSwap: _swap,
+                      onAddStop: _via.length >= _maxStops
+                          ? null
+                          : () => _startEdit(_Edit.newStop),
+                    )
+                  else
+                    ChargeSearchBar(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      data: widget.data,
+                      listening: _listening,
+                      onChanged: _onQuery,
+                      onSubmitted: _smartSearch,
+                      onVoice: _toggleVoice,
+                      onClear: () {
+                        _search.clear();
+                        _onQuery('');
+                      },
+                      // Hook: later this opens the Support screen.
+                      onLogoTap: () => SupportLauncher.open?.call(),
+                      onBell: widget.onBell,
+                      onProfile: widget.onProfile,
+                    ),
+                  if (!_searchFocus.hasFocus && _editing == _Edit.none) ...[
+                    const SizedBox(height: 10),
+                    ChargeFilterRow(
+                      filters: _filters,
+                      onOpenAll: _openFilters,
+                      tag: _operatorOnly,
+                      onClearTag: () {
+                        setState(() => _operatorOnly = null);
+                        _rebuildClusters();
+                      },
+                      vehicles: _vehicles,
+                      onPickVehicle: _pickVehicle,
+                      onAddVehicle: () => openAddVehicle(context),
+                      onManageVehicles: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const VehiclesScreen(),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      MapControlButton(
-                        icon: _follow == FollowMode.heading
-                            ? LucideIcons.navigation
-                            : _follow == FollowMode.centered
-                            ? LucideIcons.locateFixed
-                            : LucideIcons.locate,
-                        label: 'Use current location',
-                        active: _follow != FollowMode.free,
-                        onTap: _onLocate,
+                      onChanged: _setFilters,
+                    ),
+                    if (_openRequest != null) ...[
+                      const SizedBox(height: 8),
+                      ChargeRequestBanner(
+                        request: _openRequest!,
+                        onTap: () =>
+                            openRequestStatus(context, _openRequest!.id),
                       ),
                     ],
-                  ),
+                  ],
+                  _dropdown(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool get _hasLayer =>
+      _searchFocus.hasFocus ||
+      _editing != _Edit.none ||
+      _pickedStation != null ||
+      _dest != null;
+
+  void _stepBack() {
+    if (_editing != _Edit.none) {
+      _cancelEdit();
+    } else if (_searchFocus.hasFocus) {
+      _closeSearch();
+    } else if (_pickedStation != null) {
+      setState(() {
+        _pickedStation = null;
+        _selectedId = null;
+      });
+    } else if (_dest != null) {
+      _exitTrip();
+    }
+  }
+
+  /// The search bar while a From / To / stop field is being changed.
+  Widget _editBar() {
+    final String hint = switch (_editing) {
+      _Edit.from => 'Choose start',
+      _Edit.to => 'Choose destination',
+      _ => 'Add a stop: charger or place',
+    };
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2614101F),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            onPressed: _cancelEdit,
+            icon: const Icon(
+              LucideIcons.arrowLeft,
+              size: 20,
+              color: PbColors.ink,
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: _search,
+              focusNode: _searchFocus,
+              autofocus: true,
+              onChanged: _onQuery,
+              onSubmitted: _smartSearch,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: PbColors.ink,
+              ),
+              decoration: InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                hintText: hint,
+                hintStyle: const TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: PbColors.muted,
                 ),
               ),
             ),
           ),
-
-          // Floating search bar + drop-down.
-          Positioned(
-            top: top + 12,
-            left: 16,
-            right: 16,
-            child: Column(
-              children: [
-                ChargeSearchBar(
-                  controller: _search,
-                  focusNode: _searchFocus,
-                  data: widget.data,
-                  listening: _listening,
-                  onChanged: _onQuery,
-                  onVoice: _toggleVoice,
-                  onClear: () {
-                    _search.clear();
-                    _onQuery('');
-                  },
-                  // Hook: later this opens the Support screen.
-                  onLogoTap: () => showAboutSheet(context),
-                  onBell: widget.onBell,
-                  onProfile: widget.onProfile,
-                ),
-                _dropdown(),
-              ],
+          if (_search.text.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear',
+              onPressed: () {
+                _search.clear();
+                _onQuery('');
+              },
+              icon: const Icon(LucideIcons.x, size: 18, color: PbColors.muted),
             ),
-          ),
         ],
       ),
     );
@@ -1327,17 +2188,37 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Works out what the drop-down should list, then lets the widget draw it.
   Widget _dropdown() {
     final String q = _search.text.trim();
+    final bool editing = _editing != _Edit.none;
+    final SearchIntent? it = q.isEmpty ? null : parseSearch(q);
     final List<SearchHit> hits = q.isEmpty
         ? const []
         : [
-      ..._ownHits(q.toLowerCase()),
-      for (final PlaceSuggestion p in _matches)
-        SearchHit(title: p.primary, subtitle: p.secondary, place: p),
-    ];
+            if (!editing) ..._ownHits(q.toLowerCase()),
+            ..._stationHits(q),
+            for (final PlaceSuggestion p in _matches)
+              SearchHit(title: p.primary, subtitle: p.secondary, place: p),
+          ];
+    SmartRow? smart;
+    if (it != null &&
+        !editing &&
+        (it.aboutChargers || it.route || it.place.isNotEmpty)) {
+      final String base = it.route
+          ? 'Route with the chargers on the way'
+          : it.place.isEmpty
+          ? 'Around you'
+          : 'Map and list of chargers there';
+      smart = SmartRow(
+        it.label,
+        _filters.active && !it.hasFilters
+            ? '$base · ${_filters.summary}'
+            : base,
+        route: it.route,
+      );
+    }
     return ChargeSearchDropdown(
       active: _searchFocus.hasFocus || _listening,
       query: q,
-      recents: _recents,
+      recents: editing ? const [] : _recents,
       hits: hits,
       searching: _searching,
       onClearRecents: () async {
@@ -1350,16 +2231,48 @@ class _ChargeTabState extends State<ChargeTab> {
       },
       onUseRecent: _useRecent,
       onPickHit: _pickHit,
+      saved: _saved.values.toList()
+        ..sort(
+          (a, b) => (b.savedAt ?? DateTime.now()).compareTo(
+            a.savedAt ?? DateTime.now(),
+          ),
+        ),
+      onPickSaved: (s) {
+        if (editing) {
+          _applyEdit(
+            TripPoint(s.name, LatLng(s.lat, s.lng), stationId: s.stationId),
+          );
+          return;
+        }
+        _closeSearch();
+        _openSaved(s);
+      },
+      smart: smart,
+      onSmart: () => _smartSearch(q),
+      onMyLocation: _editing == _Edit.from || _editing == _Edit.to
+          ? () => _applyEdit(const TripPoint.me())
+          : null,
+      // Filter while you search; they apply to what the search shows.
+      header: editing
+          ? null
+          : ChargeQuickFilters(
+              filters: _filters,
+              onChanged: _setFilters,
+              onOpenAll: _openFilters,
+            ),
     );
   }
 
   // ---------- sheet ----------
 
   Widget _sheet(ScrollController sc) {
+    final bool trip = _dest != null;
+    final bool way = trip && _placeTab == 1;
+    final StationHit? picked = _pickedStation;
     return ChargeSheet(
       scrollController: sc,
       data: widget.data,
-      items: _nearItems(),
+      items: !trip ? _nearItems() : (way ? _alongRoute() : _nearDest()),
       showSaved: _showSaved,
       savedCount: _saved.length,
       savedRows: _showSaved ? _savedRows() : const [],
@@ -1376,6 +2289,57 @@ class _ChargeTabState extends State<ChargeTab> {
       onOpenCharger: widget.onEdit,
       onPickStation: (h) => _pickStation(h, move: true),
       onAdd: widget.onAdd,
+      filtered: _f.active || _operatorOnly != null,
+      stopIds: {
+        for (final TripPoint v in _via)
+          if (v.stationId != null) v.stationId!,
+      },
+      onToggleStop: way ? _toggleStop : null,
+      detail: picked == null
+          ? null
+          : StationCard(
+              embedded: true,
+              station: picked.station,
+              distance:
+                  _distanceTo(LatLng(picked.station.lat, picked.station.lng)) ??
+                  fmtKm(picked.km),
+              saved: _saved.containsKey(picked.station.id),
+              savedText: _saved[picked.station.id]?.chipText ?? '',
+              onClose: () => setState(() {
+                _pickedStation = null;
+                _selectedId = null;
+              }),
+              onDirections: () => _directionsTo(picked.station),
+              onSave: () => _saveStation(picked.station),
+              onShare: () => _shareStation(picked.station),
+              onReport: () => _reportStation(picked.station),
+              onRequest: picked.station.isPowerbunk
+                  ? () => openRequestCharge(context, picked.station)
+                  : null,
+              onAddStop:
+                  trip &&
+                      !_via.any((v) => v.stationId == picked.station.id) &&
+                      _via.length < _maxStops
+                  ? () => _toggleStop(picked)
+                  : null,
+            ),
+      placeTitle: trip ? _dest!.label : null,
+      placeSummary: _routeSummary,
+      onStart: trip ? _startNavigation : null,
+      placeTab: _placeTab,
+      onPlaceTab: (t) {
+        setState(() => _placeTab = t);
+        if (t == 1 && _route != null) {
+          _fitPoints(_route!.points);
+        } else if (t == 0 && _dest?.pos != null) {
+          _focusAround(_dest!.pos!);
+        }
+      },
+      nearCount: trip ? _nearDest().length : 0,
+      wayCount: trip ? _alongRoute().length : 0,
     );
   }
 }
+
+/// Which trip field the search bar is filling in.
+enum _Edit { none, from, to, stop, newStop }

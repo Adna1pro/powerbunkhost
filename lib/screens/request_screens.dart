@@ -1,0 +1,839 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/models/charge_request.dart';
+import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/models/vehicle.dart';
+import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
+import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:powerbunkhost/services/user_repository.dart';
+import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_header.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Phone first (the host needs to reach the driver), then the request form.
+Future<void> openRequestCharge(BuildContext context, Station charger) async {
+  final bool ok = await requirePhone(
+    context,
+    reason:
+        'Verify your mobile number so the host can reach you '
+        'about your charging request.',
+  );
+  if (!ok || !context.mounted) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => RequestChargeScreen(charger: charger)),
+  );
+}
+
+Future<void> openRequestStatus(BuildContext context, String id) =>
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => RequestStatusScreen(requestId: id)),
+    );
+
+Future<void> _launch(BuildContext context, String url) async {
+  bool ok = false;
+  try {
+    ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Couldn't open that on this phone.")),
+    );
+  }
+}
+
+String _mapsUrl(double lat, double lng) =>
+    'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'
+    '&travelmode=driving';
+
+// ---------------------------------------------------------------------------
+// Send a request
+
+class RequestChargeScreen extends StatefulWidget {
+  const RequestChargeScreen({super.key, required this.charger});
+
+  final Station charger;
+
+  @override
+  State<RequestChargeScreen> createState() => _RequestChargeScreenState();
+}
+
+class _RequestChargeScreenState extends State<RequestChargeScreen> {
+  static const List<(String, int)> _etas = [
+    ('Now', 0),
+    ('15 min', 15),
+    ('30 min', 30),
+    ('1 hour', 60),
+  ];
+
+  final TextEditingController _note = TextEditingController();
+  int _eta = 0;
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(Vehicle? v) async {
+    setState(() => _sending = true);
+    final RequestRepository repo = context.read<RequestRepository>();
+    final UserRepository users = context.read<UserRepository>();
+    try {
+      final String uid = FirebaseAuth.instance.currentUser!.uid;
+      final AppUser? me = await users.getUser(uid);
+      final String id = await repo.send(
+        charger: widget.charger,
+        driverName: me?.name ?? '',
+        driverPhone: me?.phone ?? '',
+        vehicle: v?.name ?? '',
+        plugs: v?.plugs ?? const [],
+        etaMin: _eta,
+        note: _note.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => RequestStatusScreen(requestId: id),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[request] send failed: $e');
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't send the request. Check your connection."),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Station s = widget.charger;
+    final bool open = s.accepting && !s.busy;
+    return Scaffold(
+      backgroundColor: PbColors.cream,
+      body: SafeArea(
+        child: StreamBuilder<List<Vehicle>>(
+          stream: context.read<VehicleRepository>().watch(),
+          builder: (context, snap) {
+            Vehicle? v;
+            for (final Vehicle x in snap.data ?? const <Vehicle>[]) {
+              if (x.active) v = x;
+            }
+            final bool fits =
+                v == null ||
+                s.connectors.isEmpty ||
+                s.connectors.any(v.plugs.contains);
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: PbHeader(
+                    onBack: () => Navigator.of(context).maybePop(),
+                    center: const Text(
+                      'Request to charge',
+                      style: PbText.cardTitle,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    children: [
+                      _ChargerSummary(station: s),
+                      const _Heading('Your vehicle'),
+                      if (v == null)
+                        _RowAction(
+                          icon: LucideIcons.plus,
+                          title: 'Add your EV',
+                          subtitle:
+                              'Optional. Helps the host get the '
+                              'right plug ready.',
+                          onTap: () => openAddVehicle(context),
+                        )
+                      else
+                        _RowAction(
+                          icon: v.type == VehicleType.twoWheeler
+                              ? LucideIcons.scooter
+                              : LucideIcons.car,
+                          title: v.name,
+                          subtitle: fits
+                              ? 'Plugs: ${v.plugsLabel}'
+                              : "This charger's plugs may not fit "
+                                    '(${v.plugsLabel}).',
+                          warn: !fits,
+                        ),
+                      const _Heading('When will you arrive?'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final (String label, int min) in _etas)
+                            _Pill(
+                              label: label,
+                              on: _eta == min,
+                              onTap: () => setState(() => _eta = min),
+                            ),
+                        ],
+                      ),
+                      const _Heading('Note for the host'),
+                      TextField(
+                        controller: _note,
+                        maxLength: 200,
+                        maxLines: 3,
+                        minLines: 2,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: PbText.input.copyWith(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Optional, e.g. "Need about 1 hour"',
+                          hintStyle: PbText.bodySmall,
+                          filled: true,
+                          fillColor: PbColors.backdrop,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(PbRadii.field),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Payments are not in the app yet: pay the host at '
+                        'the charger.',
+                        style: PbText.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: PbSpace.footer,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!open)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            s.busy
+                                ? 'Someone is charging here now. Try again '
+                                      'later or pick another charger.'
+                                : "This host isn't taking requests right now.",
+                            textAlign: TextAlign.center,
+                            style: PbText.bodySmall,
+                          ),
+                        ),
+                      PbButton(
+                        label: 'Send request',
+                        icon: LucideIcons.send,
+                        color: PbColors.ink,
+                        loading: _sending,
+                        onPressed: open && !_sending ? () => _send(v) : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _ChargerSummary extends StatelessWidget {
+  const _ChargerSummary({required this.station});
+
+  final Station station;
+
+  @override
+  Widget build(BuildContext context) {
+    final Station s = station;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        border: Border.all(color: PbColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.name,
+            style: PbText.input.copyWith(fontSize: 17),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (s.address.isNotEmpty)
+            Text(
+              s.address,
+              style: PbText.bodySmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          const SizedBox(height: 10),
+          Text(
+            [
+              if (s.liveStatus != null) s.liveStatus!,
+              if (s.price != null) '₹${s.price}/kWh',
+              if (s.connectors.isNotEmpty) s.connectorsLabel,
+            ].join(' · '),
+            style: PbText.chip.copyWith(fontSize: 14, color: PbColors.ink),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Status of one request (live)
+
+class RequestStatusScreen extends StatelessWidget {
+  const RequestStatusScreen({super.key, required this.requestId});
+
+  final String requestId;
+
+  Future<void> _cancel(BuildContext context) async {
+    try {
+      await context.read<RequestRepository>().cancel(requestId);
+    } catch (e) {
+      debugPrint('[request] cancel failed: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't cancel. Check your connection."),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: PbColors.cream,
+      body: SafeArea(
+        child: StreamBuilder<ChargeRequest?>(
+          stream: context.read<RequestRepository>().watchOne(requestId),
+          builder: (context, snap) {
+            final ChargeRequest? r = snap.data;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: PbHeader(
+                    onBack: () => Navigator.of(context).maybePop(),
+                    center: const Text('Your request', style: PbText.cardTitle),
+                  ),
+                ),
+                if (r == null)
+                  const Expanded(
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: PbColors.ink,
+                        ),
+                      ),
+                    ),
+                  )
+                else ...[
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                      children: [
+                        _Steps(request: r),
+                        const SizedBox(height: 22),
+                        Text(_title(r), style: PbText.h1),
+                        const SizedBox(height: 8),
+                        Text(_body(r), style: PbText.body),
+                        const SizedBox(height: 22),
+                        _Detail(label: 'Charger', value: r.chargerName),
+                        _Detail(label: 'Arrival', value: r.etaLabel),
+                        if (r.vehicle.isNotEmpty)
+                          _Detail(label: 'Vehicle', value: r.vehicle),
+                        if (r.price != null)
+                          _Detail(label: 'Price', value: '₹${r.price}/kWh'),
+                        if (r.amount != null)
+                          _Detail(label: 'Paid', value: '₹${r.amount}'),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: PbSpace.footer,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (r.status == RequestStatus.accepted &&
+                            !r.isExpired) ...[
+                          Row(
+                            children: [
+                              if ((r.hostPhone ?? '').isNotEmpty) ...[
+                                Expanded(
+                                  child: _Outline(
+                                    icon: LucideIcons.phone,
+                                    label: 'Call',
+                                    onTap: () =>
+                                        _launch(context, 'tel:${r.hostPhone}'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _Outline(
+                                    icon: LucideIcons.messageCircle,
+                                    label: 'WhatsApp',
+                                    onTap: () => _launch(
+                                      context,
+                                      'https://wa.me/${r.hostPhone!.replaceAll(RegExp(r'[^0-9]'), '')}'
+                                      '?text=${Uri.encodeComponent('Hi, this is about my Powerbunk charging request at ${r.chargerName}.')}',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                              ],
+                              Expanded(
+                                child: _Outline(
+                                  icon: LucideIcons.navigation,
+                                  label: 'Directions',
+                                  filled: true,
+                                  onTap: () =>
+                                      _launch(context, _mapsUrl(r.lat, r.lng)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (r.isOpen)
+                          TextButton(
+                            onPressed: () => _cancel(context),
+                            child: Text(
+                              'Cancel request',
+                              style: PbText.chip.copyWith(
+                                fontSize: 14.5,
+                                color: PbColors.error,
+                              ),
+                            ),
+                          )
+                        else
+                          PbButton(
+                            label: r.status == RequestStatus.done
+                                ? 'Done'
+                                : 'Find another charger',
+                            color: PbColors.ink,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  static String _title(ChargeRequest r) {
+    if (r.isExpired) return 'No reply yet';
+    return switch (r.status) {
+      RequestStatus.pending => 'Request sent',
+      RequestStatus.accepted => 'Host accepted',
+      RequestStatus.declined => 'Host declined',
+      RequestStatus.cancelled => 'Request cancelled',
+      RequestStatus.done => 'Charging done',
+    };
+  }
+
+  static String _body(ChargeRequest r) {
+    if (r.isExpired) {
+      return "The host hasn't answered in 30 minutes. Try another charger.";
+    }
+    return switch (r.status) {
+      RequestStatus.pending =>
+        "We've asked the host. You'll see their answer here, usually in a "
+            'few minutes.',
+      RequestStatus.accepted =>
+        'The charger is yours. Head there now; call the host if you need '
+            'directions to the spot.',
+      RequestStatus.declined =>
+        "The host can't take you this time. Pick another charger on the map.",
+      RequestStatus.cancelled => 'You cancelled this request.',
+      RequestStatus.done => 'Thanks for charging with Powerbunk.',
+    };
+  }
+}
+
+/// Sent → Accepted → Done, as three short bars.
+class _Steps extends StatelessWidget {
+  const _Steps({required this.request});
+
+  final ChargeRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    final int step = switch (request.status) {
+      RequestStatus.pending => 1,
+      RequestStatus.accepted => 2,
+      RequestStatus.done => 3,
+      _ => 0,
+    };
+    final bool failed = step == 0 || request.isExpired;
+    return Row(
+      children: [
+        for (final (int i, String label) in const [
+          (1, 'Sent'),
+          (2, 'Accepted'),
+          (3, 'Done'),
+        ]) ...[
+          if (i > 1) const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: !failed && i <= step ? PbColors.ink : PbColors.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(label, style: PbText.bodySmall.copyWith(fontSize: 12.5)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// History (Profile → My charging requests)
+
+class MyRequestsScreen extends StatelessWidget {
+  const MyRequestsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: PbColors.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: PbHeader(
+                onBack: () => Navigator.of(context).maybePop(),
+                center: const Text(
+                  'Charging requests',
+                  style: PbText.cardTitle,
+                ),
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<List<ChargeRequest>>(
+                stream: context.read<RequestRepository>().watchMine(),
+                builder: (context, snap) {
+                  final List<ChargeRequest> list = snap.data ?? const [];
+                  if (!snap.hasData) {
+                    return const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: PbColors.ink,
+                        ),
+                      ),
+                    );
+                  }
+                  if (list.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'No requests yet. Tap a Powerbunk charger on the map '
+                        'and choose Request to charge.',
+                        style: PbText.body,
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const Divider(
+                      height: 1,
+                      indent: 12,
+                      endIndent: 12,
+                      color: PbColors.line,
+                    ),
+                    itemBuilder: (context, i) {
+                      final ChargeRequest r = list[i];
+                      return ListTile(
+                        onTap: () => openRequestStatus(context, r.id),
+                        title: Text(
+                          r.chargerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PbText.input.copyWith(fontSize: 15.5),
+                        ),
+                        subtitle: Text(
+                          [
+                            r.statusLabel,
+                            if (r.createdAt != null) _date(r.createdAt!),
+                          ].join(' · '),
+                          style: PbText.bodySmall,
+                        ),
+                        trailing: const Icon(
+                          LucideIcons.chevronRight,
+                          size: 18,
+                          color: PbColors.muted,
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _date(DateTime d) {
+    const List<String> m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final String hh = d.hour.toString().padLeft(2, '0');
+    final String mm = d.minute.toString().padLeft(2, '0');
+    return '${d.day} ${m[d.month - 1]}, $hh:$mm';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Small pieces
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 10, left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontFamily: PbText.family,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: PbColors.muted,
+        ),
+      ),
+    );
+  }
+}
+
+class _RowAction extends StatelessWidget {
+  const _RowAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.warn = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: PbColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        side: BorderSide(color: warn ? PbColors.error : PbColors.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: PbColors.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: PbText.input.copyWith(fontSize: 15.5)),
+                    Text(
+                      subtitle,
+                      style: PbText.bodySmall.copyWith(
+                        color: warn ? PbColors.error : PbColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 18,
+                  color: PbColors.muted,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: PbMotion.quick,
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? PbColors.ink : PbColors.white,
+            borderRadius: BorderRadius.circular(PbRadii.chip),
+            border: Border.all(
+              color: on ? PbColors.ink : PbColors.line,
+              width: 1.5,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: PbText.family,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: on ? PbColors.white : PbColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Detail extends StatelessWidget {
+  const _Detail({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 90, child: Text(label, style: PbText.bodySmall)),
+          Expanded(
+            child: Text(
+              value,
+              style: PbText.input.copyWith(fontSize: 15, color: PbColors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Outline extends StatelessWidget {
+  const _Outline({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = filled ? PbColors.white : PbColors.ink;
+    return Material(
+      color: filled ? PbColors.ink : PbColors.white,
+      shape: const StadiumBorder(
+        side: BorderSide(color: PbColors.ink, width: 1.5),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 8),
+              Text(label, style: PbText.chip.copyWith(fontSize: 15, color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

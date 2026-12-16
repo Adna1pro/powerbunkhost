@@ -153,6 +153,8 @@ class ChargerRepository {
   /// per stage. A verified charger also goes live automatically.
   Future<void> announceStage(String uid, Charger c) async {
     final ChargerStage s = c.stage;
+    // "Add details" right after listing is not news; only after approval.
+    if (s == ChargerStage.addDetails && c.status != Charger.approved) return;
     final String? key = switch (s) {
       ChargerStage.addDetails => 'addDetails',
       ChargerStage.verified || ChargerStage.live => 'live',
@@ -264,6 +266,12 @@ class ChargerRepository {
   /// Deletes every charger of this user (used by "Delete account").
   Future<void> deleteAllChargers(String uid) async {
     final docs = (await _col(uid).get()).docs;
+    // Off the public map first (allowed while the account still exists).
+    for (final d in docs) {
+      try {
+        await _db.collection('public_chargers').doc(d.id).delete();
+      } catch (_) {}
+    }
     // A batch holds up to 500 writes.
     for (var i = 0; i < docs.length; i += 400) {
       final batch = _db.batch();

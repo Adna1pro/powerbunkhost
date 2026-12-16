@@ -10,6 +10,7 @@ class AppUser {
     this.photoUrl,
     this.notifyMe = false,
     this.phoneVerified = false,
+    this.accepting = true,
     this.createdAt,
   });
 
@@ -22,6 +23,9 @@ class AppUser {
 
   /// false until real SMS verification exists. The number is stored as typed.
   final bool phoneVerified;
+
+  /// Host switch: drivers can send charging requests (default on).
+  final bool accepting;
   final DateTime? createdAt;
 
   /// "Adithiya Natarajan" -> "Adithiya". Empty when no name yet.
@@ -47,6 +51,7 @@ class AppUser {
       photoUrl: d['photoUrl'] as String?,
       notifyMe: (d['notifyMe'] as bool?) ?? false,
       phoneVerified: (d['phoneVerified'] as bool?) ?? false,
+      accepting: (d['accepting'] as bool?) ?? true,
       createdAt: ts is Timestamp ? ts.toDate() : null,
     );
   }

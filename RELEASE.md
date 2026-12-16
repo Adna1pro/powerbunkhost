@@ -1,0 +1,113 @@
+# Powerbunk – release checklist (Android)
+
+Never commit `env.json`, `android/key.properties`, any `.jks`, or
+`google-services.json`. Share them privately. Check that the root
+`.gitignore` lists `env.json` and `android/app/google-services.json`.
+
+## 1. One-time setup
+
+1. **env.json** (project root, next to pubspec.yaml). Copy `env.example.json`
+   and fill in real values. `OCM_API_KEY` turns on live Open Charge Map
+   results for areas outside the stations file.
+2. **Firebase console → Authentication → Sign-in method**: Anonymous ON,
+   Google ON.
+3. **Firestore rules**: Firebase console → Firestore → database `powerbunk`
+   → Rules → paste `firestore.rules` → Publish.
+   (Or: `firebase deploy --only firestore:rules`.)
+4. **Upload key** (once; keep the .jks and passwords safe, losing them
+   means you cannot update the app):
+   ```
+   keytool -genkey -v -keystore ~/powerbunk-upload.jks -keyalg RSA \
+     -keysize 2048 -validity 10000 -alias upload
+   ```
+   Then create `android/key.properties`:
+   ```
+   storePassword=…
+   keyPassword=…
+   keyAlias=upload
+   storeFile=/Users/<you>/powerbunk-upload.jks
+   ```
+5. **SHA-1 fingerprints.** Release builds are signed with a different key,
+   so Google Sign-In and the Maps/Places/Routes key need its SHA-1 too:
+   ```
+   keytool -list -v -keystore ~/powerbunk-upload.jks -alias upload
+   ```
+   - Firebase console → Project settings → Android app → Add fingerprint
+     (upload key SHA-1). After the first Play upload, also add the
+     **App signing key** SHA-1 from Play Console → Setup → App signing.
+     Download the new `google-services.json` into `android/app/`.
+   - Google Cloud console → Credentials → your Maps key → Android apps:
+     add `com.powerbunk.app` with both SHA-1s.
+   - In `env.json`, set `ANDROID_SHA1` to the SHA-1 of the build you run.
+
+6. **Google Cloud → APIs enabled on the Maps key:** Maps SDK for Android,
+   Places API (New), Routes API, Geocoding API. The app uses:
+   - Places Autocomplete + Text Search: smart search ("chargers near Adyar").
+   - Places Text Search with EV data: Google's charging stations and live
+     "2 of 4 free" where Google has it. Billed as *Text Search Enterprise +
+     Atmosphere*; each area is asked at most once per 30 min. Turn it off
+     with `--dart-define=GOOGLE_EV=false`.
+   - Routes (traffic-aware, up to 3 stops): drive and arrival times.
+   - Geocoding: long-press on the map drops a pin with its address, and
+     backs up Text Search.
+   Set a budget alert in Google Cloud → Billing.
+7. **Real SMS codes** (when ready): Firebase console → Authentication →
+   Phone ON; add the SHA-256 fingerprints next to the SHA-1s; then build with
+   `--dart-define=REAL_OTP=true`. Without the flag the demo code 123456 works.
+
+## 1b. After this update (filters, Green impact, icon)
+
+1. Publish the new Firestore rules (adds `users/{uid}/sessions` for logged
+   charges): `firebase deploy --only firestore:rules`, or paste
+   `firestore.rules` into Console → Firestore (database `powerbunk`) →
+   Rules → Publish.
+2. Regenerate the launcher icons from `assets/brand`:
+   `dart run flutter_launcher_icons` (and `dart run flutter_native_splash:create`
+   so the Android 12 splash uses the new logo size).
+3. Petrol price for Green impact lives in `lib/models/charge_session.dart`
+   (`ImpactRates.petrolPerLitre`). Update it when fuel prices change.
+
+## 2. Each release
+
+1. Bump `version:` in pubspec.yaml (e.g. `1.0.0+1` → `1.0.1+2`; the number
+   after `+` must go up on every upload).
+2. Build:
+   ```
+   flutter clean && flutter pub get
+   flutter build appbundle --release --dart-define-from-file=env.json
+   ```
+   Output: `build/app/outputs/bundle/release/app-release.aab`.
+   For a test APK to share directly:
+   `flutter build apk --release --dart-define-from-file=env.json`.
+3. Play Console → Testing → **Internal testing** → Create release → upload
+   the .aab → add testers (emails) → Save → Review → Roll out.
+4. Personal developer accounts made after 13 Nov 2023 must run a **closed
+   test with at least 12 testers for 14 days** before Production access.
+   Start it as early as possible.
+
+## 3. Test recipe (two phones)
+
+Hosting needs the team's approval, done in the Firebase console:
+
+1. Phone A (host): Profile → Become a host → phone code → list a charger →
+   Add details (Phase 2) → Submit.
+2. Console → Firestore → `users/{A uid}/chargers/{id}` → set
+   `status` = `approved`. Phone A shows "Your charger is live" and the
+   charger appears on everyone's map with a **Powerbunk** label.
+3. Phone B (driver): tap the charger → Request to charge → Send.
+4. Phone A gets a popup → Accept. Phone B sees "Host accepted", can call
+   and get directions. Phone A: Charging done → amount → it shows in
+   "This month".
+
+## Known limits (v1)
+
+- OTP is a demo (code 123456) unless built with REAL_OTP=true.
+- Requests reach the host only while the host's app is open (push needs
+  Cloud Functions, i.e. the Blaze plan).
+- Charger photos are not uploaded yet (Storage also needs Blaze).
+- Payments are off: drivers pay hosts at the charger.
+- iOS is not configured yet.
+- Filters: "Located at" (mall, hotel…) is read from names and addresses;
+  ratings and "open now" come from Google, live "free now" only where
+  Google or a Powerbunk host shares it. Chargers without that data drop out
+  while those filters are on.

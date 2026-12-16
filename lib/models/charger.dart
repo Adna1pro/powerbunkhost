@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/open_hours.dart';
 
 enum ChargerKind { homeSocket, acCharger, portable, dcFast, evCharger }
 
@@ -57,6 +58,8 @@ class Charger {
     this.notifiedStage,
     this.price,
     this.gunCount = 0,
+    this.gunPlugs = const [],
+    this.hours,
   });
 
   /// Values of the "status" field. Hosts can only move a charger to
@@ -107,11 +110,33 @@ class Charger {
   final int? price;
   final int gunCount;
 
+  /// Plug names from the Phase 2 guns ("CCS2", "Type 2", "3-pin").
+  final List<String> gunPlugs;
+
+  /// Opening hours from the Phase 2 details (null = not set / any time).
+  final OpenHours? hours;
+
+  /// What drivers can plug in: the guns, or a guess from the type.
+  List<String> get plugs {
+    if (gunPlugs.isNotEmpty) return gunPlugs;
+    return switch (kind) {
+      ChargerKind.homeSocket || ChargerKind.portable => const ['3-pin'],
+      ChargerKind.acCharger => const ['Type 2'],
+      ChargerKind.dcFast => const ['CCS2'],
+      ChargerKind.evCharger => const [],
+    };
+  }
+
   /// Phase 1 review passed.
   bool get isApproved => status == approved;
 
   ChargerStage get stage {
     final bool done = detailsVersion >= 2;
+    // Details can be added straight after listing (no waiting for review):
+    // the team checks everything once, after the details are sent.
+    if (status == underReview && !done) {
+      return hasDraft ? ChargerStage.detailsInProgress : ChargerStage.addDetails;
+    }
     if (status == approved) {
       if (!done) {
         return hasDraft
@@ -129,7 +154,7 @@ class Charger {
   /// Text shown on the badge.
   String get statusLabel => switch (stage) {
     ChargerStage.review => 'Under review',
-    ChargerStage.addDetails => 'Approved',
+    ChargerStage.addDetails => status == approved ? 'Approved' : 'Add details',
     ChargerStage.detailsInProgress => 'Details in progress',
     ChargerStage.finalCheck => 'Final check',
     ChargerStage.verified =>
@@ -163,8 +188,28 @@ class Charger {
     final Object? det = d['details'];
     final Map<String, dynamic> dm =
     det is Map ? Map<String, dynamic>.from(det) : const {};
-    final Object? rawPrice = dm['price'];
-    final Object? rawGuns = dm['guns'];
+    // Phase 2 keeps price and guns per charger: details.chargers[0].
+    final Object? list = dm['chargers'];
+    final Map<String, dynamic> c0 = list is List && list.isNotEmpty && list.first is Map
+        ? Map<String, dynamic>.from(list.first as Map)
+        : dm;
+    final Object? rawPrice = c0['price'] ?? dm['price'];
+    final Object? rawGuns = c0['guns'] ?? dm['guns'];
+    const Map<String, String> plugNames = {
+      'ccs2': 'CCS2',
+      'type2': 'Type 2',
+      'type1': 'Type 1',
+      'chademo': 'CHAdeMO',
+      'gbt': 'GB/T',
+      'socket': '3-pin',
+    };
+    final List<String> gunPlugs = [];
+    if (rawGuns is List) {
+      for (final Object? g in rawGuns) {
+        final String? p = g is Map ? plugNames[g['connector']] : null;
+        if (p != null && !gunPlugs.contains(p)) gunPlugs.add(p);
+      }
+    }
     return Charger(
       id: doc.id,
       kind: ChargerKind.values.firstWhere(
@@ -189,6 +234,8 @@ class Charger {
       notifiedStage: d['notifiedStage'] as String?,
       price: rawPrice is num ? rawPrice.toInt() : null,
       gunCount: rawGuns is List ? rawGuns.length : 0,
+      gunPlugs: gunPlugs,
+      hours: OpenHours.fromMap(dm['common']),
     );
   }
 

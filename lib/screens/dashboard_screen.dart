@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/models/charge_request.dart';
+import 'package:powerbunkhost/services/public_charger_repository.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:powerbunkhost/widgets/host_requests.dart';
 import 'package:powerbunkhost/widgets/manage_charger_sheet.dart';
 import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/models/charger.dart';
@@ -21,7 +25,7 @@ import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/charger_edit_sheet.dart';
 import 'package:powerbunkhost/widgets/notifications_sheet.dart';
-import 'package:powerbunkhost/widgets/pb_nav_bar.dart';
+import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:provider/provider.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
 
@@ -52,6 +56,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final Set<String> _announcing = {};
   String _lastPhone = '';
 
+  // Charging requests to this host, and the public map entries.
+  late final RequestRepository _requestRepo;
+  late final PublicChargerRepository _publicRepo;
+  StreamSubscription<List<ChargeRequest>>? _reqSub;
+  StreamSubscription<AppUser?>? _userSub;
+  List<ChargeRequest> _requests = const [];
+  List<Charger> _chargersNow = const [];
+  bool _accepting = true;
+  String _firstNow = '';
+  final Set<String> _popped = {}; // requests already shown in the popup
+  bool _dialogOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +75,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _repo = context.read<ChargerRepository>();
     SupportLauncher.open = _openSupport;
     _users = context.read<UserRepository>();
+    _requestRepo = context.read<RequestRepository>();
+    _publicRepo = context.read<PublicChargerRepository>();
     // Streams are created once here, never inside build().
     if (_uid.isEmpty) {
       _chargers = const Stream<List<Charger>>.empty();
@@ -69,9 +87,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _user = _users.watchUser(_uid);
       _notifs = _users.watchNotifications(_uid);
       _stageSub = _repo.watchChargers(_uid).listen(
-        _checkStages,
+        (list) {
+          _chargersNow = list;
+          _checkStages(list);
+          _syncPublic();
+        },
         onError: (Object e) => debugPrint('Stage watch failed: $e'),
       );
+      _userSub = _users.watchUser(_uid).listen(
+        (u) {
+          _accepting = u?.accepting ?? true;
+          _firstNow = u?.firstName ?? '';
+          _syncPublic();
+        },
+        onError: (Object e) => debugPrint('User watch failed: $e'),
+      );
+      _reqSub = _requestRepo.watchHosting(_uid).listen(
+        (list) {
+          if (!mounted) return;
+          setState(() => _requests = list);
+          _syncPublic();
+          _popupNext();
+        },
+        onError: (Object e) => debugPrint('Request watch failed: $e'),
+      );
+    }
+  }
+
+  Set<String> get _busyIds => {
+        for (final ChargeRequest r in _requests)
+          if (r.status == RequestStatus.accepted && r.isOpen) r.chargerId,
+      };
+
+  /// Live chargers go on the public map; the rest come off it.
+  void _syncPublic() {
+    _publicRepo.sync(
+      uid: _uid,
+      chargers: _chargersNow,
+      firstName: _firstNow,
+      accepting: _accepting,
+      busyIds: _busyIds,
+    );
+  }
+
+  /// New request while the app is open: ask right away, one at a time.
+  Future<void> _popupNext() async {
+    if (_dialogOpen || !mounted) return;
+    ChargeRequest? next;
+    for (final ChargeRequest r in _requests.reversed) {
+      if (r.status == RequestStatus.pending && r.isOpen && !_popped.contains(r.id)) {
+        next = r;
+        break;
+      }
+    }
+    if (next == null) return;
+    _popped.add(next.id);
+    _dialogOpen = true;
+    final HostAnswer? a = await showNewRequestDialog(context, next);
+    _dialogOpen = false;
+    if (a != null) await _answer(next, a);
+    _popupNext();
+  }
+
+  Future<void> _answer(ChargeRequest r, HostAnswer a) async {
+    try {
+      switch (a) {
+        case HostAnswer.accept:
+          await _requestRepo.accept(r.id, hostPhone: _lastPhone);
+          if (mounted) _toast('Accepted. The driver can now call you.');
+        case HostAnswer.decline:
+          await _requestRepo.decline(r.id);
+        case HostAnswer.done:
+          final int? paid = await askAmountPaid(context);
+          if (paid == null) return;
+          await _requestRepo.done(r.id, amount: paid > 0 ? paid : null);
+          if (mounted) _toast('Marked done.');
+      }
+    } catch (e) {
+      debugPrint('Answering request failed: $e');
+      if (mounted) _toast("Couldn't update the request. Check your connection.");
+    }
+  }
+
+  Future<void> _setAccepting(bool on) async {
+    try {
+      await _users.setAccepting(_uid, on);
+    } catch (e) {
+      debugPrint('Accepting switch failed: $e');
+      if (mounted) _toast("Couldn't change that. Check your connection.");
     }
   }
 
@@ -79,11 +182,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     if (SupportLauncher.open == _openSupport) SupportLauncher.open = null;
     _stageSub?.cancel();
+    _reqSub?.cancel();
+    _userSub?.cancel();
     _focus.dispose();
     super.dispose();
   }
 
-  void _add() => context.read<OnboardingState>().startAddCharger();
+  /// Listing a charger needs a verified phone number (asked only now).
+  Future<void> _add() async {
+    final bool ok = await requirePhone(
+      context,
+      reason: 'To host a charger, verify your mobile number. '
+          'Drivers and our team use it to reach you.',
+    );
+    if (ok && mounted) context.read<OnboardingState>().startAddCharger();
+  }
+
+  void _toMap() => context.read<OnboardingState>().setTab(HomeTab.charge);
   void _checkStages(List<Charger> list) {
     for (final c in list) {
       final String id = '${c.id}|${c.stage.name}';
@@ -207,7 +322,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         initial: c.customName ?? '',
         hint: auto,
         onSave: (text) => _repo.setCustomName(_uid, c.id, text),
-        onDelete: () => _repo.deleteCharger(_uid, c.id),
+        onDelete: () async {
+          await _repo.deleteCharger(_uid, c.id);
+          await _publicRepo.remove(c.id);
+        },
       ),
     );
     if (!mounted) return;
@@ -275,13 +393,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final HomeTab tab =
         context.select<OnboardingState, HomeTab>((s) => s.tab);
 
-    return Scaffold(
+    // No bottom bar: the map is home. Host opens from Profile (or as the
+    // start screen, if chosen there); Android back on Host returns to the map.
+    return PopScope(
+      canPop: tab != HomeTab.host,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _toMap();
+      },
+      child: Scaffold(
       backgroundColor: PbColors.cream,
-      bottomNavigationBar: PbNavBar(
-        index: tab.index,
-        onChanged: (i) =>
-            context.read<OnboardingState>().setTab(HomeTab.values[i]),
-      ),
       body: StreamBuilder<AppUser?>(
         stream: _user,
         builder: (context, userSnap) {
@@ -310,6 +430,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     firstName: _lastFirst,
                     profileIncomplete: profileIncomplete,
                     notifCount: _latestNotifs.length,
+                    requests: _requests,
+                    accepting: _accepting,
                   );
 
                   return IndexedStack(
@@ -323,8 +445,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onShowOnMap: _showOnMap,
                         onBell: _openNotifications,
                         onProfile: _openProfile,
+                        onMap: _toMap,
+                        onAnswer: _answer,
+                        onAccepting: _setAccepting,
                       ),
                       ChargeTab(
+                        active: tab == HomeTab.charge,
                         data: data,
                         focus: _focus,
                         onAdd: _add,
@@ -340,6 +466,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         },
       ),
+    ),
     );
   }
 }

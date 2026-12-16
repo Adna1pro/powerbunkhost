@@ -6,7 +6,6 @@ import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/routes_service.dart';
 
-
 /// A charger with no real position (0, 0) is not drawn.
 bool isValidCharger(Charger c) => !(c.lat == 0 && c.lng == 0);
 
@@ -35,11 +34,9 @@ Set<Marker> buildChargeMarkers({
         Marker(
           markerId: MarkerId(c.id),
           position: LatLng(c.lat, c.lng),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            c.isApproved
-                ? BitmapDescriptor.hueViolet
-                : BitmapDescriptor.hueOrange,
-          ),
+          icon:
+              stationIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
           infoWindow: InfoWindow(
             title: c.displayName(firstName),
             snippet: c.statusLabel,
@@ -59,7 +56,8 @@ Set<Marker> buildChargeMarkers({
       if (clusterIcons[c.count] != null)
         Marker(
           markerId: MarkerId(
-              'cl_${c.pos.latitude.toStringAsFixed(5)}_${c.pos.longitude.toStringAsFixed(5)}'),
+            'cl_${c.pos.latitude.toStringAsFixed(5)}_${c.pos.longitude.toStringAsFixed(5)}',
+          ),
           position: c.pos,
           icon: clusterIcons[c.count]!,
           anchor: const Offset(0.5, 0.5),

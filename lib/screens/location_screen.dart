@@ -98,8 +98,17 @@ class _LocationScreenState extends State<LocationScreen>
     final ok = await s.listCharger();
     if (!mounted) return;
     if (ok) {
-      // Editing an existing charger returns to the list; a new one celebrates.
-      s.goTo(s.isEditing ? OnboardingStep.dashboard : OnboardingStep.success);
+      // Straight to the host dashboard, no "pending" screen (vision 3.3).
+      final bool added = !s.isEditing;
+      s.setTab(HomeTab.host);
+      s.goTo(OnboardingStep.dashboard);
+      if (added) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Charger added. Add its details so drivers can find it.'),
+          ),
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

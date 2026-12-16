@@ -160,20 +160,26 @@ class UserRepository {
       await batch.commit();
     }
   }
+  /// Host switch "Accepting requests".
+  Future<void> setAccepting(String uid, bool on) =>
+      _userRef(uid).set({'accepting': on}, SetOptions(merge: true));
+
   Future<void> deleteNotification(String uid, String id) =>
       _userRef(uid).collection('notifications').doc(id).delete();
 
-  /// Deletes the user's notifications and then users/{uid} itself.
-  /// (Chargers are deleted by ChargerRepository.deleteAllChargers.)
+  /// Deletes the user's notifications, saved stations and vehicles, then
+  /// users/{uid} itself. (Chargers: ChargerRepository.deleteAllChargers.)
   /// Firestore does not delete sub-collections by itself, so we do it here.
   Future<void> deleteUserData(String uid) async {
-    final notifs = (await _userRef(uid).collection('notifications').get()).docs;
-    for (var i = 0; i < notifs.length; i += 400) {
-      final batch = _db.batch();
-      for (final d in notifs.skip(i).take(400)) {
-        batch.delete(d.reference);
+    for (final String sub in const ['notifications', 'saved', 'vehicles']) {
+      final docs = (await _userRef(uid).collection(sub).get()).docs;
+      for (var i = 0; i < docs.length; i += 400) {
+        final batch = _db.batch();
+        for (final d in docs.skip(i).take(400)) {
+          batch.delete(d.reference);
+        }
+        await batch.commit();
       }
-      await batch.commit();
     }
     await _userRef(uid).delete();
   }

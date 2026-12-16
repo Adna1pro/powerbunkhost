@@ -1,20 +1,19 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
-import 'package:powerbunkhost/models/app_user.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
-import 'package:powerbunkhost/screens/login_screen.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:provider/provider.dart';
 
-/// Sits above the whole app and decides what to show:
-///   not logged in            -> LoginScreen
-///   old anonymous login      -> LoginScreen (secure your account)
-///   logged in with a real account -> the app, starting at the right screen:
-///       no mobile number yet -> phone screen, otherwise -> dashboard
+/// Sits above the whole app. Nobody has to log in to use the map, search,
+/// filters or routes (product vision 2.1):
+///   nobody logged in -> a silent guest (anonymous) login, then the map
+///   any account      -> the map (or Host, if chosen in Profile)
+/// The phone number is asked only when needed: hosting, charging requests
+/// and vehicles call requirePhone() (screens/phone_login_page.dart).
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child});
 
@@ -25,26 +24,47 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  String? _routedUid; // the account the app is already set up for
-  String? _routingUid; // the account being set up right now
+  String? _routedKey; // the account the app is already set up for
+  String? _routingKey; // the account being set up right now
   String? _error;
   String _syncKey = '';
+  bool _guestStarting = false;
 
+  /// Linking Google to a guest keeps the uid, so the app stays where it is.
+  /// Signing in to a different, existing account changes the uid: route again.
+  static String _routeKeyOf(User u) => u.uid;
   static String _keyOf(User u) => '${u.uid}|${u.email}|${u.displayName}';
 
-  /// Creates / updates users/{uid} from the login, then picks the first screen.
+  /// Starts a guest session so saved stations and vehicles have an owner.
+  Future<void> _startGuest() async {
+    if (_guestStarting) return;
+    _guestStarting = true;
+    try {
+      await FirebaseAuth.instance.signInAnonymously();
+    } catch (e) {
+      debugPrint('Guest sign-in failed: $e');
+      if (mounted) {
+        setState(() => _error =
+            "Couldn't start Powerbunk. Check your connection and try again.");
+      }
+    } finally {
+      _guestStarting = false;
+    }
+  }
+
+  /// Everyone goes straight to the map. Real accounts: also creates /
+  /// updates users/{uid} from the login first.
   Future<void> _route(User user) async {
     final UserRepository users = context.read<UserRepository>();
     final OnboardingState nav = context.read<OnboardingState>();
+    // A different account: close pages opened on top (e.g. Profile).
+    Navigator.of(context).popUntil((r) => r.isFirst);
     try {
-      final AppUser u = await users.syncFromAuth(user);
-      nav.goTo(
-        u.phone.trim().isEmpty ? OnboardingStep.phone : OnboardingStep.dashboard,
-        forward: true,
-      );
+      if (!user.isAnonymous) await users.syncFromAuth(user);
+      nav.goTo(OnboardingStep.dashboard, forward: true);
       if (!mounted) return;
       setState(() {
-        _routedUid = user.uid;
+        _routedKey = _routeKeyOf(user);
         _syncKey = _keyOf(user);
         _error = null;
       });
@@ -52,7 +72,7 @@ class _AuthGateState extends State<AuthGate> {
       debugPrint('Setting up the account failed: $e');
       if (!mounted) return;
       setState(() {
-        _routingUid = null;
+        _routingKey = null;
         _error = "Couldn't load your account. Check your connection and "
             'try again.';
       });
@@ -62,6 +82,7 @@ class _AuthGateState extends State<AuthGate> {
   /// The name / email on the login can arrive a moment after the account
   /// (for example the name typed at sign-up): copy them into the profile.
   void _resync(User user) {
+    if (user.isAnonymous) return;
     final String k = _keyOf(user);
     if (k == _syncKey) return;
     _syncKey = k;
@@ -77,10 +98,15 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
+  void _retry() => setState(() {
+        _error = null;
+        _routingKey = null;
+      });
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      // userChanges also fires when an anonymous account gets linked.
+      // userChanges also fires when a guest account gets linked to Google.
       stream: FirebaseAuth.instance.userChanges(),
       initialData: FirebaseAuth.instance.currentUser,
       builder: (context, snap) {
@@ -89,18 +115,21 @@ class _AuthGateState extends State<AuthGate> {
         late final Widget body;
 
         if (user == null) {
-          _routedUid = null;
-          _routingUid = null;
-          kind = 'login';
-          body = const LoginScreen();
-        } else if (user.isAnonymous) {
-          _routedUid = null;
-          _routingUid = null;
-          kind = 'secure';
-          body = const LoginScreen(secure: true);
-        } else if (_routedUid != user.uid) {
-          if (_routingUid != user.uid) {
-            _routingUid = user.uid;
+          _routedKey = null;
+          _routingKey = null;
+          if (_error == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _startGuest();
+            });
+          }
+          kind = 'loading';
+          body = _error == null
+              ? const _Loading()
+              : _RouteError(message: _error!, onRetry: _retry);
+        } else if (_routedKey != _routeKeyOf(user)) {
+          final String key = _routeKeyOf(user);
+          if (_routingKey != key) {
+            _routingKey = key;
             _error = null;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _route(user);
@@ -109,13 +138,7 @@ class _AuthGateState extends State<AuthGate> {
           kind = 'loading';
           body = _error == null
               ? const _Loading()
-              : _RouteError(
-            message: _error!,
-            onRetry: () => setState(() {
-              _error = null;
-              _routingUid = null;
-            }),
-          );
+              : _RouteError(message: _error!, onRetry: _retry);
         } else {
           _resync(user);
           kind = 'app';

@@ -1,0 +1,628 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. AUTHENTICATION HELPERS
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isTeamAccount() {
+      return signedIn()
+        && request.auth.uid ==
+          'kiDhQkRLtnSNicxTKXeDiMHPKyM2';
+    }
+    function isOwner(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && !isTeamAccount();
+    }
+    function isPhoneSignIn() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider
+          == 'phone';
+    }
+    // 2. ADMINISTRATOR VERIFICATION
+    function isActiveTeamAdmin() {
+      return isTeamAccount()
+        && exists(
+          /databases/$(database)/documents/admins/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/admins/$(request.auth.uid)
+        ).data.get('active', false) == true
+        && (
+          get(
+            /databases/$(database)/documents/admins/$(request.auth.uid)
+          ).data.get('expiresAt', null) == null
+          ||
+          get(
+            /databases/$(database)/documents/admins/$(request.auth.uid)
+          ).data.get('expiresAt', null) > request.time
+        );
+    }
+    // 3. SAVED STATION HELPERS
+    function validTag(d) {
+      return d.get('tag', null) == null
+        || d.get('tag', null) in [
+          'Home',
+          'Office',
+          'On my way'
+        ];
+    }
+    function validLabel(d) {
+      return d.get('label', '') is string
+        && d.get('label', '').size() <= 40;
+    }
+    function validSaved(stationId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'stationId',
+          'name',
+          'address',
+          'lat',
+          'lng',
+          'tag',
+          'label',
+          'savedAt'
+        ])
+        && d.keys().hasAll([
+          'stationId',
+          'name',
+          'lat',
+          'lng',
+          'savedAt'
+        ])
+        && d.stationId == stationId
+        && d.name is string
+        && d.name.size() <= 200
+        && d.get('address', '') is string
+        && d.get('address', '').size() <= 300
+        && d.lat is number
+        && d.lat >= -90
+        && d.lat <= 90
+        && d.lng is number
+        && d.lng >= -180
+        && d.lng <= 180
+        && validTag(d)
+        && validLabel(d)
+        && d.savedAt == request.time;
+    }
+    // 4. REVIEW VALIDATION HELPERS
+    // (shared with host_interests: do not change)
+    function validRejectionReason(reason) {
+      return reason is string
+        && reason.size() > 0
+        && reason.size() <= 500
+        && reason.matches('(?s).*\\S.*');
+    }
+    function validReviewUpdate() {
+      let d = request.resource.data;
+      return d.diff(resource.data)
+        .affectedKeys()
+        .hasOnly([
+          'status',
+          'reviewedAt',
+          'rejectionReason'
+        ])
+        && d.keys().hasAll([
+          'status',
+          'reviewedAt',
+          'rejectionReason'
+        ])
+        && d.status in [
+          'approved',
+          'rejected'
+        ]
+        && d.reviewedAt == request.time
+        && (
+          (
+            d.status == 'approved'
+            && d.rejectionReason == null
+          )
+          ||
+          (
+            d.status == 'rejected'
+            && validRejectionReason(
+              d.rejectionReason
+            )
+          )
+        );
+    }
+    // 5. CHARGER LIFECYCLE HELPERS (stage A)
+    // Statuses: draft, under_review, needs_changes,
+    // approved, rejected, suspended.
+    // Host may: create as draft or under_review, and move
+    // draft / needs_changes / approved -> under_review.
+    // Host can never set approved, rejected, suspended
+    // or needs_changes, and can never write review fields.
+    function validNewCharger() {
+      let d = request.resource.data;
+      return d.get('status', 'under_review')
+          in ['under_review', 'draft']
+        && d.get('reviewedAt', null) == null
+        && d.get('rejectionReason', null) == null
+        && d.get('reviewNote', null) == null
+        && d.get('live', null) == null
+        && d.get('detailsVersion', 0) == 0
+        && d.keys().size() <= 40
+        && d.get('details', {}) is map;
+    }
+    function validOwnerStatusMove() {
+      let before = resource.data.get('status', 'under_review');
+      let after = request.resource.data.get('status', 'under_review');
+      return after == before
+        || (
+          after == 'under_review'
+          && before in ['draft', 'needs_changes', 'approved']
+        );
+    }
+    // "live" can change only on an approved charger whose
+    // details are complete (detailsVersion == 2).
+    function validLiveChange() {
+      let d = request.resource.data;
+      return !d.diff(resource.data)
+          .affectedKeys()
+          .hasAny(['live'])
+        || (
+          resource.data.get('status', 'under_review') == 'approved'
+          && d.get('status', 'under_review') == 'approved'
+          && resource.data.get('detailsVersion', 0) == 2
+        );
+    }
+        // Only the move to "final check" may set detailsVersion (to 2).
+    function validDetailsVersionChange() {
+      let d = request.resource.data;
+      return !d.diff(resource.data)
+          .affectedKeys()
+          .hasAny(['detailsVersion'])
+        || (
+          d.get('detailsVersion', 0) == 2
+          && d.get('status', 'under_review') == 'under_review'
+        );
+    }
+    // A new location or type must go back to review.
+    function validCriticalChange() {
+      let d = request.resource.data;
+      return !d.diff(resource.data)
+          .affectedKeys()
+          .hasAny(['lat', 'lng', 'kind'])
+        || d.get('status', 'under_review') == 'under_review';
+    }
+    function validOwnerChargerUpdate() {
+      let d = request.resource.data;
+      return !d.diff(resource.data)
+          .affectedKeys()
+          .hasAny([
+            'reviewedAt',
+            'rejectionReason',
+            'reviewNote'
+          ])
+        && validOwnerStatusMove()
+        && validLiveChange()
+        && validDetailsVersionChange()
+        && validCriticalChange()
+        && d.keys().size() <= 40
+        && d.get('details', {}) is map;
+    }
+    // Admin: approve or reject a charger under review (unchanged).
+    function validAdminChargerReview() {
+      return isActiveTeamAdmin()
+        && resource.data.get('status', null)
+          == 'under_review'
+        && validReviewUpdate();
+    }
+    // Admin: ask for changes, suspend, or reinstate. A note is required.
+    // "details" may change too (identify an unknown charger).
+    function validAdminChargerFeedback() {
+      let d = request.resource.data;
+      let before = resource.data.get('status', 'under_review');
+      let after = d.get('status', 'under_review');
+      return isActiveTeamAdmin()
+        && d.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'status',
+            'reviewedAt',
+            'reviewNote',
+            'details'
+          ])
+        && d.get('reviewedAt', null) == request.time
+        && validRejectionReason(d.get('reviewNote', null))
+        && (
+          (before == 'under_review' && after == 'needs_changes')
+          || (before == 'approved' && after == 'suspended')
+          || (
+            before == 'suspended'
+            && after in ['approved', 'under_review']
+          )
+        );
+    }
+    function validProperty() {
+      let d = request.resource.data;
+      return d.keys().size() <= 40
+        && d.get('name', '') is string
+        && d.get('name', '').size() <= 100;
+    }
+    // 5b. VEHICLES, PUBLIC CHARGERS, CHARGING REQUESTS (app v1)
+    function validVehicle() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'type', 'brand', 'model', 'plugs', 'active', 'addedAt'
+        ])
+        && d.type in ['car', 'twoWheeler', 'threeWheeler']
+        && d.brand is string && d.brand.size() <= 40
+        && d.model is string && d.model.size() <= 40
+        && d.plugs is list && d.plugs.size() <= 6
+        && d.active is bool;
+    }
+    // A charge the driver logged for Green impact.
+    function validSession() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['kwh', 'cost', 'name', 'at'])
+        && d.keys().hasAll(['kwh', 'cost', 'name', 'at'])
+        && d.kwh is number && d.kwh > 0 && d.kwh <= 300
+        && d.cost is int && d.cost >= 0 && d.cost <= 50000
+        && d.name is string && d.name.size() <= 80
+        && d.at == request.time;
+    }
+    // The host's own charger is approved and live; the public copy
+    // must sit at the same position.
+    function validPublicCharger(chargerId) {
+      let d = request.resource.data;
+      let c = get(
+        /databases/$(database)/documents/users/$(request.auth.uid)/chargers/$(chargerId)
+      ).data;
+      return d.keys().hasOnly([
+          'hostUid', 'name', 'address', 'lat', 'lng', 'kind',
+          'plugs', 'guns', 'price', 'accepting', 'busy', 'hours',
+          'updatedAt'
+        ])
+        && d.hostUid == request.auth.uid
+        && c.get('status', '') == 'approved'
+        && c.get('live', false) == true
+        && d.lat == c.lat
+        && d.lng == c.lng
+        && d.name is string && d.name.size() <= 200
+        && d.get('address', '') is string
+        && d.get('address', '').size() <= 300
+        && d.plugs is list && d.plugs.size() <= 8
+        && (d.get('price', null) == null || d.price is int)
+        && d.accepting is bool
+        && d.busy is bool
+        && (d.get('hours', null) == null || d.hours is map)
+        && d.updatedAt == request.time;
+    }
+    // One view / directions / save per driver, per charger, per day.
+    function validEvent(eventId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'day', 'kind', 'at'])
+        && d.uid == request.auth.uid
+        && d.kind in ['view', 'directions', 'save']
+        && d.day is string && d.day.size() == 8
+        && eventId == request.auth.uid + '_' + d.day + '_' + d.kind
+        && d.at == request.time;
+    }
+    function validNewRequest() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'status', 'driverUid', 'driverName', 'driverPhone',
+          'hostUid', 'chargerId', 'chargerName', 'lat', 'lng',
+          'vehicle', 'plugs', 'etaMin', 'note', 'price',
+          'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasAll([
+          'status', 'driverUid', 'hostUid', 'chargerId',
+          'createdAt', 'updatedAt'
+        ])
+        && d.status == 'pending'
+        && d.driverUid == request.auth.uid
+        && d.hostUid is string
+        && d.hostUid != request.auth.uid
+        && d.chargerId is string
+        // Only to a live Powerbunk charger, and to its real host.
+        && exists(
+          /databases/$(database)/documents/public_chargers/$(d.chargerId)
+        )
+        && get(
+          /databases/$(database)/documents/public_chargers/$(d.chargerId)
+        ).data.hostUid == d.hostUid
+        && d.get('driverName', '') is string
+        && d.get('driverName', '').size() <= 100
+        && d.get('driverPhone', '') is string
+        && d.get('driverPhone', '').size() <= 20
+        && d.get('chargerName', '') is string
+        && d.get('chargerName', '').size() <= 200
+        && d.get('vehicle', '') is string
+        && d.get('vehicle', '').size() <= 100
+        && d.get('note', '') is string
+        && d.get('note', '').size() <= 300
+        && d.get('etaMin', 0) is int
+        && d.get('etaMin', 0) >= 0
+        && d.get('etaMin', 0) <= 240
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+    // Host: pending -> accepted / declined, accepted -> done.
+    function validHostAnswer() {
+      let d = request.resource.data;
+      let before = resource.data.status;
+      return resource.data.hostUid == request.auth.uid
+        && d.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt', 'hostPhone', 'amount'])
+        && d.updatedAt == request.time
+        && (
+          (before == 'pending' && d.status in ['accepted', 'declined'])
+          || (before == 'accepted' && d.status == 'done')
+        )
+        && (d.get('hostPhone', '') is string
+          && d.get('hostPhone', '').size() <= 20)
+        && (d.get('amount', null) == null
+          || (d.amount is int && d.amount >= 0 && d.amount <= 100000));
+    }
+    // Driver: cancel while the request is still open.
+    function validDriverCancel() {
+      let d = request.resource.data;
+      return resource.data.driverUid == request.auth.uid
+        && d.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt'])
+        && d.updatedAt == request.time
+        && resource.data.status in ['pending', 'accepted']
+        && d.status == 'cancelled';
+    }
+    // 6. ADMINISTRATORS
+    match /admins/{adminUid} {
+      allow get: if isTeamAccount()
+        && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+    // 7. USERS / HOSTS
+    match /users/{uid} {
+      allow read: if isOwner(uid)
+        || isActiveTeamAdmin();
+      allow delete: if isOwner(uid);
+      // Existing mobile application create rule
+      allow create: if isOwner(uid)
+        && request.resource.data.get('uid', uid)
+          == uid
+        && (
+          request.resource.data.get(
+            'phoneVerified',
+            false
+          ) == false
+          || isPhoneSignIn()
+        );
+      // Existing mobile application update rule
+      allow update: if isOwner(uid)
+        && request.resource.data.get('uid', uid)
+          == uid
+        && (
+          request.resource.data.get(
+            'phoneVerified',
+            false
+          ) == false
+          ||
+          resource.data.get(
+            'phoneVerified',
+            false
+          ) == true
+          ||
+          isPhoneSignIn()
+        );
+      // 8. HOST CHARGERS
+      match /chargers/{chargerId} {
+        // Owner and active admin can read
+        allow read: if isOwner(uid)
+          || isActiveTeamAdmin();
+        // Preserve existing owner delete access
+        allow delete: if isOwner(uid);
+        // Owner can register a new charger
+        allow create: if isOwner(uid)
+          && validNewCharger();
+        // Owner can update charger information within the
+        // lifecycle limits above.
+        allow update: if isOwner(uid)
+          && validOwnerChargerUpdate();
+        // Active admin: approve or reject (under review).
+        allow update: if validAdminChargerReview();
+        // Active admin: needs changes, suspend, reinstate.
+        allow update: if validAdminChargerFeedback();
+      }
+      // 8b. PROPERTIES (shared info of one place)
+      match /properties/{propertyId} {
+        allow read: if isOwner(uid)
+          || isActiveTeamAdmin();
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validProperty();
+      }
+      // 9. NOTIFICATIONS
+      match /notifications/{notifId} {
+        allow read, create, update, delete:
+          if isOwner(uid);
+      }
+      // 10. SAVED PUBLIC STATIONS
+      match /saved/{stationId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validSaved(stationId);
+        // Only tag and label can change
+        allow update: if isOwner(uid)
+          && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'tag',
+              'label'
+            ])
+          && validTag(request.resource.data)
+          && validLabel(request.resource.data);
+      }
+      // 10b. DRIVER'S VEHICLES (the active one filters the map)
+      match /vehicles/{vehicleId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validVehicle()
+          && request.resource.data.addedAt == request.time;
+        allow update: if isOwner(uid)
+          && validVehicle()
+          && request.resource.data.addedAt == resource.data.addedAt;
+      }
+      // 10c. CHARGES THE DRIVER LOGGED (Green impact). No edits: remove
+      // and log again.
+      match /sessions/{sessionId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validSession();
+      }
+    }
+    // 11. EARLY ACCESS SIGN-UPS
+    match /early_access/{signupId} {
+      allow read: if isActiveTeamAdmin();
+      allow create, update, delete: if false;
+    }
+    // 12. HOST INTERESTS
+    match /host_interests/{interestId} {
+      allow read: if isActiveTeamAdmin();
+      // Preserve existing review behaviour
+      allow update: if isActiveTeamAdmin()
+        && resource.data.get(
+          'status',
+          'pending'
+        ) == 'pending'
+        && validReviewUpdate();
+      allow create, delete: if false;
+    }
+    // 13. STATION REPORTS
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.stationId
+          is string
+        && request.resource.data.stationId
+          .size() > 0
+        && request.resource.data.stationId
+          .size() <= 200
+        && reportId == request.auth.uid
+          + '_'
+          + request.resource.data.stationId
+        && request.resource.data.keys().hasOnly([
+          'stationId',
+          'stationName',
+          'source',
+          'lat',
+          'lng',
+          'reason',
+          'note',
+          'uid',
+          'status',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'stationId',
+          'stationName',
+          'reason',
+          'uid',
+          'status',
+          'createdAt'
+        ])
+        && request.resource.data.uid
+          == request.auth.uid
+        && request.resource.data.status
+          == 'open'
+        && request.resource.data.reason in [
+          'not_working',
+          'wrong_location',
+          'wrong_details',
+          'closed',
+          'other'
+        ]
+        && request.resource.data.stationName
+          is string
+        && request.resource.data.stationName
+          .size() <= 200
+        && request.resource.data.get('note', '')
+          is string
+        && request.resource.data.get('note', '')
+          .size() <= 500
+        && request.resource.data.get('source', '')
+          is string
+        && request.resource.data.get('source', '')
+          .size() <= 20
+        && request.resource.data.get('lat', 0)
+          is number
+        && request.resource.data.get('lng', 0)
+          is number
+        && request.resource.data.createdAt
+          == request.time;
+      allow read: if isActiveTeamAdmin();
+      // Preserve existing station report review
+      allow update: if isActiveTeamAdmin()
+        && request.resource.data
+          .diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'status',
+            'reviewedAt',
+            'adminNote'
+          ])
+        && request.resource.data.status in [
+          'open',
+          'resolved',
+          'dismissed'
+        ];
+      allow delete: if false;
+    }
+    // 14. CHARGING STATIONS
+    match /stations/{stationId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    // 14b. PUBLIC HOST CHARGERS
+    // Safe copy of approved, live chargers for drivers. The host's app
+    // writes it while the charger is live and deletes it otherwise.
+    // (The Admin SDK ignores these rules, so a backend can still write.)
+    match /public_chargers/{chargerId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !isTeamAccount()
+        && validPublicCharger(chargerId);
+      allow update: if signedIn()
+        && !isTeamAccount()
+        && resource.data.hostUid == request.auth.uid
+        && validPublicCharger(chargerId);
+      allow delete: if signedIn()
+        && (resource == null
+          || resource.data.hostUid == request.auth.uid
+          || isActiveTeamAdmin());
+
+      // Driver engagement for the host's dashboard (counts only).
+      match /events/{eventId} {
+        allow create: if signedIn() && validEvent(eventId);
+        allow read: if signedIn()
+          && (get(/databases/$(database)/documents/public_chargers/$(chargerId))
+                .data.hostUid == request.auth.uid
+            || isActiveTeamAdmin());
+        allow update, delete: if false;
+      }
+    }
+    // 14c. CHARGING REQUESTS (driver -> host)
+    match /requests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.driverUid == request.auth.uid
+          || resource.data.hostUid == request.auth.uid
+          || isActiveTeamAdmin());
+      allow create: if signedIn()
+        && !isTeamAccount()
+        && validNewRequest();
+      allow update: if signedIn()
+        && (validHostAnswer() || validDriverCancel());
+      allow delete: if false;
+    }
+    // 15. ADMIN CHARGER COLLECTION GROUP
+    match /{path=**}/chargers/{chargerId} {
+      allow list: if isActiveTeamAdmin();
+    }
+    // 16. DENY ALL OTHER ACCESS
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

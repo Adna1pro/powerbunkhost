@@ -2,10 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/screens/my_chargers_screen.dart';
 import 'package:powerbunkhost/widgets/charger_card.dart';
+import 'package:powerbunkhost/widgets/host_requests.dart';
+import 'package:powerbunkhost/services/engagement_repository.dart';
+import 'package:provider/provider.dart';
 import 'package:powerbunkhost/widgets/pb_badged.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_footer.dart';
@@ -23,7 +27,19 @@ class HostTab extends StatefulWidget {
     required this.onDetails,
     required this.onBell,
     required this.onProfile,
+    this.onMap,
+    this.onAnswer,
+    this.onAccepting,
   });
+
+  /// Accept / decline / done on a charging request.
+  final void Function(ChargeRequest, HostAnswer)? onAnswer;
+
+  /// The "Accepting requests" switch.
+  final ValueChanged<bool>? onAccepting;
+
+  /// Back to the map (there is no bottom bar).
+  final VoidCallback? onMap;
 
   final HomeData data;
   final VoidCallback onAdd;
@@ -40,6 +56,20 @@ class HostTab extends StatefulWidget {
 class _HostTabState extends State<HostTab> {
   /// null = "All" (overview of every live charger).
   String? _selectedId;
+
+  // Views / Directions / Saves for the chargers shown (fetched per scope).
+  String _engKey = '';
+  Future<Map<String, int>>? _engFuture;
+
+  Future<Map<String, int>> _engagement(List<Charger> scope) {
+    final List<String> ids = [for (final Charger c in scope) c.id];
+    final String key = ids.join(',');
+    if (key != _engKey || _engFuture == null) {
+      _engKey = key;
+      _engFuture = context.read<EngagementRepository>().totals(ids);
+    }
+    return _engFuture!;
+  }
 
   HomeData get data => widget.data;
 
@@ -71,6 +101,43 @@ class _HostTabState extends State<HostTab> {
   }
 
   static bool _isLive(Charger c) => c.stage == ChargerStage.live;
+
+  // ---------- numbers for the dashboard (scope = shown chargers) ----------
+
+  Iterable<ChargeRequest> _reqs(List<Charger> scope) {
+    final Set<String> ids = {for (final Charger c in scope) c.id};
+    return data.requests.where((r) => ids.contains(r.chargerId));
+  }
+
+  int _inUse(List<Charger> scope) =>
+      scope.where((c) => data.busyIds.contains(c.id)).length;
+
+  int _free(List<Charger> scope) => !data.accepting
+      ? 0
+      : scope.where((c) => _isLive(c) && !data.busyIds.contains(c.id)).length;
+
+  int _today(List<Charger> scope) {
+    final DateTime now = DateTime.now();
+    return _reqs(scope).where((r) {
+      final DateTime? t = r.createdAt;
+      return t != null &&
+          t.year == now.year &&
+          t.month == now.month &&
+          t.day == now.day;
+    }).length;
+  }
+
+  String _earned(List<Charger> scope) {
+    final DateTime now = DateTime.now();
+    final int sum = _reqs(scope)
+        .where((r) =>
+            r.status == RequestStatus.done &&
+            r.createdAt != null &&
+            r.createdAt!.year == now.year &&
+            r.createdAt!.month == now.month)
+        .fold<int>(0, (s, r) => s + (r.amount ?? 0));
+    return '₹$sum';
+  }
 
   Charger? get _selected =>
       data.chargers.where((c) => c.id == _selectedId).firstOrNull;
@@ -133,7 +200,19 @@ class _HostTabState extends State<HostTab> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const PbWordmark(height: 38, color: PbColors.ink),
+            Row(
+              children: [
+                if (widget.onMap != null) ...[
+                  PbIconButton(
+                    icon: LucideIcons.map,
+                    label: 'Back to map',
+                    onTap: widget.onMap,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                const PbWordmark(height: 38, color: PbColors.ink),
+              ],
+            ),
             Row(
               children: [
                 PbBadged(
@@ -206,6 +285,20 @@ class _HostTabState extends State<HostTab> {
       children: [
         const Text('Your chargers', style: PbText.h1),
         const SizedBox(height: 16),
+        // Requests first: they are the only thing here that can't wait.
+        for (final ChargeRequest r in data.openRequests) ...[
+          HostRequestTile(
+            request: r,
+            onAnswer: (x, a) => widget.onAnswer?.call(x, a),
+          ),
+          const SizedBox(height: 10),
+        ],
+        _AcceptingSwitch(
+          on: data.accepting,
+          live: live,
+          onChanged: widget.onAccepting,
+        ),
+        const SizedBox(height: 10),
         _Banner(live: live, total: total, onTap: _openAll),
         const SizedBox(height: 14),
         SizedBox(
@@ -245,14 +338,42 @@ class _HostTabState extends State<HostTab> {
           ),
         ),
         const SizedBox(height: 10),
-        const Row(
+        Row(
           children: [
-            Expanded(child: _Stat(value: '—', label: 'Views')),
-            SizedBox(width: 10),
-            Expanded(child: _Stat(value: '—', label: 'Directions')),
-            SizedBox(width: 10),
-            Expanded(child: _Stat(value: '—', label: 'Saves')),
+            Expanded(
+                child: _Stat(value: '${scope.length}', label: 'Charge points')),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(value: '${_free(scope)}', label: 'Free now')),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(value: '${_inUse(scope)}', label: 'In use')),
           ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+                child: _Stat(value: '${_today(scope)}', label: 'Requests today')),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(value: _earned(scope), label: 'This month')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        FutureBuilder<Map<String, int>>(
+          future: _engagement(scope),
+          builder: (context, snap) {
+            String v(String k) =>
+                snap.hasData ? '${snap.data![k] ?? 0}' : '—';
+            return Row(
+              children: [
+                Expanded(child: _Stat(value: v('view'), label: 'Views')),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _Stat(value: v('directions'), label: 'Directions')),
+                const SizedBox(width: 10),
+                Expanded(child: _Stat(value: v('save'), label: 'Saves')),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 10),
         Row(
@@ -264,7 +385,8 @@ class _HostTabState extends State<HostTab> {
         ),
         const SizedBox(height: 10),
         const Text(
-          'Numbers appear once drivers start finding your chargers.',
+          'This month = what drivers paid you, as noted when you mark '
+          'charging done.',
           style: PbText.bodySmall,
         ),
         if (sel != null) ...[
@@ -281,6 +403,61 @@ class _HostTabState extends State<HostTab> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Host switch: drivers can send requests to the live chargers.
+class _AcceptingSwitch extends StatelessWidget {
+  const _AcceptingSwitch(
+      {required this.on, required this.live, required this.onChanged});
+
+  final bool on;
+  final int live;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: PbColors.backdrop,
+        borderRadius: BorderRadius.circular(PbRadii.row),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Accepting requests',
+                  style: TextStyle(
+                    fontFamily: PbText.family,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: PbColors.ink,
+                  ),
+                ),
+                Text(
+                  live == 0
+                      ? 'Drivers can request once a charger is live'
+                      : on
+                          ? 'Drivers can request your free chargers'
+                          : 'Paused: drivers see "Not taking requests"',
+                  style: PbText.bodySmall.copyWith(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: on,
+            onChanged: onChanged,
+            activeThumbColor: PbColors.white,
+            activeTrackColor: PbColors.ink,
+          ),
+        ],
+      ),
     );
   }
 }

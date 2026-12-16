@@ -4,13 +4,26 @@ import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:http/http.dart' as http;
 import 'package:powerbunkhost/services/google_api.dart';
 
+/// "12 min", "1 h 5 min".
+String fmtDuration(int seconds) {
+  final int min = (seconds / 60).round();
+  if (min < 1) return '1 min';
+  if (min < 60) return '$min min';
+  final int h = min ~/ 60;
+  final int m = min % 60;
+  return m == 0 ? '$h h' : '$h h $m min';
+}
+
 /// A driving route: the line to draw, plus distance and time.
+/// [legSeconds] has one entry per leg (start → stop 1 → … → destination).
 class RouteResult {
-  const RouteResult(this.points, this.meters, this.seconds);
+  const RouteResult(this.points, this.meters, this.seconds,
+      [this.legSeconds = const []]);
 
   final List<LatLng> points;
   final int meters;
   final int seconds;
+  final List<int> legSeconds;
 
   String get distanceLabel {
     if (meters < 1000) return '$meters m';
@@ -18,19 +31,19 @@ class RouteResult {
     return km < 10 ? '${km.toStringAsFixed(1)} km' : '${km.round()} km';
   }
 
-  String get durationLabel {
-    final int min = (seconds / 60).round();
-    if (min < 1) return '1 min';
-    if (min < 60) return '$min min';
-    final int h = min ~/ 60;
-    final int m = min % 60;
-    return m == 0 ? '$h h' : '$h h $m min';
-  }
+  String get durationLabel => fmtDuration(seconds);
 }
 
 /// Google Routes API (computeRoutes), driving only.
 class RoutesService {
-  Future<RouteResult> drive(LatLng from, LatLng to) async {
+  /// [via] = up to 3 stops on the way, in order.
+  Future<RouteResult> drive(LatLng from, LatLng to,
+      {List<LatLng> via = const []}) async {
+    Map<String, Object> place(LatLng p) => {
+          'location': {
+            'latLng': {'latitude': p.latitude, 'longitude': p.longitude},
+          },
+        };
     final res = await http
         .post(
       Uri.parse('https://routes.googleapis.com/directions/v2:computeRoutes'),
@@ -38,7 +51,7 @@ class RoutesService {
         json: true,
         // Ask only for what we use: this keeps the call cheap.
         fieldMask: 'routes.duration,routes.distanceMeters,'
-            'routes.polyline.encodedPolyline',
+            'routes.polyline.encodedPolyline,routes.legs.duration',
       ),
       body: jsonEncode({
         'origin': {
@@ -49,15 +62,11 @@ class RoutesService {
             },
           },
         },
-        'destination': {
-          'location': {
-            'latLng': {
-              'latitude': to.latitude,
-              'longitude': to.longitude,
-            },
-          },
-        },
+        'destination': place(to),
+        if (via.isNotEmpty) 'intermediates': [for (final LatLng v in via) place(v)],
         'travelMode': 'DRIVE',
+        // Live traffic, so drive times and arrival times are real.
+        'routingPreference': 'TRAFFIC_AWARE',
         'languageCode': 'en-IN',
         'units': 'METRIC',
       }),
@@ -80,7 +89,14 @@ class RoutesService {
         (r['polyline']?['encodedPolyline'] as String?) ?? '';
     if (encoded.isEmpty) throw Exception('Route has no line');
 
-    return RouteResult(_decode(encoded), meters, seconds);
+    int secs(Object? d) =>
+        int.tryParse(((d as String?) ?? '0s').replaceAll('s', '').split('.').first) ??
+        0;
+    final List<int> legs = [
+      for (final Object? l in (r['legs'] as List?) ?? const [])
+        if (l is Map) secs(l['duration']),
+    ];
+    return RouteResult(_decode(encoded), meters, seconds, legs);
   }
 
   /// Turns Google's compressed line text into map points.

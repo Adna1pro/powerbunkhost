@@ -35,7 +35,7 @@ class FirebaseOtpService implements OtpService {
         // Android can sign the user in without typing the code.
         verificationCompleted: (PhoneAuthCredential cred) async {
           try {
-            await _auth.signInWithCredential(cred);
+            await _useCredential(cred);
             _autoSignedIn = true;
           } catch (e) {
             debugPrint('Auto sign-in failed: $e');
@@ -76,7 +76,7 @@ class FirebaseOtpService implements OtpService {
     try {
       final cred =
       PhoneAuthProvider.credential(verificationId: id, smsCode: code);
-      await _auth.signInWithCredential(cred);
+      await _useCredential(cred);
       return true;
     } on FirebaseAuthException catch (e) {
       debugPrint('verifyOtp failed: ${e.code} ${e.message}');
@@ -92,6 +92,28 @@ class FirebaseOtpService implements OtpService {
         default:
           throw OtpVerifyException(
               "Couldn't verify the code (${e.code}). Please try again.");
+      }
+    }
+  }
+
+  /// Adds the phone to the guest account (same uid: saved chargers and
+  /// vehicles stay). If the number already has an account, signs in to it.
+  Future<void> _useCredential(PhoneAuthCredential cred) async {
+    final User? u = _auth.currentUser;
+    if (u == null) {
+      await _auth.signInWithCredential(cred);
+      return;
+    }
+    try {
+      await u.linkWithCredential(cred);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'credential-already-in-use' ||
+          e.code == 'provider-already-linked' ||
+          e.code == 'account-exists-with-different-credential') {
+        await _auth.signInWithCredential(
+            (e.credential as PhoneAuthCredential?) ?? cred);
+      } else {
+        rethrow;
       }
     }
   }

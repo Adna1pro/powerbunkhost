@@ -7,9 +7,9 @@ import 'package:google_maps_flutter/google_maps_flutter.dart'
     show BitmapDescriptor;
 
 // Change these to restyle the "you are here" dot.
-const Color _dot = Color(0xFF4285F4); // Google blue
-const Color _beamNear = Color(0x994285F4);
-const Color _beamFar = Color(0x004285F4);
+const Color _dot = Color(0xFF0A0A0A); // Google blue
+const Color _beamNear = Color(0x660A0A0A);
+const Color _beamFar = Color(0x000A0A0A);
 
 /// Draws the "you are here" dot. With [beam] true it also draws a cone that
 /// points UP; the map marker is then rotated to the phone's heading.
