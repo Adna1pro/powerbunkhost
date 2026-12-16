@@ -60,3 +60,4 @@ run.log
 secrets/
 
 android/build/
+tools/stations/out/

@@ -181,6 +181,11 @@ class StationCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (s.isUnverified)
+                    const _Chip(
+                      icon: LucideIcons.circleAlert,
+                      text: 'PB unverified station',
+                    ),
                   if (s.liveStatus != null)
                     _Chip(icon: LucideIcons.circleDot, text: s.liveStatus!),
                   // No "Price not listed": most stations don't share a
