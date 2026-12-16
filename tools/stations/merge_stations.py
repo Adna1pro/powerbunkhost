@@ -209,11 +209,15 @@ def main():
         'rows': rows,
     }
     os.makedirs(a.out, exist_ok=True)
-    with open(os.path.join(a.out, 'stations.v1.json'), 'w',
-              encoding='utf-8') as f:
+    stations_path = os.path.join(a.out, 'stations.v1.json')
+    with open(stations_path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    # Same shape as the live version.json.
     with open(os.path.join(a.out, 'version.json'), 'w') as f:
-        json.dump({'version': version}, f)
+        json.dump({'version': version, 'file': 'stations.v1.json',
+                   'count': len(rows),
+                   'bytes': os.path.getsize(stations_path)}, f,
+                  separators=(',', ':'))
 
     print(f'live stations kept:      {len(live_rows)}')
     print(f'CSV duplicates skipped:  {dupes} (within {int(DUP_KM * 1000)} m)')
