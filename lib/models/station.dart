@@ -29,6 +29,7 @@ class Station {
     this.rating,
     this.ratingCount,
     this.openNow,
+    this.unverified = false,
   });
 
   final String id; // ocm_<id>, osm_<n|w|r><id> or manual_<id>
@@ -73,6 +74,12 @@ class Station {
 
   /// Other names of the same place (when two rows were merged).
   final List<String> otherNames;
+
+  /// True for crawled stations whose plugs and power we could not confirm
+  /// (stations file field "unverified" = 1). Shown as "PB unverified station".
+  final bool unverified;
+
+  bool get isUnverified => unverified;
 
   bool get isOpenChargeMap => source == 'ocm';
 
@@ -119,6 +126,7 @@ class Station {
     rating: rating ?? this.rating,
     ratingCount: ratingCount ?? this.ratingCount,
     openNow: openNow ?? this.openNow,
+    unverified: unverified,
   );
 
   bool get isPowerbunk => source == 'powerbunk';
@@ -146,8 +154,18 @@ class Station {
     'CHAdeMO',
     'GB/T',
     'Tesla',
+    'Bharat DC-001',
+    'LEV DC',
   };
-  static const Set<String> _acTypes = {'Type 1', 'Type 2', 'Type 3', '3-pin'};
+  static const Set<String> _acTypes = {
+    'Type 1',
+    'Type 2',
+    'Type 3',
+    '3-pin',
+    'Bharat AC-001',
+    'LEV AC',
+    'IEC 60309',
+  };
 
   /// ESTIMATE from the connector names (not confirmed by the operator).
   bool get hasDc => connectors.any(_dcTypes.contains);
@@ -171,6 +189,9 @@ class Station {
   }
 
   String get connectorsLabel => connectors.join(', ');
+
+  /// 1, true or "true" -> true. Anything else (missing, 0, null) -> false.
+  static bool _flag(Object? v) => v == true || v == 1 || v == 'true';
 
   static List<String> _strings(Object? v) {
     if (v is List) {
@@ -217,6 +238,7 @@ class Station {
       operator: op.isEmpty ? null : op,
       source: (at('src') as String?) ?? 'ocm',
       otherNames: const [],
+      unverified: _flag(at('unverified')),
     );
   }
 
@@ -249,6 +271,7 @@ class Station {
       operator: (d['operator'] as String?)?.trim(),
       source: (d['source'] as String?) ?? 'ocm',
       otherNames: _strings(d['otherNames']),
+      unverified: _flag(d['unverified']),
     );
   }
 }

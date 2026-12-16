@@ -138,6 +138,11 @@ class StationCallout extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
+                    if (s.isUnverified)
+                      const _Fact(
+                        icon: LucideIcons.circleAlert,
+                        text: 'PB unverified station',
+                      ),
                     if (s.powerLabel case final String p)
                       _Fact(icon: LucideIcons.zap, text: p),
                     if (s.connectors.isNotEmpty)
