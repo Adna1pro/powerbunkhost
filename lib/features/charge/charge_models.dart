@@ -57,9 +57,12 @@ class PickedPlace {
 
 /// One row of the "Chargers nearby" list: my charger OR a public station.
 class NearItem {
-  const NearItem(this.km, {this.charger, this.hit});
+  const NearItem(this.km, {this.charger, this.hit, this.detourKm});
 
   final double km;
+
+  /// Route list only: how far the charger is off the route, in km. (T1)
+  final double? detourKm;
   final Charger? charger;
   final StationHit? hit;
 }

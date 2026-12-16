@@ -222,7 +222,7 @@ class ChargeRowCard extends StatelessWidget {
   /// Small label after the specs, e.g. the host's charger status.
   final Widget? tag;
 
-  /// Set = a chevron that opens the item (own chargers).
+  /// Set = a chevron that opens the item.
   final VoidCallback? onOpen;
 
   @override

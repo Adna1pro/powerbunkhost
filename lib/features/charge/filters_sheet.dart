@@ -81,7 +81,7 @@ final List<_Preset> _presets = [
     LucideIcons.star,
     (f) => f.minRating != null && f.sort == ChargeSort.rating,
     (f) => f.copyWith(minRating: 4.0, sort: ChargeSort.rating),
-    (f) => f.copyWith(minRating: null, sort: ChargeSort.relevance),
+    (f) => f.copyWith(minRating: null, sort: ChargeSort.nearest),
   ),
   _Preset(
     'Shop & dine',
@@ -103,7 +103,7 @@ final List<_Preset> _presets = [
     LucideIcons.indianRupee,
     (f) => f.sort == ChargeSort.cheapest,
     (f) => f.copyWith(sort: ChargeSort.cheapest),
-    (f) => f.copyWith(sort: ChargeSort.relevance),
+    (f) => f.copyWith(sort: ChargeSort.nearest),
   ),
 ];
 
@@ -206,7 +206,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
       s.contains(v) ? (s.toSet()..remove(v)) : {...s, v};
 
   bool _sectionOn(int i) => switch (i) {
-    0 => _f.sort != ChargeSort.relevance,
+    0 => _f.sort != ChargeSort.nearest,
     1 => _f.plugs != null,
     2 => _f.type != null || _f.minKw != null,
     3 => _f.freeNow || _f.openNow || _f.verifiedOnly,

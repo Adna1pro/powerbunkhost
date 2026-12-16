@@ -37,6 +37,7 @@ class ChargeSheet extends StatelessWidget {
     required this.onPickStation,
     required this.onAdd,
     this.filtered = false,
+    this.sortLine,
     this.stopIds,
     this.onToggleStop,
     this.detail,
@@ -96,8 +97,18 @@ class ChargeSheet extends StatelessWidget {
   final ValueChanged<StationHit> onPickStation;
   final VoidCallback onAdd;
 
+  /// "12 km in · +0.4 km" on the route list. (T1)
+  static String _alongLabel(NearItem it) {
+    final String along = it.km < 0.5 ? 'At start' : '${fmtKm(it.km)} in';
+    final double? off = it.detourKm;
+    return off == null || off < 0.1 ? along : '$along · +${fmtKm(off)}';
+  }
+
   /// A filter or the active vehicle is hiding chargers.
   final bool filtered;
+
+  /// How the list is ordered, e.g. "Nearest first". (M5)
+  final String? sortLine;
 
   @override
   Widget build(BuildContext context) {
@@ -223,9 +234,11 @@ class ChargeSheet extends StatelessWidget {
                 )
               else
                 Text(
+                  // Public chargers only, the same count the filter chips
+                  // show. (M6)
                   stationCount > listLimit
                       ? 'Nearest $listLimit in view'
-                      : '${items.length} in view',
+                      : '${items.where((i) => i.hit != null).length} in view',
                   style: PbText.bodySmall,
                 ),
             ],
@@ -239,10 +252,19 @@ class ChargeSheet extends StatelessWidget {
             style: PbText.bodySmall,
           ),
         );
-      } else if (!originIsMe && place == null) {
-        children.add(
-          const Text('From the map centre', style: PbText.bodySmall),
-        );
+      } else if (place == null) {
+        final String line = [
+          if (sortLine != null) sortLine!,
+          if (!originIsMe) 'from the map centre',
+        ].join(' · ');
+        if (line.isNotEmpty) {
+          children.add(
+            Text(
+              line[0].toUpperCase() + line.substring(1),
+              style: PbText.bodySmall,
+            ),
+          );
+        }
       }
       children.add(const SizedBox(height: 8));
 
@@ -307,7 +329,9 @@ class ChargeSheet extends StatelessWidget {
               ChargeRowCard(
                 name: s.name,
                 meta: specs.isEmpty ? 'Specs not listed' : specs,
-                distance: fmtKm(it.km),
+                // On the route list, km = how far along the route, so say
+                // so, plus the detour; never a bare "0 m". (T1)
+                distance: _route ? _alongLabel(it) : fmtKm(it.km),
                 tag: s.isPowerbunk
                     ? const ChargeTag('Powerbunk', strong: true)
                     : isUnverifiedStation(s) && specs.isNotEmpty
@@ -321,6 +345,9 @@ class ChargeSheet extends StatelessWidget {
                     : null,
                 selected: s.id == selectedId,
                 onTap: () => onPickStation(h),
+                // Same row style for every charger: a chevron that opens
+                // its card (the route list shows "+ Stop" instead). (M9)
+                onOpen: _route ? null : () => onPickStation(h),
               ),
             );
           }
