@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/assets/asset_registry.dart';
+import '../models/models.dart' show kVehicleTypeLabels;
 import '../router.dart';
 import '../state/registration_controller.dart';
 
@@ -10,13 +11,13 @@ class _V {
   final String id, label, asset;
   const _V(this.id, this.label, this.asset);
 }
-const _vehicles = [
-  _V('2w', 'Two-wheelers', 'vehicle_2w'),
-  _V('3w', 'Three-wheelers', 'vehicle_3w'),
-  _V('4w', 'Cars', 'vehicle_4w'),
-  _V('van', 'Delivery vans', 'vehicle_van'),
-  _V('truck', 'Trucks', 'vehicle_truck'),
-  _V('bus', 'Buses', 'vehicle_bus'),
+final _vehicles = [
+  _V('2w', kVehicleTypeLabels['2w']!, 'vehicle_2w'),
+  _V('3w', kVehicleTypeLabels['3w']!, 'vehicle_3w'),
+  _V('4w', kVehicleTypeLabels['4w']!, 'vehicle_4w'),
+  _V('van', kVehicleTypeLabels['van']!, 'vehicle_van'),
+  _V('truck', kVehicleTypeLabels['truck']!, 'vehicle_truck'),
+  _V('bus', kVehicleTypeLabels['bus']!, 'vehicle_bus'),
 ];
 const _ink = Color(0xFF0A0A0A);
 const _muted = Color(0xFF666666);
@@ -51,7 +52,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final reg = ref.watch(regProvider);
-    const items = _vehicles;
+    final items = _vehicles;
     final ctrl = ref.read(regProvider.notifier);
     final ok = reg.name.trim().isNotEmpty && reg.vehicles.isNotEmpty;
     final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _border));

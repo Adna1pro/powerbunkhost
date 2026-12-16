@@ -53,7 +53,10 @@ class AvailabilityEditor extends StatelessWidget {
         textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
       ), child: child!),);
     if (t == null) return;
-    onChanged(from ? value.copyWith(from: t) : value.copyWith(to: t));
+    // Snap to 15-minute steps: no "9:07 PM" slots. (H15)
+    final int m = ((t.hour * 60 + t.minute + 7) ~/ 15 * 15) % (24 * 60);
+    final TimeOfDay q = TimeOfDay(hour: m ~/ 60, minute: m % 60);
+    onChanged(from ? value.copyWith(from: q) : value.copyWith(to: q));
   }
 
   @override

@@ -29,13 +29,28 @@ Charger withSyncedGuns(Charger c) {
   return c.copyWith(guns: keep);
 }
 
+/// The serial is optional for sockets and when the host picked "I don't
+/// know my connector" (they may not have the label at hand). (H2)
+bool serialRequired(Charger c) => !_isSocket(c) && !c.conn.contains('idk');
+
 /// Used by the Continue button and by submit.
-bool gunsAndSerialOk(Charger c) {
-  if (c.cat == null) return true;
-  final bool serialOk = _isSocket(c) || c.serial.trim().length >= 3;
+bool gunsAndSerialOk(Charger c) => gunsAndSerialMissing(c) == null;
+
+/// What still blocks Continue on the guns/serial part, in words, or null
+/// when nothing does. Shown under the grey button. (H2)
+String? gunsAndSerialMissing(Charger c) {
+  if (c.cat == null) return null;
   final bool gunsOk = c.conn.contains('idk') ||
       (c.guns.isNotEmpty && c.guns.length <= maxGuns);
-  return serialOk && gunsOk;
+  if (!gunsOk) {
+    return c.guns.isEmpty
+        ? 'Add at least one gun to continue.'
+        : 'Up to $maxGuns guns per charger.';
+  }
+  if (serialRequired(c) && c.serial.trim().length < 3) {
+    return 'Enter the serial number from the charger label (3+ characters).';
+  }
+  return null;
 }
 
 String gunConnectorLabel(Charger c, Gun g) {

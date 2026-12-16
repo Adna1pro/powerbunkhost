@@ -334,3 +334,14 @@ class Phase1Data {
     knownConnectors: [[]],
   );
 }
+
+/// Vehicle type id → the label the host picked it by. Shared by the
+/// Property details step and Review, so both say the same words. (H14)
+const Map<String, String> kVehicleTypeLabels = {
+  '2w': 'Two-wheelers',
+  '3w': 'Three-wheelers',
+  '4w': 'Cars',
+  'van': 'Delivery vans',
+  'truck': 'Trucks',
+  'bus': 'Buses',
+};

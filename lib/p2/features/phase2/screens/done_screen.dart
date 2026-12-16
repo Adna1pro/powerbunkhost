@@ -18,7 +18,7 @@ class DoneScreen extends ConsumerWidget {
         const SizedBox(height: 28), Text(submitted ? 'You’re all set!' : 'Submission status', textAlign: TextAlign.center, style: avText(26, weight: FontWeight.w600)), const SizedBox(height: 10),
         Text(submitted ? 'Your registration has been marked for verification.' : 'Your registration is not currently pending verification.', textAlign: TextAlign.center, style: avText(14, color: avMuted)), const SizedBox(height: 28),
         if (submitted) Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Column(children: [
-          _item(Icons.schedule, 'Verification pending', 'Your charger is not live yet.'), const Divider(height: 26, color: avBorder),
+          _item(Icons.schedule, 'In review', 'Powerbunk is checking the details. Your charger goes Live once it is approved.'), const Divider(height: 26, color: avBorder),
           _item(Icons.notifications_none, 'Approval updates', 'Check your registration status for approval updates.'),
         ])),
       ])))),

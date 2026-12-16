@@ -153,17 +153,18 @@ class Charger {
     return done ? ChargerStage.finalCheck : ChargerStage.review;
   }
 
-  /// Text shown on the badge.
+  /// Text shown on the badge. One ladder everywhere: Draft → In review →
+  /// Live, plus Needs changes / Paused. Display only: the stored status
+  /// values are unchanged, so old data and the admin panel keep working.
+  /// (H3)
   String get statusLabel => switch (stage) {
-    ChargerStage.review => 'Under review',
-    ChargerStage.addDetails => status == approved ? 'Approved' : 'Add details',
-    ChargerStage.detailsInProgress => 'Details in progress',
-    ChargerStage.finalCheck => 'Final check',
-    ChargerStage.verified => notifiedStage == 'live' ? 'Paused' : 'Verified',
+    ChargerStage.addDetails || ChargerStage.detailsInProgress => 'Draft',
+    ChargerStage.review || ChargerStage.finalCheck => 'In review',
+    ChargerStage.verified => 'Paused',
     ChargerStage.live => 'Live',
-    ChargerStage.changesNeeded => 'Changes needed',
+    ChargerStage.changesNeeded => 'Needs changes',
     ChargerStage.rejected => 'Not approved',
-    ChargerStage.suspended => 'Suspended',
+    ChargerStage.suspended => 'Paused',
   };
 
   /// "Adithiya's Home Socket 2 at Besant Nagar".

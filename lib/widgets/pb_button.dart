@@ -7,6 +7,7 @@ class PbButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.loading = false,
+    this.loadingLabel,
     this.color = PbColors.indigo,
     this.icon,
     this.gradient = false,
@@ -19,6 +20,9 @@ class PbButton extends StatefulWidget {
 
   /// Shows a spinner and blocks taps.
   final bool loading;
+
+  /// Words next to the spinner, e.g. "Saving…" (H8). Null = spinner only.
+  final String? loadingLabel;
 
   /// Ink by default; pass PbColors.blue for the "Verified" state.
   final Color color;
@@ -75,15 +79,24 @@ class _PbButtonState extends State<PbButton> {
               child: AnimatedSwitcher(
                 duration: PbMotion.quick,
                 child: widget.loading
-                    ? const SizedBox(
-                  key: ValueKey('loading'),
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.6,
-                    valueColor:
-                    AlwaysStoppedAnimation<Color>(PbColors.cream),
-                  ),
+                    ? Row(
+                  key: const ValueKey('loading'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.6,
+                        valueColor:
+                        AlwaysStoppedAnimation<Color>(PbColors.cream),
+                      ),
+                    ),
+                    if (widget.loadingLabel != null) ...[
+                      const SizedBox(width: 10),
+                      Text(widget.loadingLabel!, style: PbText.button),
+                    ],
+                  ],
                 )
                     : Row(
                   key: ValueKey(widget.label),

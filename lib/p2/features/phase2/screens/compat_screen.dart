@@ -15,7 +15,7 @@ const _purple = Color(0xFF0A0A0A);
 const _border = Color(0xFFE0E0E5);
 const _tint = Color(0xFFF4F4F4);
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
-Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child}) => Scaffold(
+Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child, String? missing}) => Scaffold(
     backgroundColor: Colors.white,
     body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
@@ -30,6 +30,8 @@ Widget _layout(BuildContext context, {required int step, required String title, 
         const SizedBox(height: 20), Text(title, style: _type(24,weight: FontWeight.w600).copyWith(height: 1.25)),
         const SizedBox(height: 6), Text(desc,style: _type(13,color: _muted)), const SizedBox(height: 20), child,
       ]))),
+      // A line under the grey button says what is missing. (H2)
+      if (!enabled && missing != null) Padding(padding: const EdgeInsets.fromLTRB(18,10,18,0), child: Text(missing, textAlign: TextAlign.center, style: _type(12.5, color: _muted))),
       Padding(padding: const EdgeInsets.fromLTRB(18,10,18,16), child: Semantics(button: true, enabled: enabled, child: Container(height: 52,width: double.infinity,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : const Color(0xFFB0B3BB),gradient: enabled ? const LinearGradient(colors: [Color(0xFF0A0A0A),Color(0xFF0A0A0A),Color(0xFF0A0A0A)]) : null),
           child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: Colors.white)))))))),
@@ -56,7 +58,7 @@ class _CompatState extends ConsumerState<CompatScreen> {
     final canContinue = isSocket ? (c.cat != null || pend) : isDcCase ? (pend || (c.cat != null && c.conn.isNotEmpty)) : c.conn.isNotEmpty;
     Widget dc(ChargerCat cat,String t,String s) => _tile(t,s,'charger_dc',c.cat == cat,()=>ctrl.setCat(i,cat));
     Widget conn(String id,String t,String s,String img) => _tile(t,s,img,c.conn.contains(id),()=>ctrl.toggleConnector(i,id));
-    return _layout(context,step: 3,title: isDcCase ? 'DC Charger Details' : 'Charger Compatibility',desc: isSocket ? 'Tell us which socket you have.' : isDcCase ? 'Select the charging power of your charger.' : 'Which connector does your charger have?',enabled: canContinue && gunsAndSerialOk(c) && (!c.conn.contains('other') || c.otherConnector.trim().isNotEmpty),next: ()=>goCompatNext(context,ref,i),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    return _layout(context,step: 3,title: isDcCase ? 'DC Charger Details' : 'Charger Compatibility',desc: isSocket ? 'Tell us which socket you have.' : isDcCase ? 'Select the charging power of your charger.' : 'Which connector does your charger have?',enabled: canContinue && gunsAndSerialOk(c) && (!c.conn.contains('other') || c.otherConnector.trim().isNotEmpty),missing: !canContinue ? 'Pick an option above to continue.' : gunsAndSerialMissing(c) ?? (c.conn.contains('other') && c.otherConnector.trim().isEmpty ? 'Type the name of your connector.' : null),next: ()=>goCompatNext(context,ref,i),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
       _summary('${reg.chargers.length > 1 ? 'Charger ${i+1} · ' : ''}${chargerTypeLabel(c)}','Selected from earlier'),const SizedBox(height: 20),
       if(showCat && isSocket) ...[
         _heading('Which socket do you have?'),_grid([

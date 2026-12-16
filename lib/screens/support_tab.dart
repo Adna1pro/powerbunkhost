@@ -17,7 +17,7 @@ class SupportTab extends StatelessWidget {
   final HomeData data;
 
   static const List<(String, bool)> _topics = [
-    ('My listing is under review', true),
+    ('My listing is in review', true),
     ('Edit or delete a charger', true),
     ('Pricing question', true),
     ('Location or map problem', true),
