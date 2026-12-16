@@ -362,7 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context,
       title: 'Change charger details?',
       message:
-          'When you submit, your charger goes back to final check. '
+          'When you submit, your charger goes back to In review. '
           'Drivers will not see it until the team verifies it again.',
       confirmLabel: 'Continue',
     );
@@ -376,7 +376,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
-          margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          // On the Host tab, float above the + button. (H5)
+          margin: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            context.read<OnboardingState>().tab == HomeTab.host ? 96 : 24,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),

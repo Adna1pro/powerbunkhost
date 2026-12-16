@@ -15,7 +15,7 @@ Future<bool> openLink(String url) => _open(Uri.parse(url));
 
 Future<bool> callSupport() => _open(Uri.parse('tel:${kSupportPhone.replaceAll(' ', '')}'));
 
-Future<bool> emailSupport({String subject = 'Powerbunk Host support', String body = ''}) =>
+Future<bool> emailSupport({String subject = 'Powerbunk support', String body = ''}) =>
     _open(Uri(scheme: 'mailto', path: kSupportEmail, query: _q({'subject': subject, 'body': body})));
 
 /// Opens WhatsApp with [text] typed in. The host taps Send themselves.

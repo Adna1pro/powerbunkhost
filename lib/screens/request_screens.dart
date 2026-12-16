@@ -276,9 +276,9 @@ class _ChargerSummary extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (s.address.isNotEmpty)
+          if (s.displayAddress.isNotEmpty)
             Text(
-              s.address,
+              s.displayAddress,
               style: PbText.bodySmall,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -568,12 +568,27 @@ class MyRequestsScreen extends StatelessWidget {
                     );
                   }
                   if (list.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No requests yet. Tap a Powerbunk charger on the map '
-                        'and choose Request to charge.',
-                        style: PbText.body,
+                    // A way back to the map, not just text. (A4)
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'No requests yet. Tap a Powerbunk charger on the '
+                            'map and choose Request to charge.',
+                            style: PbText.body,
+                          ),
+                          const SizedBox(height: 16),
+                          PbButton(
+                            label: 'Find a charger',
+                            icon: LucideIcons.mapPin,
+                            color: PbColors.ink,
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).popUntil((r) => r.isFirst),
+                          ),
+                        ],
                       ),
                     );
                   }

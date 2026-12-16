@@ -577,7 +577,16 @@ class OnboardingState extends ChangeNotifier {
   List<PlaceSuggestion> get suggestions => _suggestions;
   String? get searchError => _searchError;
   String get locationTitle => _locTitle;
-  String get locationSubtitle => _locSubtitle;
+  /// The address line, without the building name when it repeats the
+  /// title ("Olympia Tech Park" / "Olympia Tech Park, Guindy"). (H8)
+  String get locationSubtitle {
+    final String t = _locTitle.trim();
+    final String s = _locSubtitle.trim();
+    if (t.isNotEmpty && s.toLowerCase().startsWith(t.toLowerCase())) {
+      return s.substring(t.length).replaceFirst(RegExp(r'^[,\s]+'), '');
+    }
+    return s;
+  }
 
   String get tagLabel => switch (_tag) {
     LocationTag.detected => 'Detected location',

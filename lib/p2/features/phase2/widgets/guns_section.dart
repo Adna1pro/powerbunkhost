@@ -106,7 +106,8 @@ class GunsSection extends ConsumerWidget {
           ),
         const SizedBox(height: 20),
       ],
-      Text(socket ? 'Serial number (optional)' : 'Manufacturer serial number',
+      // Says Required or Optional, so a grey Continue isn't a mystery. (H2)
+      Text(serialRequired(c) ? 'Manufacturer serial number (required)' : 'Serial number (optional)',
           style: _t(16, w: FontWeight.w600)),
       const SizedBox(height: 8),
       TextFormField(

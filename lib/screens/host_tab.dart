@@ -347,7 +347,7 @@ class _HostTabState extends State<HostTab> {
         Row(
           children: [
             Expanded(
-              child: _Stat(value: '${scope.length}', label: 'Charge points'),
+              child: _Stat(value: '${scope.length}', label: 'Chargers'),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -359,58 +359,73 @@ class _HostTabState extends State<HostTab> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(value: '${_today(scope)}', label: 'Requests today'),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _Stat(value: _earned(scope), label: 'This month'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        FutureBuilder<Map<String, int>>(
-          future: _engagement(scope),
-          builder: (context, snap) {
-            String v(String k) => snap.hasData ? '${snap.data![k] ?? 0}' : '—';
-            return Row(
-              children: [
-                Expanded(
-                  child: _Stat(value: v('view'), label: 'Views'),
+        // Day one: 3 tiles and the next step. The rest show once a
+        // charger is live, instead of ten zeros. (H6)
+        if (live == 0) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'Next step: add your charger details and submit them. Views, '
+            'requests and earnings show here once a charger is live.',
+            style: PbText.bodySmall,
+          ),
+        ] else ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _Stat(
+                  value: '${_today(scope)}',
+                  label: 'Requests today',
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _Stat(value: v('directions'), label: 'Directions'),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _Stat(value: v('save'), label: 'Saves'),
-                ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(value: _priceText(scope), label: 'Price'),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _Stat(value: _gunsText(scope), label: 'Guns'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'This month = what drivers paid you, as noted when you mark '
-          'charging done.',
-          style: PbText.bodySmall,
-        ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Stat(value: _earned(scope), label: 'This month'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FutureBuilder<Map<String, int>>(
+            future: _engagement(scope),
+            builder: (context, snap) {
+              String v(String k) =>
+                  snap.hasData ? '${snap.data![k] ?? 0}' : '—';
+              return Row(
+                children: [
+                  Expanded(
+                    child: _Stat(value: v('view'), label: 'Views'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Stat(value: v('directions'), label: 'Directions'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Stat(value: v('save'), label: 'Saves'),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _Stat(value: _priceText(scope), label: 'Price'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Stat(value: _gunsText(scope), label: 'Guns'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'This month = what drivers paid you, as noted when you mark '
+            'charging done.',
+            style: PbText.bodySmall,
+          ),
+        ],
         if (sel != null) ...[
           const SizedBox(height: 22),
           ChargerCard(
@@ -467,7 +482,7 @@ class _AcceptingSwitch extends StatelessWidget {
                 ),
                 Text(
                   live == 0
-                      ? 'Drivers can request once a charger is live'
+                      ? 'Turns on when a charger is live'
                       : on
                       ? 'Drivers can request your free chargers'
                       : 'Paused: drivers see "Not taking requests"',
@@ -476,9 +491,10 @@ class _AcceptingSwitch extends StatelessWidget {
               ],
             ),
           ),
+          // Off and disabled until a charger is live. (H4)
           Switch(
-            value: on,
-            onChanged: onChanged,
+            value: live > 0 && on,
+            onChanged: live == 0 ? null : onChanged,
             activeThumbColor: PbColors.white,
             activeTrackColor: PbColors.ink,
           ),

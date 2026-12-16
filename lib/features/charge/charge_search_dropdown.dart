@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
+import 'package:powerbunkhost/models/station.dart' show stripPlusCode;
 
 /// The list under the search bar: recent searches, or matching chargers
 /// and places. It only draws things. The Charge tab decides what to pass in.
@@ -95,7 +96,7 @@ class ChargeSearchDropdown extends StatelessWidget {
               icon: LucideIcons.bookmark,
               iconColor: PbColors.ink,
               title: s.name,
-              subtitle: s.address,
+              subtitle: stripPlusCode(s.address),
               onTap: () => onPickSaved?.call(s),
             ),
           );

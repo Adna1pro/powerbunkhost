@@ -53,7 +53,10 @@ class AvailabilityEditor extends StatelessWidget {
         textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
       ), child: child!),);
     if (t == null) return;
-    onChanged(from ? value.copyWith(from: t) : value.copyWith(to: t));
+    // Snap to 15-minute steps: no "9:07 PM" slots. (H15)
+    final int m = ((t.hour * 60 + t.minute + 7) ~/ 15 * 15) % (24 * 60);
+    final TimeOfDay q = TimeOfDay(hour: m ~/ 60, minute: m % 60);
+    onChanged(from ? value.copyWith(from: q) : value.copyWith(to: q));
   }
 
   @override
@@ -297,7 +300,7 @@ class AvailabilityLayout extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-          Text('PowerBunk', style: avText(20, weight: FontWeight.w600)),
+          Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),
           Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
         const Divider(height: 1, color: avBorder),

@@ -17,17 +17,27 @@ class SupportTab extends StatelessWidget {
   final HomeData data;
 
   static const List<(String, bool)> _topics = [
-    ('My listing is under review', true),
+    ('My listing is in review', true),
     ('Edit or delete a charger', true),
     ('Pricing question', true),
     ('Location or map problem', true),
+    ('Finding or reaching a charger', false),
     ('Login or account', false),
     ('Something else', false),
   ];
 
+  // Driver questions first, then host ones. (A2)
   static const List<(String, String)> _faqs = [
-    ('What does "Under review" mean?',
-        'Powerbunk checks the details of every new charger. While that happens it shows as Under review. Once it is checked, the status changes to Approved.'),
+    ('How do I find a charger that fits my car?',
+        'Add your car under Profile › My vehicles and pick it from the vehicle chip above the map. The map then shows only chargers with a plug that fits. Use Filters for fast chargers, free-now ports or a network.'),
+    ('How do I plan a trip with charging stops?',
+        'Search for a place and tap it, or long-press the map. Open "On the way" to see chargers along the route, add up to 3 as stops, then tap Start to open Google Maps.'),
+    ('What is a charging request?',
+        'Powerbunk chargers belong to hosts. Tap Request on one to ask the host if you can charge. You see their answer under Profile › Charging requests.'),
+    ('How do I pay?',
+        'Paying inside the app is coming soon. For now, pay the charger\'s operator or host the way they ask.'),
+    ('What does "In review" mean?',
+        'Powerbunk checks the details of every new charger. While that happens it shows as In review. Once it is checked, it goes Live and drivers can see it.'),
     ('How do I rename a charger?',
         'Open the Host tab and tap the charger. Type a new name and it saves by itself. Leave it empty to go back to the automatic name.'),
     ('How do I change a charger\'s type or location?',
@@ -247,7 +257,7 @@ class _Footer extends StatelessWidget {
         const SizedBox(height: 18),
         const Divider(color: Color(0x33FFFFFF)),
         const SizedBox(height: 8),
-        const Text('© 2026 PowerBunk. All rights reserved.', style: link),
+        const Text('© 2026 Powerbunk. All rights reserved.', style: link),
         const SizedBox(height: 10),
         Row(children: [
           GestureDetector(onTap: () => openLink(kPrivacyUrl), child: const Text('Privacy Policy', style: link)),

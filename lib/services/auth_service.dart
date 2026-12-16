@@ -20,6 +20,29 @@ class AuthService {
   final FirebaseAuth _auth;
   static bool _googleReady = false;
 
+  /// Asks Google again (account chooser) and returns a fresh credential, or
+  /// null if the user closed the chooser. Used to confirm "Delete account".
+  static Future<AuthCredential?> freshGoogleCredential() async {
+    final GoogleSignIn gs = GoogleSignIn.instance;
+    try {
+      if (!_googleReady) {
+        await gs.initialize();
+        _googleReady = true;
+      }
+      final GoogleSignInAccount account = await gs.authenticate();
+      final String? idToken = account.authentication.idToken;
+      try {
+        await gs.signOut();
+      } catch (_) {}
+      return idToken == null
+          ? null
+          : GoogleAuthProvider.credential(idToken: idToken);
+    } on GoogleSignInException catch (e) {
+      debugPrint('Google re-auth: ${e.code.name} ${e.description}');
+      return null;
+    }
+  }
+
   /// true = signed in, false = the user closed the Google chooser.
   Future<bool> signInWithGoogle() async {
     final GoogleSignIn gs = GoogleSignIn.instance;

@@ -34,6 +34,11 @@ class Station {
   final String id; // ocm_<id>, osm_<n|w|r><id> or manual_<id>
   final String name;
   final String address;
+
+  /// [address] without Google plus codes ("7M4Q+2X, Velachery" →
+  /// "Velachery"). For display only; [address] is kept as stored. (M8)
+  String get displayAddress => stripPlusCode(address);
+
   final double lat;
   final double lng;
 
@@ -260,3 +265,11 @@ class StationHit {
   final Station station;
   final double km;
 }
+
+final RegExp _plusCode = RegExp(
+  r'\b[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,3}\b,?\s*',
+);
+
+/// Removes plus codes such as "7M4Q+2X" from an address. (M8)
+String stripPlusCode(String address) =>
+    address.replaceAll(_plusCode, '').trim();

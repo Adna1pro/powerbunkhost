@@ -173,7 +173,13 @@ class UserRepository {
   /// users/{uid} itself. (Chargers: ChargerRepository.deleteAllChargers.)
   /// Firestore does not delete sub-collections by itself, so we do it here.
   Future<void> deleteUserData(String uid) async {
-    for (final String sub in const ['notifications', 'saved', 'vehicles']) {
+    // 'sessions' = charges logged for Green impact. (A5)
+    for (final String sub in const [
+      'notifications',
+      'saved',
+      'vehicles',
+      'sessions',
+    ]) {
       final docs = (await _userRef(uid).collection(sub).get()).docs;
       for (var i = 0; i < docs.length; i += 400) {
         final batch = _db.batch();

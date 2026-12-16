@@ -16,7 +16,7 @@ class AvailabilityScreen extends ConsumerWidget {
         child: Column(children: [
           _Option(icon: Icons.calendar_month_outlined, title: 'Set days and time', sub: "Choose the days and time you're available.", selected: common.mode == AvMode.set, onTap: () => ctrl.setAvailability(common.copyWith(mode: AvMode.set))),
           const SizedBox(height: 14),
-          _Option(icon: Icons.bolt_outlined, title: 'Be flexible', sub: "Make your charger available whenever you're ready.", selected: common.mode == AvMode.flex, onTap: () => ctrl.setAvailability(common.copyWith(mode: AvMode.flex))),
+          _Option(icon: Icons.bolt_outlined, title: 'Be flexible', sub: "No fixed hours. Drivers send a request and you say yes when you're free.", selected: common.mode == AvMode.flex, onTap: () => ctrl.setAvailability(common.copyWith(mode: AvMode.flex))),
         ]));
   }
 }

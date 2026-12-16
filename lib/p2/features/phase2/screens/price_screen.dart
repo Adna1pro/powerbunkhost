@@ -18,7 +18,7 @@ Widget _layout(BuildContext context, {required int step, required String title, 
     backgroundColor: Colors.white,
     body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-        Text('PowerBunk', style: _type(20, weight: FontWeight.w600)),
+        Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
         Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
       ])),
       const Divider(height: 1, color: _border),
@@ -59,13 +59,13 @@ class _PriceState extends ConsumerState<PriceScreen> {
         Row(children:[_adjust(Icons.remove,sliderValue>spec.min ? ()=>_setText(((v ?? spec.def)-1).clamp(spec.min,spec.max).toInt()):null),Expanded(child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.center,children:[
           Text('₹',style:_type(28,weight:FontWeight.w600).copyWith(fontFamilyFallback:const ['Roboto','Noto Sans'])),
           SizedBox(width:(_ctl.text.length.clamp(2, 6).toInt()*21).toDouble(),child:TextField(controller:_ctl,textAlign:TextAlign.center,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],onChanged:(_)=>setState((){}),style:_type(32,weight:FontWeight.w600),decoration:const InputDecoration(filled:false,isDense:true,border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,contentPadding:EdgeInsets.symmetric(vertical:8),hintText:'0'))),
-          Text(' / unit',style:_type(12,color:_muted)),
+          Text(' /kWh',style:_type(12,color:_muted)),
         ])))),_adjust(Icons.add,sliderValue<spec.max ? ()=>_setText(((v ?? spec.def)+1).clamp(spec.min,spec.max).toInt()):null)]),
         const SizedBox(height:12),SliderTheme(data:SliderTheme.of(context).copyWith(activeTrackColor:_purple,inactiveTrackColor:const Color(0xFFEBEBEB),thumbColor:_purple,overlayColor:_purple.withValues(alpha: .10),trackHeight:4),child:Slider(min:spec.min.toDouble(),max:spec.max.toDouble(),divisions:spec.max>spec.min ? spec.max-spec.min : null,value:sliderValue,onChanged:spec.max>spec.min ? (n)=>_setText(n.round()):null)),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('₹${spec.min}',style:_type(13,color:_muted)),Text('₹${spec.max}',style:_type(13,color:_muted))]),
-        const SizedBox(height:8),Text(valid ? 'Allowed price range per unit' : 'Enter a whole price between ₹${spec.min} and ₹${spec.max}.',textAlign:TextAlign.center,style:_type(11,color:valid ? _muted : Colors.red.shade700)),
+        const SizedBox(height:8),Text(valid ? 'Allowed price range per kWh' : 'Enter a whole price between ₹${spec.min} and ₹${spec.max}.',textAlign:TextAlign.center,style:_type(11,color:valid ? _muted : Colors.red.shade700)),
       ])),const SizedBox(height:14),
-      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:_tint,borderRadius:BorderRadius.circular(12)),child:Row(children:[const Icon(Icons.lightbulb_outline,color:_purple,size:24),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Recommended price',style:_type(12,color:_muted)),Text('₹${spec.def} / unit',style:_type(20,weight:FontWeight.w600,color:_purple))])),TextButton(onPressed:()=>_setText(spec.def),child:Text('Reset',style:_type(13,weight:FontWeight.w600,color:_purple)))])),
+      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:_tint,borderRadius:BorderRadius.circular(12)),child:Row(children:[const Icon(Icons.lightbulb_outline,color:_purple,size:24),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Recommended price',style:_type(12,color:_muted)),Text('₹${spec.def} /kWh',style:_type(20,weight:FontWeight.w600,color:_purple))])),TextButton(onPressed:()=>_setText(spec.def),child:Text('Reset',style:_type(13,weight:FontWeight.w600,color:_purple)))])),
       const SizedBox(height:16),Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.info_outline,size:18,color:_muted),const SizedBox(width:8),Expanded(child:Text('1 unit = 1 kWh of electricity. This price is provisional. Metering and billing details will be confirmed later. You can update your price anytime.',style:_type(12,color:_muted)))])
     ]));
   }

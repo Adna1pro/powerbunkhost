@@ -72,7 +72,7 @@ class AmenitiesScreen extends ConsumerWidget {
             )]),
           ],
           const SizedBox(height: 12),
-          Text('${reg.amenities.length} amenities selected', style: avText(12, color: avMuted)),
+          Text('${reg.amenities.length} ${reg.amenities.length == 1 ? 'amenity' : 'amenities'} selected', style: avText(12, color: avMuted)),
         ]));
   }
   Widget _tile(_A a, bool selected, VoidCallback tap) => Semantics(selected: selected, button: true,
@@ -120,6 +120,12 @@ class _MoreAmenitiesSheetState extends ConsumerState<_MoreAmenitiesSheet> {
   void _add() {
     final value = _text.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (value.isEmpty) return;
+    // Short, real words only; the team reviews custom amenities before
+    // drivers see them. (H10)
+    if (value.length < 3 || !RegExp(r'[A-Za-z]{2}').hasMatch(value)) {
+      setState(() => _error = 'Use at least 3 letters, like "Tea stall".');
+      return;
+    }
     final existing = ref.read(regProvider).amenities;
     final reserved = [..._main, ..._extras].expand((a) => [a.id, a.title]);
     if ([...existing, ...reserved].any((s) => s.toLowerCase() == value.toLowerCase())) {
@@ -154,11 +160,13 @@ class _MoreAmenitiesSheetState extends ConsumerState<_MoreAmenitiesSheet> {
             const Divider(color: avBorder),
             const SizedBox(height: 12),
             Text('Add your own amenity', style: avText(14, weight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text('Powerbunk checks these before drivers see them.', style: avText(12, color: avMuted)),
             const SizedBox(height: 8),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: TextField(
                 controller: _text,
-                maxLength: 60,
+                maxLength: 30,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _add(),
@@ -205,7 +213,7 @@ class _AmenitiesLayout extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
-          Text('PowerBunk', style: avText(20, weight: FontWeight.w600)),
+          Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),
           Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
         const Divider(height: 1, color: avBorder),

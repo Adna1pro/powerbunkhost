@@ -147,12 +147,12 @@ class StationCallout extends StatelessWidget {
                             ? '${s.connectors.take(2).join(', ')} +${s.connectors.length - 2}'
                             : s.connectorsLabel,
                       ),
-                    _Fact(
-                      icon: LucideIcons.indianRupee,
-                      text: s.price != null
-                          ? '${s.price}/kWh'
-                          : 'Price not listed',
-                    ),
+                    // Price only when known. (M7)
+                    if (s.price != null)
+                      _Fact(
+                        icon: LucideIcons.indianRupee,
+                        text: '${s.price}/kWh',
+                      ),
                   ],
                 ),
               ),

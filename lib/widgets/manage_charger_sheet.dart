@@ -237,7 +237,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                   return _box(Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Price per unit (kWh)', style: _h),
+                        const Text('Price per kWh', style: _h),
                         const SizedBox(height: 4),
                         Row(children: [
                           IconButton(

@@ -201,6 +201,7 @@ class _LocationScreenState extends State<LocationScreen>
         cta: PbButton(
           label: 'Confirm location',
           loading: s.saving,
+          loadingLabel: 'Saving…',
           onPressed: s.locationSelected ? _confirm : null,
         ),
         child: Column(

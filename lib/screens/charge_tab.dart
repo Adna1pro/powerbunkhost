@@ -102,7 +102,8 @@ class _ChargeTabState extends State<ChargeTab> {
   static const int _pinCap = 200;
 
   /// Below this zoom, close stations merge into numbered bubbles.
-  static const double _clusterBelowZoom = 11;
+  static const double _clusterBelowZoom =
+      13; // pins 48 px apart merge up to city zoom (M4)
 
   final PlacesService _places = PlacesService();
   final RoutesService _routes = RoutesService();
@@ -197,6 +198,8 @@ class _ChargeTabState extends State<ChargeTab> {
   final ValueNotifier<int> _camTick = ValueNotifier<int>(0);
   late final Listenable _camOrSheet = Listenable.merge([_camTick, _extent]);
   final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
+  final GlobalKey _barKey = GlobalKey(); // search bar or trip panel only (M2)
+  double _sheetMax = 0.85; // drawer's top size, just under the bar (M2)
   StationHit? _calloutFor; // what the card shows (kept while it fades out)
   String? _landedId; // the camera reached this charger: pop its card
   bool _detailOpen = false; // full details are up in the drawer
@@ -754,7 +757,7 @@ class _ChargeTabState extends State<ChargeTab> {
     if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
     if (_sheetCtl.isAttached) {
       _sheetCtl.animateTo(
-        0.85,
+        _sheetMax,
         duration: PbMotion.sheet,
         curve: PbMotion.curve,
       );
@@ -802,6 +805,30 @@ class _ChargeTabState extends State<ChargeTab> {
     final RenderObject? r = _chromeKey.currentContext?.findRenderObject();
     final double top = MediaQuery.paddingOf(context).top + 12;
     return r is RenderBox && r.hasSize ? top + r.size.height : top + 150;
+  }
+
+  // The route line, built once per route instead of on every rebuild, so
+  // the map plugin doesn't re-send the same polyline each frame. (N4)
+  RouteResult? _linesFor;
+  Set<Polyline> _lines = const {};
+  Set<Polyline> _routeLines() {
+    if (!identical(_linesFor, _route)) {
+      _linesFor = _route;
+      _lines = buildRoutePolylines(_route);
+    }
+    return _lines;
+  }
+
+  /// Highest the drawer may go: just under the search bar or trip panel,
+  /// so it never slides beneath them on short phones. (M2)
+  void _measureSheetMax(double screenH) {
+    final RenderObject? r = _barKey.currentContext?.findRenderObject();
+    if (r is! RenderBox || !r.hasSize || screenH <= 0) return;
+    final double barBottom = r.localToGlobal(Offset.zero).dy + r.size.height;
+    final double max = ((screenH - barBottom - 8) / screenH)
+        .clamp(0.5, 0.85)
+        .toDouble();
+    if ((max - _sheetMax).abs() > 0.005) setState(() => _sheetMax = max);
   }
 
   Offset? _pinOnScreen() {
@@ -1053,7 +1080,14 @@ class _ChargeTabState extends State<ChargeTab> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
-          margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          // Float above the drawer so the message never covers the list.
+          // (M10)
+          margin: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            _mapSize.isEmpty ? 24 : _mapSize.height * _extent.value + 12,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
@@ -1410,7 +1444,11 @@ class _ChargeTabState extends State<ChargeTab> {
           at = along;
         }
       }
-      if (best <= 4) out.add(NearItem(at, hit: StationHit(s, at)));
+      if (best <= 4) {
+        out.add(
+          NearItem(at, hit: StationHit(s, at), detourKm: math.sqrt(best)),
+        );
+      }
     }
     // Driving order, unless the driver asked for another order.
     final bool byOther =
@@ -1603,7 +1641,7 @@ class _ChargeTabState extends State<ChargeTab> {
         'https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}';
     final String text =
         '${s.name}\n'
-        '${s.address.isEmpty ? '' : '${s.address}\n'}'
+        '${s.displayAddress.isEmpty ? '' : '${s.displayAddress}\n'}'
         '$link\nFound on Powerbunk';
     try {
       await SharePlus.instance.share(ShareParams(text: text, subject: s.name));
@@ -1735,15 +1773,17 @@ class _ChargeTabState extends State<ChargeTab> {
   /// My own chargers that match every word of the query (instant, no network).
   List<SearchHit> _ownHits(String q) {
     if (q.isEmpty) return const [];
-    final List<String> words = q.split(RegExp(r'\s+'));
+    final List<String> words = _wordsOf(q);
+    if (words.isEmpty) return const [];
     final List<SearchHit> out = [];
     for (final Charger c in widget.data.chargers) {
       if (!_valid(c)) continue;
       final String name = c.displayName(widget.data.firstName);
-      final String hay =
-          '$name ${c.addressTitle} ${c.addressSubtitle} ${c.locality}'
-              .toLowerCase();
-      if (words.every(hay.contains)) {
+      final List<String> nameWords = _wordsOf(name);
+      final List<String> addrWords = _wordsOf(
+        '${c.addressTitle} ${c.addressSubtitle} ${c.locality}',
+      );
+      if (words.every((w) => _matchWord(w, nameWords, addrWords))) {
         out.add(
           SearchHit(
             title: name,
@@ -1785,20 +1825,56 @@ class _ChargeTabState extends State<ChargeTab> {
     'route',
   };
 
-  /// Public and Powerbunk chargers whose name, operator or address has
-  /// every word typed ("adyar", "tata power velachery"). Instant.
-  List<SearchHit> _stationHits(String raw) {
+  /// Lower-case words of [text] ("Tata Power, Velachery" → tata, power,
+  /// velachery).
+  static List<String> _wordsOf(String text) => [
+    for (final String w in text.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+      if (w.isNotEmpty) w,
+  ];
+
+  /// A typed word matches when a word of the name STARTS with it, or, from
+  /// 3 letters, when a word of the address does. "ad" no longer matches
+  /// every address in Tamil Nadu. (S1)
+  static bool _matchWord(String w, List<String> name, List<String> addr) {
+    for (final String n in name) {
+      if (n.startsWith(w)) return true;
+    }
+    if (w.length < 3) return false;
+    for (final String a in addr) {
+      if (a.startsWith(w)) return true;
+    }
+    return false;
+  }
+
+  /// Station words, split once per station and kept, so typing doesn't
+  /// re-split thousands of addresses on every key press.
+  static final Expando<(List<String>, List<String>)> _stationWords =
+      Expando<(List<String>, List<String>)>();
+
+  (List<String>, List<String>) _wordsOfStation(Station s) =>
+      _stationWords[s] ??= (
+        _wordsOf('${s.name} ${s.operator ?? ''}'),
+        _wordsOf(s.address),
+      );
+
+  /// Search hits further than this rank below places. (S2)
+  static const double _nearHitKm = 25;
+
+  /// Public and Powerbunk chargers whose name or operator has a word
+  /// starting with each word typed (address words from 3 letters):
+  /// "adyar", "tata power velachery". Instant. Nearby hits first, far ones
+  /// separately so they can go below places. (S1, S2)
+  ({List<SearchHit> near, List<SearchHit> far}) _stationHits(String raw) {
     final List<String> words = [
       for (final String w in raw.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
         if (w.length > 1 && !_searchNoise.contains(w)) w,
     ];
-    if (words.isEmpty) return const [];
+    if (words.isEmpty) return (near: const [], far: const []);
     final LatLng c = _me ?? _cam.target;
     final List<StationHit> found = [];
     for (final Station s in _index.all) {
-      final String hay = '${s.name} ${s.operator ?? ''} ${s.address}'
-          .toLowerCase();
-      if (words.every(hay.contains)) {
+      final (List<String> nameW, List<String> addrW) = _wordsOfStation(s);
+      if (words.every((w) => _matchWord(w, nameW, addrW))) {
         found.add(
           StationHit(
             s,
@@ -1809,20 +1885,28 @@ class _ChargeTabState extends State<ChargeTab> {
       }
     }
     found.sort((a, b) => a.km.compareTo(b.km));
-    return [
-      for (final StationHit h in found.take(4))
-        SearchHit(
-          title: h.station.name,
-          subtitle: [
-            if (h.station.liveStatus != null) h.station.liveStatus!,
-            if (h.station.powerLabel != null) h.station.powerLabel!,
-            if (h.station.connectors.isNotEmpty) h.station.connectorsLabel,
-            if (h.station.operator != null) h.station.operator!,
-          ].join(' · '),
-          station: h.station,
-          distance: fmtKm(h.km),
-        ),
-    ];
+    SearchHit hit(StationHit h) => SearchHit(
+      title: h.station.name,
+      subtitle: [
+        if (h.station.liveStatus != null) h.station.liveStatus!,
+        if (h.station.powerLabel != null) h.station.powerLabel!,
+        if (h.station.connectors.isNotEmpty) h.station.connectorsLabel,
+        if (h.station.operator != null) h.station.operator!,
+      ].join(' · '),
+      station: h.station,
+      distance: fmtKm(h.km),
+    );
+    final Iterable<StationHit> top = found.take(4);
+    return (
+      near: [
+        for (final h in top)
+          if (h.km <= _nearHitKm) hit(h),
+      ],
+      far: [
+        for (final h in top)
+          if (h.km > _nearHitKm) hit(h),
+      ],
+    );
   }
 
   void _remember(String text) {
@@ -2141,6 +2225,10 @@ class _ChargeTabState extends State<ChargeTab> {
       child: LayoutBuilder(
         builder: (context, box) {
           _mapSize = box.biggest;
+          // Re-measure the drawer's top after layout; setState only on change.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _measureSheetMax(box.maxHeight);
+          });
           return Stack(
             children: [
               Positioned.fill(
@@ -2164,7 +2252,7 @@ class _ChargeTabState extends State<ChargeTab> {
                     },
                     onCameraIdle: _onIdle,
                     markers: _markers,
-                    polylines: buildRoutePolylines(_route),
+                    polylines: _routeLines(),
                     mapType: _mapType,
                     trafficEnabled: _traffic,
                     padding: EdgeInsets.only(
@@ -2192,14 +2280,17 @@ class _ChargeTabState extends State<ChargeTab> {
                 ),
               ),
 
-              // The picked charger's card, right above its pin.
-              if (_calloutFor != null)
-                Positioned.fill(
-                  child: ListenableBuilder(
-                    listenable: _camOrSheet,
-                    builder: (context, _) => _callout(box),
-                  ),
+              // The picked charger's card, right above its pin. Always
+              // mounted (empty when nothing is picked) so the drawer below
+              // keeps its place in the Stack, and with it its size. (M1)
+              Positioned.fill(
+                child: ListenableBuilder(
+                  listenable: _camOrSheet,
+                  builder: (context, _) => _calloutFor == null
+                      ? const SizedBox.shrink()
+                      : _callout(box),
                 ),
+              ),
 
               // Draggable "Chargers nearby" sheet.
               Positioned.fill(
@@ -2232,9 +2323,9 @@ class _ChargeTabState extends State<ChargeTab> {
                     controller: _sheetCtl,
                     initialChildSize: 0.40,
                     minChildSize: 0.16,
-                    maxChildSize: 0.85,
+                    maxChildSize: _sheetMax,
                     snap: true,
-                    snapSizes: const [0.16, 0.40, 0.85],
+                    snapSizes: [0.16, 0.40, _sheetMax],
                     builder: (context, sc) {
                       _sheetScroll = sc;
                       return _sheet(sc);
@@ -2306,6 +2397,44 @@ class _ChargeTabState extends State<ChargeTab> {
                 },
               ),
 
+              // "Finding chargers…" over the map while the first stations
+              // load, instead of a blank map. (M10)
+              if (_stationsLoading && _stations.isEmpty)
+                ValueListenableBuilder<double>(
+                  valueListenable: _extent,
+                  builder: (context, e, _) => Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: box.maxHeight * e + 16,
+                    child: const IgnorePointer(
+                      child: Center(child: _FindingPill()),
+                    ),
+                  ),
+                ),
+
+              // Soft scrim behind the status bar so its icons stay readable
+              // over busy map tiles. (M3)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top + 28,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.85),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
               // Floating search bar + drop-down.
               Positioned(
                 top: top + 12,
@@ -2321,6 +2450,7 @@ class _ChargeTabState extends State<ChargeTab> {
                           _editBar()
                         else if (_dest != null)
                           TripPanel(
+                            key: _barKey,
                             from: _from.label,
                             to: _dest!.label,
                             stops: [
@@ -2342,6 +2472,7 @@ class _ChargeTabState extends State<ChargeTab> {
                           )
                         else
                           ChargeSearchBar(
+                            key: _barKey,
                             controller: _search,
                             focusNode: _searchFocus,
                             data: widget.data,
@@ -2359,25 +2490,40 @@ class _ChargeTabState extends State<ChargeTab> {
                             onProfile: widget.onProfile,
                           ),
                         if (!_searchFocus.hasFocus &&
+                            !_listening &&
                             _editing == _Edit.none) ...[
                           const SizedBox(height: 10),
-                          ChargeFilterRow(
-                            filters: _filters,
-                            onOpenAll: _openFilters,
-                            tag: _operatorOnly,
-                            onClearTag: () {
-                              setState(() => _operatorOnly = null);
-                              _rebuildClusters();
-                            },
-                            vehicles: _vehicles,
-                            onPickVehicle: _pickVehicle,
-                            onAddVehicle: () => openAddVehicle(context),
-                            onManageVehicles: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const VehiclesScreen(),
+                          // Fades out while the drawer is pulled up past
+                          // 60%, so chips never float over the list. (M2)
+                          ValueListenableBuilder<double>(
+                            valueListenable: _extent,
+                            builder: (context, e, child) => IgnorePointer(
+                              ignoring: e > 0.6,
+                              child: AnimatedOpacity(
+                                opacity: e > 0.6 ? 0 : 1,
+                                duration: const Duration(milliseconds: 150),
+                                child: child,
                               ),
                             ),
-                            onChanged: _setFilters,
+                            child: ChargeFilterRow(
+                              filters: _filters,
+                              onOpenAll: _openFilters,
+                              tag: _operatorOnly,
+                              onClearTag: () {
+                                setState(() => _operatorOnly = null);
+                                _rebuildClusters();
+                              },
+                              vehicles: _vehicles,
+                              onPickVehicle: _pickVehicle,
+                              onAddVehicle: () => openAddVehicle(context),
+                              onManageVehicles: () =>
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const VehiclesScreen(),
+                                    ),
+                                  ),
+                              onChanged: _setFilters,
+                            ),
                           ),
                           if (_openRequest != null) ...[
                             const SizedBox(height: 8),
@@ -2507,18 +2653,27 @@ class _ChargeTabState extends State<ChargeTab> {
     final String q = _search.text.trim();
     final bool editing = _editing != _Edit.none;
     final SearchIntent? it = q.isEmpty ? null : parseSearch(q);
+    final ({List<SearchHit> near, List<SearchHit> far}) st = q.isEmpty
+        ? (near: const <SearchHit>[], far: const <SearchHit>[])
+        : _stationHits(q);
+    // Places, then chargers near first; chargers 25+ km away go below the
+    // places. (S2)
     final List<SearchHit> hits = q.isEmpty
         ? const []
         : [
-            if (!editing) ..._ownHits(q.toLowerCase()),
-            ..._stationHits(q),
+            if (!editing) ..._ownHits(q),
+            ...st.near,
             for (final PlaceSuggestion p in _matches)
               SearchHit(title: p.primary, subtitle: p.secondary, place: p),
+            ...st.far,
           ];
     SmartRow? smart;
     if (it != null &&
         !editing &&
-        (it.aboutChargers || it.route || it.place.isNotEmpty)) {
+        // "Chargers near Ad" only once the place has 3+ letters. (S4)
+        (it.place.isEmpty
+            ? (it.aboutChargers || it.route)
+            : it.place.length >= 3)) {
       final String base = it.route
           ? 'Route with the chargers on the way'
           : it.place.isEmpty
@@ -2607,6 +2762,9 @@ class _ChargeTabState extends State<ChargeTab> {
       onPickStation: _pickStation,
       onAdd: widget.onAdd,
       filtered: _f.active || _operatorOnly != null,
+      sortLine: _f.sort == ChargeSort.nearest
+          ? 'Nearest first'
+          : 'Sorted by ${_f.sort.label.toLowerCase()}',
       stopIds: {
         for (final TripPoint v in _via)
           if (v.stationId != null) v.stationId!,
@@ -2657,3 +2815,41 @@ class _ChargeTabState extends State<ChargeTab> {
 
 /// Which trip field the search bar is filling in.
 enum _Edit { none, from, to, stop, newStop }
+
+/// Small "Finding chargers…" pill shown over the map while it loads. (M10)
+class _FindingPill extends StatelessWidget {
+  const _FindingPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: PbColors.ink,
+            ),
+          ),
+          SizedBox(width: 8),
+          Text('Finding chargers…', style: PbText.bodySmall),
+        ],
+      ),
+    );
+  }
+}

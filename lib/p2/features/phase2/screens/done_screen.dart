@@ -12,13 +12,13 @@ class DoneScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final submitted = ref.watch(regProvider).status == RegStatus.finalReview;
     return Scaffold(backgroundColor: Colors.white, body: SafeArea(child: Column(children: [
-      SizedBox(height: 56, child: Center(child: Text('PowerBunk', style: avText(20, weight: FontWeight.w600)))),
+      SizedBox(height: 56, child: Center(child: Text('Powerbunk', style: avText(20, weight: FontWeight.w600)))),
       Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(children: [
         Container(width: 120, height: 120, decoration: const BoxDecoration(color: avTint, shape: BoxShape.circle), alignment: Alignment.center, child: CircleAvatar(radius: 43, backgroundColor: avPurple, child: Icon(submitted ? Icons.check_rounded : Icons.info_outline, color: Colors.white, size: 48))),
         const SizedBox(height: 28), Text(submitted ? 'You’re all set!' : 'Submission status', textAlign: TextAlign.center, style: avText(26, weight: FontWeight.w600)), const SizedBox(height: 10),
         Text(submitted ? 'Your registration has been marked for verification.' : 'Your registration is not currently pending verification.', textAlign: TextAlign.center, style: avText(14, color: avMuted)), const SizedBox(height: 28),
         if (submitted) Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Column(children: [
-          _item(Icons.schedule, 'Verification pending', 'Your charger is not live yet.'), const Divider(height: 26, color: avBorder),
+          _item(Icons.schedule, 'In review', 'Powerbunk is checking the details. Your charger goes Live once it is approved.'), const Divider(height: 26, color: avBorder),
           _item(Icons.notifications_none, 'Approval updates', 'Check your registration status for approval updates.'),
         ])),
       ])))),

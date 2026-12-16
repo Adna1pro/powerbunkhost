@@ -269,8 +269,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       title: 'Delete your account?',
       message:
-          'This permanently deletes your profile, all your chargers '
-          "and your notifications. This can't be undone.",
+          'This permanently deletes your profile, chargers, vehicles, '
+          'saved chargers, logged charges and notifications. '
+          "Google users confirm with Google first. This can't be undone.",
       confirmLabel: 'Delete',
     );
     if (!ok || !mounted) return;
@@ -280,7 +281,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _leaving = true;
     });
     try {
-      await _account.deleteAccount();
+      final DeleteResult r = await _account.deleteAccount();
+      if (r == DeleteResult.cancelled) {
+        if (!mounted) return;
+        setState(() {
+          _accountBusy = false;
+          _leaving = false;
+        });
+        _toast('Nothing was deleted.');
+        return;
+      }
+      if (r == DeleteResult.loginKept && mounted) {
+        _toast(
+          'Your data is deleted. To remove the login too, sign in again '
+          'and tap Delete account once more.',
+        );
+      }
       _closeToRoot();
     } catch (e) {
       debugPrint('Deleting the account failed: $e');

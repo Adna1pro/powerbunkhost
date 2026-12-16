@@ -465,7 +465,20 @@ class _Field extends StatelessWidget {
         hintText: hint,
         hintStyle: PbText.bodySmall.copyWith(fontSize: 15),
         counterText: '',
-        prefixText: prefix,
+        // Always shown, not only once the field is tapped. (G1)
+        prefixIcon: prefix == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(left: 18, right: 4),
+                child: Text(
+                  prefix!,
+                  style: PbText.input.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 0),
         suffixText: suffix,
         filled: true,
         fillColor: PbColors.backdrop,

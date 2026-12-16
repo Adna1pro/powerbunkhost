@@ -38,7 +38,7 @@ class ChargeFilters {
     this.minKw,
     this.maxPrice,
     this.plugs,
-    this.sort = ChargeSort.relevance,
+    this.sort = ChargeSort.nearest, // default: nearest first (M5)
     this.freeNow = false,
     this.openNow = false,
     this.verifiedOnly = false,
@@ -105,7 +105,7 @@ class ChargeFilters {
     places.isNotEmpty,
     networks.isNotEmpty,
     minRating != null,
-    sort != ChargeSort.relevance,
+    sort != ChargeSort.nearest,
   ].where((b) => b).length;
 
   /// "Fast · Free now · CCS2" for the search row.
@@ -120,7 +120,7 @@ class ChargeFilters {
     ...networks,
     if (places.isNotEmpty)
       '${places.length} place type${places.length == 1 ? '' : 's'}',
-    if (sort != ChargeSort.relevance) sort.label,
+    if (sort != ChargeSort.nearest) sort.label,
   ].join(' · ');
 
   static String _stars(double r) =>
@@ -457,13 +457,12 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                if (_f.sort != ChargeSort.relevance) ...[
+                if (_f.sort != ChargeSort.nearest) ...[
                   _Capsule(
                     label: _f.sort.label,
                     icon: LucideIcons.x,
                     on: true,
-                    onTap: () =>
-                        _apply(_f.copyWith(sort: ChargeSort.relevance)),
+                    onTap: () => _apply(_f.copyWith(sort: ChargeSort.nearest)),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -768,7 +767,7 @@ class ChargeQuickFilters extends StatelessWidget {
             top,
             f.copyWith(
               minRating: top ? null : 4.0,
-              sort: top ? ChargeSort.relevance : ChargeSort.rating,
+              sort: top ? ChargeSort.nearest : ChargeSort.rating,
             ),
           ),
           chip(

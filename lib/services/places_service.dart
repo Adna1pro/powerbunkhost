@@ -318,10 +318,12 @@ class PlacesService {
               orElse: () => results.first,
             )
             as Map;
-    final parts = (r['formatted_address'] as String)
-        .split(', ')
-        .where((s) => s != 'India')
-        .toList();
+    final List<String> parts = [];
+    for (final String s in (r['formatted_address'] as String).split(', ')) {
+      // Skip "India" and a part that repeats the one before it. (H8)
+      if (s == 'India' || (parts.isNotEmpty && parts.last == s)) continue;
+      parts.add(s);
+    }
     if (parts.length >= 4) {
       return PlaceAddress(parts.take(2).join(', '), parts.skip(2).join(', '));
     }

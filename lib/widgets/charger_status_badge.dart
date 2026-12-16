@@ -3,8 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 
-/// Small pill showing the review status of a charger:
-/// yellow "Under review" (clock) or blue "Approved" (check).
+/// Small pill showing a charger's status (Draft, In review, Live…):
+/// a check when it is Live, a clock otherwise. (H3)
 class ChargerStatusBadge extends StatelessWidget {
   const ChargerStatusBadge({super.key, required this.charger});
 
@@ -12,7 +12,7 @@ class ChargerStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool ok = charger.isApproved;
+    final bool ok = charger.stage == ChargerStage.live;
     final Color tint = ok ? PbColors.purpleTint : PbColors.orangeTint;
     final Color fg = ok ? PbColors.blue : PbColors.burntOrange;
 

@@ -91,7 +91,8 @@ class ChargerRepository {
       AppNotification.newDoc(
         type: NotifType.chargerAdded,
         title: 'Charger added',
-        body: 'A ${kind.label}$place has been added successfully.',
+        // "Your AC charger at Velachery is added." (H12)
+        body: 'Your ${kind.label}$place is added.',
         chargerId: ref.id,
       ),
     );
