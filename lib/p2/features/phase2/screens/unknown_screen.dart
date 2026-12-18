@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../router.dart';
 import '../state/registration_controller.dart';
@@ -10,7 +11,7 @@ class UnknownScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: PbColors.white,
     appBar: AppBar(),
     body: SafeArea(
       child: Padding(

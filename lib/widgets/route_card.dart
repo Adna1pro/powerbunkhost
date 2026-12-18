@@ -77,7 +77,7 @@ class RouteCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       if (loading && summary == null)
-                        const Row(
+                        Row(
                           children: [
                             SizedBox(
                               width: 16,
@@ -87,14 +87,14 @@ class RouteCard extends StatelessWidget {
                                 color: PbColors.ink,
                               ),
                             ),
-                            SizedBox(width: 10),
+                            const SizedBox(width: 10),
                             Text('Finding the best route…', style: PbText.body),
                           ],
                         )
                       else
                         Text(
                           summary ?? '',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: PbText.family,
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -112,8 +112,8 @@ class RouteCard extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onClose,
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
                     child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
                   ),
                 ),
@@ -129,13 +129,13 @@ class RouteCard extends StatelessWidget {
                     width: 22,
                     height: 22,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: PbColors.ink,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${i + 1}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -160,8 +160,8 @@ class RouteCard extends StatelessWidget {
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onRemoveStop?.call(i),
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(10, 4, 0, 4),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
                       child: Icon(
                         LucideIcons.x,
                         size: 16,
@@ -182,7 +182,7 @@ class RouteCard extends StatelessWidget {
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: onStart,
-                  child: const SizedBox(
+                  child: SizedBox(
                     height: 48,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -192,7 +192,7 @@ class RouteCard extends StatelessWidget {
                           size: 18,
                           color: PbColors.white,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           'Start in Google Maps',
                           style: TextStyle(
@@ -217,7 +217,7 @@ class RouteCard extends StatelessWidget {
                     ? '$alongCount chargers along the way: add a stop '
                           'from the list below.'
                     : 'Times without live traffic.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,

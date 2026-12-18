@@ -1,23 +1,35 @@
 // lib/p2/core/theme/tokens.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart' show PbPalette;
 
 /// Phase 2 tokens, now black and white. Old names are kept so existing
 /// screens compile; only the values changed.
 class Tk {
-  static const primary = Color(0xFF0A0A0A);
-  static const secondary = Color(0xFF404040);
-  static const purple = Color(0xFF0A0A0A);
-  static const indigo = Color(0xFF0A0A0A);
-  static const text = Color(0xFF0A0A0A);
-  static const text2 = Color(0xFF6B6B6B);
-  static const inactive = Color(0xFF8A8A8A);
-  static const border = Color(0xFFE5E5E5);
-  static const surface = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF4F4F4);
-  static const disabled = Color(0xFFB5B5B5);
+  static Color get primary =>
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFFF2F2F2));
+  static Color get secondary =>
+      PbPalette.pick(const Color(0xFF404040), const Color(0xFFBDBDBD));
+  static Color get purple =>
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFFF2F2F2));
+  static Color get indigo =>
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFFF2F2F2));
+  static Color get text =>
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFFF2F2F2));
+  static Color get text2 =>
+      PbPalette.pick(const Color(0xFF6B6B6B), const Color(0xFF9E9E9E));
+  static Color get inactive =>
+      PbPalette.pick(const Color(0xFF8A8A8A), const Color(0xFF7A7A7A));
+  static Color get border =>
+      PbPalette.pick(const Color(0xFFE5E5E5), const Color(0xFF2C2C30));
+  static Color get surface =>
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF0B0B0C));
+  static Color get surface2 =>
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF1E1E21));
+  static Color get disabled =>
+      PbPalette.pick(const Color(0xFFB5B5B5), const Color(0xFF5A5A5A));
 
   /// Was a red-to-purple gradient. Now solid black (both ends the same).
-  static const cta = LinearGradient(
+  static LinearGradient get cta => LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
     colors: [primary, primary],
@@ -36,35 +48,35 @@ class Tk {
 class Ts {
   static const String _f = 'PlusJakartaSans';
 
-  static TextStyle get h1 => const TextStyle(
+  static TextStyle get h1 => TextStyle(
       fontFamily: _f,
       fontSize: 29,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.6,
       color: Tk.text);
-  static TextStyle get section => const TextStyle(
+  static TextStyle get section => TextStyle(
       fontFamily: _f,
       fontSize: 18,
       fontWeight: FontWeight.w700,
       color: Tk.text);
-  static TextStyle get cardTitle => const TextStyle(
+  static TextStyle get cardTitle => TextStyle(
       fontFamily: _f,
       fontSize: 16,
       fontWeight: FontWeight.w600,
       color: Tk.text);
-  static TextStyle get body => const TextStyle(
+  static TextStyle get body => TextStyle(
       fontFamily: _f,
       fontSize: 15,
       fontWeight: FontWeight.w400,
       color: Tk.text);
-  static TextStyle get hint => const TextStyle(
+  static TextStyle get hint => TextStyle(
       fontFamily: _f,
       fontSize: 13,
       fontWeight: FontWeight.w400,
       color: Tk.text2);
-  static TextStyle get cta => const TextStyle(
+  static TextStyle get cta => TextStyle(
       fontFamily: _f,
       fontSize: 17,
       fontWeight: FontWeight.w600,
-      color: Colors.white);
+      color: PbPalette.pick(Colors.white, const Color(0xFF0B0B0C)));
 }

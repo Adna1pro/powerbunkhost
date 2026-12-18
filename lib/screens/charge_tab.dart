@@ -41,6 +41,7 @@ import 'package:powerbunkhost/widgets/station_card.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/map_style.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1093,7 +1094,7 @@ class _ChargeTabState extends State<ChargeTab> {
           ),
           content: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
@@ -1696,20 +1697,20 @@ class _ChargeTabState extends State<ChargeTab> {
         ),
       );
     if (list.isEmpty) {
-      return const [
-        SizedBox(height: 16),
+      return [
+        const SizedBox(height: 16),
         Text(
           'Nothing saved yet',
           textAlign: TextAlign.center,
           style: PbText.cardTitle,
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         Text(
           'Tap a station on the map, then tap Save to keep it here.',
           textAlign: TextAlign.center,
           style: PbText.body,
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 20),
       ];
     }
     final List<Widget> rows = [];
@@ -2254,6 +2255,7 @@ class _ChargeTabState extends State<ChargeTab> {
                     markers: _markers,
                     polylines: _routeLines(),
                     mapType: _mapType,
+                    style: pbMapStyle,
                     trafficEnabled: _traffic,
                     padding: EdgeInsets.only(
                       top: _padTop,
@@ -2601,7 +2603,7 @@ class _ChargeTabState extends State<ChargeTab> {
           IconButton(
             tooltip: 'Back',
             onPressed: _cancelEdit,
-            icon: const Icon(
+            icon: Icon(
               LucideIcons.arrowLeft,
               size: 20,
               color: PbColors.ink,
@@ -2615,7 +2617,7 @@ class _ChargeTabState extends State<ChargeTab> {
               onChanged: _onQuery,
               onSubmitted: _smartSearch,
               textInputAction: TextInputAction.search,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -2625,7 +2627,7 @@ class _ChargeTabState extends State<ChargeTab> {
                 isCollapsed: true,
                 border: InputBorder.none,
                 hintText: hint,
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -2641,7 +2643,7 @@ class _ChargeTabState extends State<ChargeTab> {
                 _search.clear();
                 _onQuery('');
               },
-              icon: const Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+              icon: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
             ),
         ],
       ),
@@ -2835,7 +2837,7 @@ class _FindingPill extends StatelessWidget {
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
@@ -2846,7 +2848,7 @@ class _FindingPill extends StatelessWidget {
               color: PbColors.ink,
             ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Text('Finding chargers…', style: PbText.bodySmall),
         ],
       ),

@@ -100,11 +100,11 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
   Widget _switch(bool value, ValueChanged<bool>? onChanged) => Switch(
     value: value,
     onChanged: onChanged,
-    thumbColor: const WidgetStatePropertyAll(Colors.white),
+    thumbColor: WidgetStatePropertyAll(PbColors.white),
     trackColor: WidgetStateProperty.resolveWith((s) =>
     s.contains(WidgetState.selected)
         ? PbColors.blue
-        : const Color(0xFFB0B3BB)),
+        : PbColors.faint),
   );
 
   Widget _box(Widget child) => Container(
@@ -119,7 +119,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
     child: child,
   );
 
-  static const TextStyle _h = TextStyle(
+  static TextStyle get _h => TextStyle(
     fontFamily: PbText.family,
     fontSize: 15,
     fontWeight: FontWeight.w800,
@@ -152,7 +152,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Manage charger', style: PbText.cardTitle),
+              Text('Manage charger', style: PbText.cardTitle),
               const SizedBox(height: 4),
               Text(widget.name,
                   maxLines: 1,
@@ -164,7 +164,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Live for drivers', style: _h),
+                        Text('Live for drivers', style: _h),
                         const SizedBox(height: 2),
                         Text(
                             _live
@@ -185,8 +185,8 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                 ),
               ])),
               if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(16),
+                Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Center(
                     child: SizedBox(
                       width: 24,
@@ -200,7 +200,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                 _box(Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Guns', style: _h),
+                      Text('Guns', style: _h),
                       const SizedBox(height: 4),
                       for (final Gun g in _guns)
                         Row(children: [
@@ -237,7 +237,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                   return _box(Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Price per kWh', style: _h),
+                        Text('Price per kWh', style: _h),
                         const SizedBox(height: 4),
                         Row(children: [
                           IconButton(
@@ -248,7 +248,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                                 : null,
                           ),
                           Text('₹$price',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontFamily: PbText.family,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
@@ -270,7 +270,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                                 _savedPrice = price;
                               })
                                   : null,
-                              child: const Text('Save price',
+                              child: Text('Save price',
                                   style: PbText.link),
                             ),
                         ]),
@@ -287,8 +287,8 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => Navigator.of(context).pop('details'),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text('Change connectors, photos or other details',
                         style: PbText.link),
                   ),

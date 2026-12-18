@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/p2/core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/charger_config.dart';
@@ -8,33 +10,33 @@ import '../router.dart';
 import '../state/registration_controller.dart';
 import '../widgets/charger_summary_card.dart';
 
-const _ink = Color(0xFF0A0A0A);
-const _muted = Color(0xFF666666);
-const _purple = Color(0xFF0A0A0A);
-const _border = Color(0xFFE0E0E5);
-const _tint = Color(0xFFF4F4F4);
-TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
+Color get _ink => Tk.text;
+Color get _muted => Tk.text2;
+Color get _purple => Tk.text;
+Color get _border => Tk.border;
+Color get _tint => Tk.surface2;
+TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
 Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child}) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: PbColors.white,
     body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
         Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
-        Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
+        Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
       ])),
-      const Divider(height: 1, color: _border),
+      Divider(height: 1, color: _border),
       Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18,14,18,20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Step $step of 7', style: _type(12,color: _muted)),
         const SizedBox(height: 7),
-        ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: step/7, minHeight: 5, backgroundColor: const Color(0xFFE5E5E5), color: _ink)),
+        ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: step/7, minHeight: 5, backgroundColor: PbColors.line, color: _ink)),
         const SizedBox(height: 20), Text(title, style: _type(24,weight: FontWeight.w600).copyWith(height: 1.25)),
         const SizedBox(height: 6), Text(desc,style: _type(13,color: _muted)), const SizedBox(height: 20), child,
       ]))),
       Padding(padding: const EdgeInsets.fromLTRB(18,10,18,16), child: Semantics(button: true, enabled: enabled, child: Container(height: 52,width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : const Color(0xFFB0B3BB),gradient: enabled ? const LinearGradient(colors: [Color(0xFF0A0A0A),Color(0xFF0A0A0A),Color(0xFF0A0A0A)]) : null),
-          child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: Colors.white)))))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : PbColors.faint,gradient: enabled ? LinearGradient(colors: [PbColors.ink,PbColors.ink,PbColors.ink]) : null),
+          child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: PbColors.white)))))))),
     ])));
 Widget _summary(String title,String subtitle,String origin) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: Border.all(color: _border),borderRadius: BorderRadius.circular(12)),child: Row(children: [
-  Container(width: 44,height: 44,decoration: BoxDecoration(color: _tint,borderRadius: BorderRadius.circular(10)),child: const Icon(Icons.ev_station_outlined,color: _purple)),const SizedBox(width: 12),Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text(title,style: _type(15,weight: FontWeight.w600)),const SizedBox(height: 3),Text(subtitle,style: _type(12,color: _muted)),const SizedBox(height: 5),Text(origin,style: _type(11,color: _purple))]))]));
+  Container(width: 44,height: 44,decoration: BoxDecoration(color: _tint,borderRadius: BorderRadius.circular(10)),child: Icon(Icons.ev_station_outlined,color: _purple)),const SizedBox(width: 12),Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text(title,style: _type(15,weight: FontWeight.w600)),const SizedBox(height: 3),Text(subtitle,style: _type(12,color: _muted)),const SizedBox(height: 5),Text(origin,style: _type(11,color: _purple))]))]));
 
 class PriceScreen extends ConsumerStatefulWidget {
   final int index;
@@ -61,13 +63,13 @@ class _PriceState extends ConsumerState<PriceScreen> {
           SizedBox(width:(_ctl.text.length.clamp(2, 6).toInt()*21).toDouble(),child:TextField(controller:_ctl,textAlign:TextAlign.center,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],onChanged:(_)=>setState((){}),style:_type(32,weight:FontWeight.w600),decoration:const InputDecoration(filled:false,isDense:true,border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,contentPadding:EdgeInsets.symmetric(vertical:8),hintText:'0'))),
           Text(' /kWh',style:_type(12,color:_muted)),
         ])))),_adjust(Icons.add,sliderValue<spec.max ? ()=>_setText(((v ?? spec.def)+1).clamp(spec.min,spec.max).toInt()):null)]),
-        const SizedBox(height:12),SliderTheme(data:SliderTheme.of(context).copyWith(activeTrackColor:_purple,inactiveTrackColor:const Color(0xFFEBEBEB),thumbColor:_purple,overlayColor:_purple.withValues(alpha: .10),trackHeight:4),child:Slider(min:spec.min.toDouble(),max:spec.max.toDouble(),divisions:spec.max>spec.min ? spec.max-spec.min : null,value:sliderValue,onChanged:spec.max>spec.min ? (n)=>_setText(n.round()):null)),
+        const SizedBox(height:12),SliderTheme(data:SliderTheme.of(context).copyWith(activeTrackColor:_purple,inactiveTrackColor:PbColors.line,thumbColor:_purple,overlayColor:_purple.withValues(alpha: .10),trackHeight:4),child:Slider(min:spec.min.toDouble(),max:spec.max.toDouble(),divisions:spec.max>spec.min ? spec.max-spec.min : null,value:sliderValue,onChanged:spec.max>spec.min ? (n)=>_setText(n.round()):null)),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('₹${spec.min}',style:_type(13,color:_muted)),Text('₹${spec.max}',style:_type(13,color:_muted))]),
         const SizedBox(height:8),Text(valid ? 'Allowed price range per kWh' : 'Enter a whole price between ₹${spec.min} and ₹${spec.max}.',textAlign:TextAlign.center,style:_type(11,color:valid ? _muted : Colors.red.shade700)),
       ])),const SizedBox(height:14),
-      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:_tint,borderRadius:BorderRadius.circular(12)),child:Row(children:[const Icon(Icons.lightbulb_outline,color:_purple,size:24),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Recommended price',style:_type(12,color:_muted)),Text('₹${spec.def} /kWh',style:_type(20,weight:FontWeight.w600,color:_purple))])),TextButton(onPressed:()=>_setText(spec.def),child:Text('Reset',style:_type(13,weight:FontWeight.w600,color:_purple)))])),
-      const SizedBox(height:16),Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.info_outline,size:18,color:_muted),const SizedBox(width:8),Expanded(child:Text('1 unit = 1 kWh of electricity. This price is provisional. Metering and billing details will be confirmed later. You can update your price anytime.',style:_type(12,color:_muted)))])
+      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:_tint,borderRadius:BorderRadius.circular(12)),child:Row(children:[Icon(Icons.lightbulb_outline,color:_purple,size:24),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Recommended price',style:_type(12,color:_muted)),Text('₹${spec.def} /kWh',style:_type(20,weight:FontWeight.w600,color:_purple))])),TextButton(onPressed:()=>_setText(spec.def),child:Text('Reset',style:_type(13,weight:FontWeight.w600,color:_purple)))])),
+      const SizedBox(height:16),Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:18,color:_muted),const SizedBox(width:8),Expanded(child:Text('1 unit = 1 kWh of electricity. This price is provisional. Metering and billing details will be confirmed later. You can update your price anytime.',style:_type(12,color:_muted)))])
     ]));
   }
 }
-Widget _adjust(IconData icon,VoidCallback? tap)=> SizedBox(width:44,height:44,child:OutlinedButton(style:OutlinedButton.styleFrom(padding:EdgeInsets.zero,foregroundColor:_purple,side:const BorderSide(color:_border),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:tap,child:Icon(icon,size:22)));
+Widget _adjust(IconData icon,VoidCallback? tap)=> SizedBox(width:44,height:44,child:OutlinedButton(style:OutlinedButton.styleFrom(padding:EdgeInsets.zero,foregroundColor:_purple,side:BorderSide(color:_border),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:tap,child:Icon(icon,size:22)));

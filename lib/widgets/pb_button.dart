@@ -8,7 +8,7 @@ class PbButton extends StatefulWidget {
     required this.onPressed,
     this.loading = false,
     this.loadingLabel,
-    this.color = PbColors.indigo,
+    this.color,
     this.icon,
     this.gradient = false,
   });
@@ -25,7 +25,7 @@ class PbButton extends StatefulWidget {
   final String? loadingLabel;
 
   /// Ink by default; pass PbColors.blue for the "Verified" state.
-  final Color color;
+  final Color? color;
 
   final bool gradient;
 
@@ -71,7 +71,7 @@ class _PbButtonState extends State<PbButton> {
               height: PbSpace.buttonHeight,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: widget.gradient ? null : widget.color,
+                color: widget.gradient ? null : (widget.color ?? PbColors.indigo),
                 gradient: widget.gradient ? PbColors.brandGradient : null,
                 borderRadius: BorderRadius.circular(PbRadii.button),
               ),
@@ -83,7 +83,7 @@ class _PbButtonState extends State<PbButton> {
                   key: const ValueKey('loading'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(
+                    SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(

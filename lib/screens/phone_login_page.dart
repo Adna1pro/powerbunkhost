@@ -114,8 +114,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     } on OtpException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = "Couldn't send the code. Please try again.");
+      }
     } finally {
       if (mounted && !_codeStep) setState(() => _busy = false);
     }
@@ -145,8 +146,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       debugPrint('Phone sign-in failed: $e');
-      if (mounted)
+      if (mounted) {
         setState(() => _error = "Couldn't sign you in. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -184,7 +186,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   }
 
   List<Widget> _numberView() => [
-    const Text('Sign in with your phone', style: PbText.h1),
+    Text('Sign in with your phone', style: PbText.h1),
     const SizedBox(height: 8),
     Text(widget.reason, style: PbText.body),
     const SizedBox(height: 28),
@@ -198,7 +200,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
             borderRadius: BorderRadius.circular(PbRadii.field),
             border: Border.all(color: PbColors.line),
           ),
-          child: const Text('+91', style: PbText.input),
+          child: Text('+91', style: PbText.input),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -230,7 +232,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(PbRadii.field),
-                borderSide: const BorderSide(color: PbColors.ink, width: 2),
+                borderSide: BorderSide(color: PbColors.ink, width: 2),
               ),
             ),
           ),
@@ -249,7 +251,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
     ),
     const SizedBox(height: 16),
-    const Text(
+    Text(
       'We only use your number for your account and charging requests.',
       textAlign: TextAlign.center,
       style: PbText.bodySmall,
@@ -257,7 +259,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   ];
 
   List<Widget> _codeView() => [
-    const Text('Enter the code', style: PbText.h1),
+    Text('Enter the code', style: PbText.h1),
     const SizedBox(height: 8),
     Text('Sent to $_shown', style: PbText.body),
     const SizedBox(height: 28),
@@ -291,13 +293,13 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       style: OutlinedButton.styleFrom(
         foregroundColor: PbColors.ink,
         minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     if (_busy)
-      const Padding(
-        padding: EdgeInsets.only(top: 14),
+      Padding(
+        padding: const EdgeInsets.only(top: 14),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -309,7 +311,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                 color: PbColors.ink,
               ),
             ),
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
             Text('Checking code…', style: PbText.bodySmall),
           ],
         ),

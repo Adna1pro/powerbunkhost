@@ -40,7 +40,7 @@ class _CompassPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = locked ? 2.4 : 1.8
-        ..color = locked ? PbColors.blue : const Color(0x8C14101F),
+        ..color = locked ? PbColors.blue : PbColors.ink.withAlpha(0x8C),
     );
 
     // North tick on the ring.
@@ -64,7 +64,7 @@ class _CompassPainter extends CustomPainter {
       ..lineTo(c.dx + 4, c.dy)
       ..lineTo(c.dx - 4, c.dy)
       ..close();
-    canvas.drawPath(south, Paint()..color = const Color(0x8C14101F));
+    canvas.drawPath(south, Paint()..color = PbColors.ink.withAlpha(0x8C));
     canvas.drawPath(north, Paint()..color = PbColors.error);
     canvas.drawCircle(c, 1.6, Paint()..color = Colors.white);
   }

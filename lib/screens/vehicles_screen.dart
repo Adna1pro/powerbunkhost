@@ -52,7 +52,7 @@ class VehiclesScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: PbHeader(
                 onBack: () => Navigator.of(context).maybePop(),
-                center: const Text('My vehicles', style: PbText.cardTitle),
+                center: Text('My vehicles', style: PbText.cardTitle),
               ),
             ),
             Expanded(
@@ -60,7 +60,7 @@ class VehiclesScreen extends StatelessWidget {
                 stream: repo.watch(),
                 builder: (context, snap) {
                   if (snap.hasError) {
-                    return const Center(
+                    return Center(
                       child: Text(
                         "Couldn't load your vehicles.",
                         style: PbText.body,
@@ -68,7 +68,7 @@ class VehiclesScreen extends StatelessWidget {
                     );
                   }
                   if (!snap.hasData) {
-                    return const Center(
+                    return Center(
                       child: SizedBox(
                         width: 24,
                         height: 24,
@@ -208,8 +208,8 @@ class _VehicleCard extends StatelessWidget {
                 ),
               ),
               if (v.active)
-                const Padding(
-                  padding: EdgeInsets.only(right: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
                   child: Text('Active', style: PbText.chip),
                 )
               else
@@ -248,7 +248,7 @@ class _VehicleCard extends StatelessWidget {
               IconButton(
                 tooltip: 'Remove ${v.name}',
                 onPressed: onRemove,
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.trash2,
                   size: 18,
                   color: PbColors.muted,

@@ -1,5 +1,6 @@
 // lib/features/phase2/widgets/customise_availability.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../state/registration_controller.dart';
@@ -24,7 +25,7 @@ class CustomiseList extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: PbColors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: avBorder, width: 1.5),
           ),
@@ -59,7 +60,7 @@ class CustomiseList extends ConsumerWidget {
     if (allowed != null) start = start.copyWith(days: start.days.intersection(allowed));
 
     showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, backgroundColor: Colors.white,
+      context: context, isScrollControlled: true, backgroundColor: PbColors.white,
       builder: (context) => SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text('Customise availability', style: avText(20, weight: FontWeight.w600)), const SizedBox(height: 20),
         _OverrideSheet(

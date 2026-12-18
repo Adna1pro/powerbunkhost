@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/map_style.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
@@ -98,7 +99,7 @@ class _LocationMapState extends State<LocationMap> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        boxShadow: const [BoxShadow(color: PbColors.line, spreadRadius: 1)],
+        boxShadow: [BoxShadow(color: PbColors.line, spreadRadius: 1)],
       ),
       child: Stack(
         children: [
@@ -112,6 +113,7 @@ class _LocationMapState extends State<LocationMap> {
             onCameraMove: (p) => _last = p.target,
             onCameraIdle: _onIdle,
             myLocationEnabled: widget.showMyLocation,
+            style: pbMapStyle,
             zoomControlsEnabled: false,
             myLocationButtonEnabled: false,
             mapToolbarEnabled: false,
@@ -142,18 +144,18 @@ class _LocationMapState extends State<LocationMap> {
                       Container(
                         width: 52,
                         height: 52,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: PbColors.yellow,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(LucideIcons.mapPinOff,
-                            size: 24, color: Colors.white),
+                        child: Icon(LucideIcons.mapPinOff,
+                            size: 24, color: PbColors.white),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         widget.lockedMessage,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
@@ -224,7 +226,7 @@ class _LocationMapState extends State<LocationMap> {
                   const SizedBox(width: 7),
                   Text(
                     widget.statusLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -248,10 +250,10 @@ class _LocationMapState extends State<LocationMap> {
                 child: Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: PbColors.white,
                     shape: BoxShape.circle,
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
                         color: Color(0x66000000),
                         blurRadius: 14,
@@ -260,7 +262,7 @@ class _LocationMapState extends State<LocationMap> {
                       ),
                     ],
                   ),
-                  child: const Icon(LucideIcons.locate,
+                  child: Icon(LucideIcons.locate,
                       size: 20, color: PbColors.indigo),
                 ),
               ),
@@ -272,7 +274,8 @@ class _LocationMapState extends State<LocationMap> {
   }
 }
 
-/// Same black teardrop + yellow dot as the prototype (44 x 54).
+/// The classic map pin: a black teardrop with a white centre dot (44 x 54).
+/// Fixed colours, so it reads the same on the map in both themes.
 class _PinPainter extends CustomPainter {
   const _PinPainter();
 
@@ -286,9 +289,9 @@ class _PinPainter extends CustomPainter {
       ..cubicTo(41, 34, 22, 52, 22, 52)
       ..close();
     canvas.drawShadow(p, Colors.black, 4, true);
-    canvas.drawPath(p, Paint()..color = PbColors.indigo);
+    canvas.drawPath(p, Paint()..color = const Color(0xFF0A0A0A));
     canvas.drawCircle(
-        const Offset(22, 20), 8, Paint()..color = PbColors.yellow);
+        const Offset(22, 20), 7, Paint()..color = const Color(0xFFFFFFFF));
   }
 
   @override

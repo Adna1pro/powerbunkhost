@@ -36,14 +36,14 @@ class MyChargersScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: PbColors.ink),
+          icon: Icon(Icons.arrow_back, color: PbColors.ink),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         children: [
-          const Text('My chargers', style: PbText.h1),
+          Text('My chargers', style: PbText.h1),
           const SizedBox(height: 6),
           Text(
             chargers.length == 1

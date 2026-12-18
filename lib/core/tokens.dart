@@ -5,38 +5,92 @@ import 'package:flutter/material.dart';
 ///
 /// The old brand names (yellow, blue, indigo...) are kept so existing screens
 /// still compile, but they now hold black and grey values.
+/// Is the app showing its dark palette right now?
+///
+/// [ThemeController] sets this before the app rebuilds. Every colour token
+/// below is a getter that reads it, so a screen picks the right colour the
+/// next time it builds, with no change to the screen's code.
+class PbPalette {
+  PbPalette._();
+
+  static bool isDark = false;
+
+  /// Picks the light or the dark value of a token.
+  static Color pick(Color light, Color dark) => isDark ? dark : light;
+}
+
+/// Design tokens: black and white, with a dark version of each.
+/// Never hardcode colours, radii or spacing in screens: use these.
+///
+/// In dark mode the palette flips: "ink" (text, buttons) turns near-white and
+/// "white" / "cream" (page, cards) turn near-black. Buttons that were black
+/// with white text become white with black text.
+///
+/// The old brand names (yellow, blue, indigo...) are kept so existing screens
+/// still compile, but they now hold black and grey values.
 class PbColors {
   PbColors._();
 
-  static const cream = Color(0xFFFFFFFF); // page background
-  static const white = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF0A0A0A); // main black
+  static const _black = Color(0xFF0A0A0A);
+  static const _white = Color(0xFFFFFFFF);
+  static const _darkPage = Color(0xFF0B0B0C);
+  static const _darkCard = Color(0xFF161618);
+  static const _darkInk = Color(0xFFF2F2F2);
+
+  static Color get cream => PbPalette.pick(_white, _darkPage); // page
+  static Color get white =>
+      PbPalette.pick(_white, _darkCard); // cards, text on ink
+  static Color get ink => PbPalette.pick(_black, _darkInk); // main text
 
   // Former brand colours, now black / grey.
-  static const yellow = Color(0xFF0A0A0A);
-  static const blue = Color(0xFF0A0A0A);
-  static const indigo = Color(0xFF0A0A0A);
-  static const burntOrange = Color(0xFF404040);
+  static Color get yellow => ink;
+  static Color get blue => ink;
+  static Color get indigo => ink;
+  static Color get burntOrange =>
+      PbPalette.pick(const Color(0xFF404040), const Color(0xFFBDBDBD));
 
-  static const orangeTint = Color(0xFFF4F4F4);
-  static const purpleTint = Color(0xFFF4F4F4);
+  static Color get orangeTint =>
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF222225));
+  static Color get purpleTint => orangeTint;
 
-  /// Kept so existing code compiles. Both ends are black: no gradients.
-  static const brandGradient = LinearGradient(
+  /// Kept so existing code compiles. Both ends are the same: no gradients.
+  static LinearGradient get brandGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A)],
+    colors: [ink, ink],
   );
 
-  static const backdrop = Color(0xFFF4F4F4);
+  static Color get backdrop =>
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF1E1E21));
+
+  /// Panels that carry the white logo (support footer, About, logo button).
+  /// Black in light mode; a raised dark grey in dark mode so they still
+  /// stand out from the page.
+  static Color get brandBlock =>
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFF232326));
+
+  /// Light grey for disabled or placeholder bits.
+  static Color get faint =>
+      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF5C5C62));
+
+  /// Soft green panels on the Green impact page.
+  static Color get greenTint =>
+      PbPalette.pick(const Color(0xFFEEF7F0), const Color(0xFF12241A));
+  static Color get greenLine =>
+      PbPalette.pick(const Color(0xFFCFE8D6), const Color(0xFF1F3B2A));
 
   // Red is only for errors.
-  static const error = Color(0xFFD92D20);
-  static const errorTint = Color(0xFFFFF4F2);
+  static Color get error =>
+      PbPalette.pick(const Color(0xFFD92D20), const Color(0xFFFF6B5E));
+  static Color get errorTint =>
+      PbPalette.pick(const Color(0xFFFFF4F2), const Color(0xFF2A1513));
 
-  static const line = Color(0x1F0A0A0A); // black 12%
-  static const muted = Color(0x990A0A0A); // black 60%
-  static const focusRing = Color(0x140A0A0A); // black 8%
+  static Color get line =>
+      PbPalette.pick(const Color(0x1F0A0A0A), const Color(0x29FFFFFF));
+  static Color get muted =>
+      PbPalette.pick(const Color(0x990A0A0A), const Color(0xA3FFFFFF));
+  static Color get focusRing =>
+      PbPalette.pick(const Color(0x140A0A0A), const Color(0x1FFFFFFF));
 }
 
 class PbRadii {
@@ -94,7 +148,7 @@ class PbText {
   static const String family = 'PlusJakartaSans';
 
   /// H1: 31sp, w800, height 1.12, letter-spacing -0.035em (= -1.085)
-  static const h1 = TextStyle(
+  static TextStyle get h1 => TextStyle(
     fontFamily: family,
     fontSize: 31,
     fontWeight: FontWeight.w800,
@@ -104,7 +158,7 @@ class PbText {
   );
 
   /// Card title, e.g. "Individual"
-  static const cardTitle = TextStyle(
+  static TextStyle get cardTitle => TextStyle(
     fontFamily: family,
     fontSize: 19,
     fontWeight: FontWeight.w700,
@@ -113,7 +167,7 @@ class PbText {
   );
 
   /// Body: 16sp, height 1.5, muted
-  static const body = TextStyle(
+  static TextStyle get body => TextStyle(
     fontFamily: family,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -121,7 +175,7 @@ class PbText {
     color: PbColors.muted,
   );
 
-  static const bodySmall = TextStyle(
+  static TextStyle get bodySmall => TextStyle(
     fontFamily: family,
     fontSize: 14.5,
     fontWeight: FontWeight.w400,
@@ -129,7 +183,7 @@ class PbText {
     color: PbColors.muted,
   );
 
-  static const privacy = TextStyle(
+  static TextStyle get privacy => TextStyle(
     fontFamily: family,
     fontSize: 13.5,
     fontWeight: FontWeight.w400,
@@ -137,28 +191,28 @@ class PbText {
   );
 
   /// Buttons: 17sp w700, white text on a black button
-  static const button = TextStyle(
+  static TextStyle get button => TextStyle(
     fontFamily: family,
     fontSize: 17,
     fontWeight: FontWeight.w700,
     color: PbColors.cream,
   );
 
-  static const input = TextStyle(
+  static TextStyle get input => TextStyle(
     fontFamily: family,
     fontSize: 17,
     fontWeight: FontWeight.w700,
     color: PbColors.indigo,
   );
 
-  static const otp = TextStyle(
+  static TextStyle get otp => TextStyle(
     fontFamily: family,
     fontSize: 25,
     fontWeight: FontWeight.w700,
     color: PbColors.indigo,
   );
 
-  static const message = TextStyle(
+  static TextStyle get message => TextStyle(
     fontFamily: family,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -166,7 +220,7 @@ class PbText {
   );
 
   /// Links were purple; with no colour left they are underlined instead.
-  static const link = TextStyle(
+  static TextStyle get link => TextStyle(
     fontFamily: family,
     fontSize: 14.5,
     fontWeight: FontWeight.w700,
@@ -174,16 +228,13 @@ class PbText {
     decoration: TextDecoration.underline,
   );
 
-  static const chip = TextStyle(
+  static TextStyle get chip => TextStyle(
     fontFamily: family,
     fontSize: 13,
     fontWeight: FontWeight.w700,
     color: PbColors.indigo,
   );
 
-  static const tab = TextStyle(
-    fontFamily: family,
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-  );
+  static TextStyle get tab =>
+      const TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w700);
 }

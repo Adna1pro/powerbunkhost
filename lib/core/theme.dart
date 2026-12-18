@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'tokens.dart';
 
 /// Material 3 theme built from tokens. Screens inherit this automatically.
+/// Reads [PbPalette.isDark], so call it again after the theme changes.
 ThemeData buildPbTheme() {
-  const scheme = ColorScheme(
-    brightness: Brightness.light,
+  final bool dark = PbPalette.isDark;
+  final scheme = ColorScheme(
+    brightness: dark ? Brightness.dark : Brightness.light,
     primary: PbColors.indigo,
     onPrimary: PbColors.white,
     secondary: PbColors.yellow,
@@ -22,6 +24,7 @@ ThemeData buildPbTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
     colorScheme: scheme,
     fontFamily: PbText.family,
     scaffoldBackgroundColor: PbColors.cream,
@@ -33,28 +36,28 @@ ThemeData buildPbTheme() {
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,
 
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       headlineMedium: PbText.h1,
       bodyLarge: PbText.body,
       bodyMedium: PbText.bodySmall,
       labelLarge: PbText.button,
     ).apply(bodyColor: PbColors.ink, displayColor: PbColors.ink),
 
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: PbColors.cream,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
       ),
     ),
 
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: PbColors.cream,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
         ),

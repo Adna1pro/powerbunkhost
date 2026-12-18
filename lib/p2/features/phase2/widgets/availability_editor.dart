@@ -1,5 +1,7 @@
 // lib/features/phase2/widgets/availability_editor.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/p2/core/theme/tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../models/models.dart';
@@ -75,7 +77,7 @@ class AvailabilityEditor extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F4F6),
+            color: PbColors.backdrop,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Text('Required',
@@ -108,7 +110,7 @@ class AvailabilityEditor extends StatelessWidget {
                 color: same(value.days, e.value.intersection(allowedDays ?? e.value)) &&
                     value.days.isNotEmpty
                     ? avPurple.withValues(alpha: 0.10)
-                    : Colors.white,
+                    : PbColors.white,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: avBorder, width: 1.5),
               ),
@@ -122,7 +124,7 @@ class AvailabilityEditor extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xFFF4F4F6),
+          color: PbColors.backdrop,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: avBorder),
         ),
@@ -164,7 +166,7 @@ class AvailabilityEditor extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(children: [
-          const Icon(Icons.calendar_month_outlined, color: avPurple),
+          Icon(Icons.calendar_month_outlined, color: avPurple),
           const SizedBox(width: 12),
           Expanded(
             child: Text(availSummary(value),
@@ -197,7 +199,7 @@ class _DayPill extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
 
-          color: selected ? avPurple : Colors.white,
+          color: selected ? avPurple : PbColors.white,
           borderRadius: BorderRadius.circular(24),
           border: selected ? null : Border.all(color: avBorder, width: 1.5),
         ),
@@ -206,7 +208,7 @@ class _DayPill extends StatelessWidget {
             style: TextStyle(fontFamily: 'PlusJakartaSans', 
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : avInk,
+              color: selected ? PbColors.white : avInk,
             )),
       ),
     ),
@@ -233,7 +235,7 @@ class _Seg extends StatelessWidget {
       child: Text(label,
           style: avText(14).copyWith(
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : avMuted,
+            color: selected ? PbColors.white : avMuted,
           )),
     ),
   );
@@ -250,7 +252,7 @@ class _TimeField extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: PbColors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: avBorder, width: 1.5),
       ),
@@ -259,20 +261,20 @@ class _TimeField extends StatelessWidget {
         const SizedBox(height: 2),
         Row(children: [
           Expanded(child: Text(value, style: avText(13, weight: FontWeight.w500))),
-          const Icon(Icons.access_time, size: 18, color: avMuted),
+          Icon(Icons.access_time, size: 18, color: avMuted),
         ]),
       ]),
     ),
   );
 }
 
-const avInk = Color(0xFF0A0A0A);
-const avMuted = Color(0xFF666666);
-const avPurple = Color(0xFF0A0A0A);
-const avBorder = Color(0xFFE0E0E5);
-const avTint = Color(0xFFF4F4F4);
-TextStyle avText(double size, {FontWeight weight = FontWeight.w400, Color color = avInk}) =>
-    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
+Color get avInk => Tk.text;
+Color get avMuted => Tk.text2;
+Color get avPurple => Tk.text;
+Color get avBorder => Tk.border;
+Color get avTint => Tk.surface2;
+TextStyle avText(double size, {FontWeight weight = FontWeight.w400, Color? color}) =>
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? avInk);
 
 class AvailabilityAction extends StatelessWidget {
   final String label;
@@ -283,11 +285,11 @@ class AvailabilityAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(button: true, enabled: enabled,
       child: Container(height: 52, width: double.infinity,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-              color: enabled ? null : const Color(0xFFB0B3BB),
-              gradient: enabled ? const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A), Color(0xFF0A0A0A)]) : null),
+              color: enabled ? null : PbColors.faint,
+              gradient: enabled ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
           child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias,
               child: InkWell(onTap: enabled ? onPressed : null,
-                  child: Center(child: Text(label, style: avText(16, weight: FontWeight.w500, color: Colors.white)))))));
+                  child: Center(child: Text(label, style: avText(16, weight: FontWeight.w500, color: PbColors.white)))))));
 }
 
 class AvailabilityLayout extends StatelessWidget {
@@ -297,17 +299,17 @@ class AvailabilityLayout extends StatelessWidget {
   final VoidCallback next;
   const AvailabilityLayout({super.key, required this.title, required this.desc, required this.child, this.enabled = true, required this.next});
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
+  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),
-          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
+          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
-        const Divider(height: 1, color: avBorder),
+        Divider(height: 1, color: avBorder),
         Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Step 5 of 7', style: avText(12, color: avMuted)),
           const SizedBox(height: 7),
-          ClipRRect(borderRadius: BorderRadius.circular(5), child: const LinearProgressIndicator(value: 5/7, minHeight: 5, backgroundColor: Color(0xFFE5E5E5), color: avInk)),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: 5/7, minHeight: 5, backgroundColor: PbColors.line, color: avInk)),
           const SizedBox(height: 20), Text(title, style: avText(24, weight: FontWeight.w600).copyWith(height: 1.25)),
           const SizedBox(height: 6), Text(desc, style: avText(13, color: avMuted)),
           const SizedBox(height: 20), child,

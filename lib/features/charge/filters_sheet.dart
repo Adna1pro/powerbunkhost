@@ -282,9 +282,9 @@ class _FiltersSheetState extends State<FiltersSheet> {
     final int n = _matches(_f);
     return Container(
       height: h * 0.92,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -305,7 +305,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Filters',
                         style: TextStyle(
                           fontFamily: PbText.family,
@@ -357,7 +357,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           const SizedBox(height: 10),
           Container(
             height: 42,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: PbColors.line)),
             ),
             child: ListView.builder(
@@ -397,7 +397,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           ),
           Container(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: PbColors.white,
               border: Border(top: BorderSide(color: PbColors.line)),
             ),
@@ -749,7 +749,7 @@ class _Section extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -787,7 +787,7 @@ class _TextLink extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
@@ -823,7 +823,7 @@ class _RoundIcon extends StatelessWidget {
           width: 40,
           height: 40,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: PbColors.backdrop,
             shape: BoxShape.circle,
           ),
@@ -886,7 +886,7 @@ class _PresetChip extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     '$count',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -949,7 +949,7 @@ class _JumpTab extends StatelessWidget {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: PbColors.ink,
                   shape: BoxShape.circle,
                 ),
@@ -1021,7 +1021,7 @@ class _Choice extends StatelessWidget {
                       fontFamily: PbText.family,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: on ? const Color(0xB3FFFFFF) : PbColors.muted,
+                      color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
                     ),
                   ),
                 ],
@@ -1129,7 +1129,7 @@ class _Tile extends StatelessWidget {
                           fontFamily: PbText.family,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: on ? const Color(0xB3FFFFFF) : PbColors.muted,
+                          color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
                         ),
                       ),
                   ],
@@ -1144,7 +1144,7 @@ class _Tile extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: on ? const Color(0xB3FFFFFF) : PbColors.muted,
+                        color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
                       ),
                     ),
                   ),
@@ -1228,7 +1228,7 @@ class _ToggleRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: last
                 ? null
-                : const Border(bottom: BorderSide(color: PbColors.line)),
+                : Border(bottom: BorderSide(color: PbColors.line)),
           ),
           child: Row(
             children: [
@@ -1240,7 +1240,7 @@ class _ToggleRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -1276,13 +1276,13 @@ class _Switch extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       alignment: value ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: value ? PbColors.ink : const Color(0x290A0A0A),
+        color: value ? PbColors.ink : PbColors.ink.withAlpha(0x29),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Container(
         width: 22,
         height: 22,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: PbColors.white,
           shape: BoxShape.circle,
         ),
@@ -1341,18 +1341,18 @@ class PlugGlyph extends StatelessWidget {
     super.key,
     required this.id,
     this.size = 28,
-    this.color = PbColors.ink,
+    this.color,
   });
 
   final String id;
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.square(size),
-      painter: _PlugPainter(id, color),
+      painter: _PlugPainter(id, color ?? PbColors.ink),
     );
   }
 }

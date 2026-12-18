@@ -76,7 +76,7 @@ class _Phase2App extends ConsumerWidget {
         theme: buildTheme(),
         routerConfig: router,
         builder: (context, child) => boot.isLoading
-            ? const ColoredBox(
+            ? ColoredBox(
           color: Tk.surface,
           child: Center(
             child: CircularProgressIndicator(color: Tk.primary),

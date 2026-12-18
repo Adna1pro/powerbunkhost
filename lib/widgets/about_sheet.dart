@@ -33,7 +33,7 @@ class _AboutSheet extends StatelessWidget {
             margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             padding: const EdgeInsets.symmetric(vertical: 32),
             decoration: BoxDecoration(
-              gradient: PbColors.brandGradient,
+              color: PbColors.brandBlock,
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(children: [
@@ -51,7 +51,7 @@ class _AboutSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Powerbunk', style: PbText.h1),
+              Text('Powerbunk', style: PbText.h1),
               const SizedBox(height: 4),
               FutureBuilder<PackageInfo>(
                 future: PackageInfo.fromPlatform(),
@@ -61,7 +61,7 @@ class _AboutSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'List your charger or socket, set your own timings and price, and '
                 'let EV drivers find you. $kFocusArea.',
                 style: PbText.body,
@@ -72,7 +72,7 @@ class _AboutSheet extends StatelessWidget {
                 child: Text(n, style: PbText.cardTitle),
               ),
               const _H('Credits'),
-              const Text('Maps, search and places by Google Maps Platform.\n'
+              Text('Maps, search and places by Google Maps Platform.\n'
                   'Charger data includes information from Open Charge Map contributors.',
                   style: PbText.body),
               const _H('Links'),
@@ -81,11 +81,11 @@ class _AboutSheet extends StatelessWidget {
               _Link('Terms of Service', () => openLink(kTermsUrl)),
               _Link(kSupportEmail, () => emailSupport()),
               const SizedBox(height: 18),
-              const Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
+              Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
               TextButton(
                 onPressed: () => showLicensePage(context: context, applicationName: 'Powerbunk'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                child: const Text('Open-source licences',
+                child: Text('Open-source licences',
                     style: TextStyle(fontFamily: PbText.family, color: PbColors.blue,
                         fontWeight: FontWeight.w700)),
               ),
@@ -103,7 +103,7 @@ class _H extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 10),
-        child: Text(t, style: const TextStyle(fontFamily: PbText.family, fontSize: 18,
+        child: Text(t, style: TextStyle(fontFamily: PbText.family, fontSize: 18,
             fontWeight: FontWeight.w800, color: PbColors.indigo)),
       );
 }
@@ -118,7 +118,7 @@ class _Link extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Text(t, style: const TextStyle(fontFamily: PbText.family, fontSize: 15,
+          child: Text(t, style: TextStyle(fontFamily: PbText.family, fontSize: 15,
               fontWeight: FontWeight.w700, color: PbColors.blue)),
         ),
       );

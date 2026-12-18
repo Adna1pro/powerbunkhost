@@ -109,9 +109,9 @@ class SupportTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Support', style: PbText.h1),
+              Text('Support', style: PbText.h1),
               const SizedBox(height: 6),
-              const Text('We are here to help with your chargers.', style: PbText.body),
+              Text('We are here to help with your chargers.', style: PbText.body),
               const SizedBox(height: 20),
               PbButton(
                 label: 'Chat on WhatsApp',
@@ -120,8 +120,8 @@ class SupportTab extends StatelessWidget {
                 onPressed: () => _help(context),
               ),
               const SizedBox(height: 6),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text('Pick a topic. We add your host details to the message for you.',
                     style: PbText.bodySmall),
               ),
@@ -130,7 +130,7 @@ class SupportTab extends StatelessWidget {
               const SizedBox(height: 12),
               _Tap(LucideIcons.mail, 'Email', kSupportEmail, () => emailSupport()),
               const SizedBox(height: 24),
-              const Text('Common questions',
+              Text('Common questions',
                   style: TextStyle(fontFamily: PbText.family, fontSize: 18,
                       fontWeight: FontWeight.w800, color: PbColors.indigo)),
               const SizedBox(height: 12),
@@ -142,10 +142,10 @@ class SupportTab extends StatelessWidget {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onProfile,
-                child: const _Card(
+                child: _Card(
                   child: Row(children: [
-                    _IconTile(LucideIcons.user),
-                    SizedBox(width: 14),
+                    const _IconTile(LucideIcons.user),
+                    const SizedBox(width: 14),
                     Expanded(child: Text('Profile and account', style: PbText.cardTitle)),
                     Icon(LucideIcons.chevronRight, size: 20, color: PbColors.muted),
                   ]),
@@ -217,10 +217,10 @@ class _Row extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: PbColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: PbColors.line))),
           child: Row(children: [
             Expanded(child: Text(t, style: PbText.cardTitle)),
-            const Icon(LucideIcons.chevronRight, size: 18, color: PbColors.muted),
+            Icon(LucideIcons.chevronRight, size: 18, color: PbColors.muted),
           ]),
         ),
       );
@@ -230,13 +230,13 @@ class _Footer extends StatelessWidget {
   const _Footer();
   @override
   Widget build(BuildContext context) {
-    const TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
-        fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF));
+    final TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
+        fontWeight: FontWeight.w600, color: PbColors.white.withAlpha(0xB3));
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
-      decoration: const BoxDecoration(
-        color: PbColors.indigo,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: PbColors.brandBlock,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Image.asset(kLogoWordWhite, height: 52),
@@ -245,24 +245,24 @@ class _Footer extends StatelessWidget {
             height: 1.4, color: Color(0xCCFFFFFF))),
         const SizedBox(height: 12),
         const Row(children: [
-          Icon(LucideIcons.mapPin, size: 16, color: PbColors.yellow),
+          Icon(LucideIcons.mapPin, size: 16, color: Color(0xE6FFFFFF)),
           SizedBox(width: 8),
           Text(kFocusArea, style: TextStyle(fontFamily: PbText.family, fontSize: 13.5,
-              fontWeight: FontWeight.w700, color: PbColors.yellow)),
+              fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF))),
         ]),
         const SizedBox(height: 18),
-        GestureDetector(onTap: () => openLink(kWebsite), child: const Text('Visit our website', style: link)),
+        GestureDetector(onTap: () => openLink(kWebsite), child: Text('Visit our website', style: link)),
         const SizedBox(height: 10),
-        GestureDetector(onTap: () => emailSupport(), child: const Text(kSupportEmail, style: link)),
+        GestureDetector(onTap: () => emailSupport(), child: Text(kSupportEmail, style: link)),
         const SizedBox(height: 18),
         const Divider(color: Color(0x33FFFFFF)),
         const SizedBox(height: 8),
-        const Text('© 2026 Powerbunk. All rights reserved.', style: link),
+        Text('© 2026 Powerbunk. All rights reserved.', style: link),
         const SizedBox(height: 10),
         Row(children: [
-          GestureDetector(onTap: () => openLink(kPrivacyUrl), child: const Text('Privacy Policy', style: link)),
+          GestureDetector(onTap: () => openLink(kPrivacyUrl), child: Text('Privacy Policy', style: link)),
           const SizedBox(width: 20),
-          GestureDetector(onTap: () => openLink(kTermsUrl), child: const Text('Terms of Service', style: link)),
+          GestureDetector(onTap: () => openLink(kTermsUrl), child: Text('Terms of Service', style: link)),
         ]),
       ]),
     );
@@ -286,7 +286,7 @@ class _Tap extends StatelessWidget {
               Text(title, style: PbText.cardTitle),
               Text(sub, style: PbText.bodySmall),
             ])),
-            const Icon(LucideIcons.chevronRight, size: 20, color: PbColors.muted),
+            Icon(LucideIcons.chevronRight, size: 20, color: PbColors.muted),
           ]),
         ),
       );
@@ -316,7 +316,7 @@ class _IconTile extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(color: PbColors.yellow, borderRadius: BorderRadius.circular(14)),
-        child: Icon(icon, size: 22, color: Colors.white),
+        child: Icon(icon, size: 22, color: PbColors.white),
       );
 }
 
@@ -329,7 +329,7 @@ class _Faq extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(PbRadii.row),
-      side: const BorderSide(color: PbColors.line),
+      side: BorderSide(color: PbColors.line),
     ),
     child: Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -340,7 +340,7 @@ class _Faq extends StatelessWidget {
         iconColor: PbColors.blue,
         collapsedIconColor: PbColors.muted,
         title: Text(question,
-            style: const TextStyle(
+            style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,

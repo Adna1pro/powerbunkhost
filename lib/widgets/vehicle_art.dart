@@ -10,12 +10,12 @@ class VehicleGlyph extends StatelessWidget {
     super.key,
     required this.body,
     this.size = 28,
-    this.color = PbColors.ink,
+    this.color,
   });
 
   final BodyType body;
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +23,7 @@ class VehicleGlyph extends StatelessWidget {
       label: body.name,
       child: CustomPaint(
         size: Size.square(size),
-        painter: _GlyphPainter(body, color),
+        painter: _GlyphPainter(body, color ?? PbColors.ink),
       ),
     );
   }

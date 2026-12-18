@@ -132,8 +132,8 @@ class _ChargerList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 22, bottom: 2),
+        Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 2),
           child: Text(
             'Which type of charger?',
             style: TextStyle(

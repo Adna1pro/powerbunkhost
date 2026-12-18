@@ -211,7 +211,7 @@ class _RouteError extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Something went wrong', style: PbText.h1),
+              Text('Something went wrong', style: PbText.h1),
               const SizedBox(height: 8),
               Text(message, style: PbText.body),
               const SizedBox(height: 24),

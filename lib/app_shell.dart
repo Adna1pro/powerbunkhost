@@ -77,12 +77,15 @@ class _AppShellState extends State<AppShell> {
     final Key currentKey = ValueKey(step);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness:
+            PbPalette.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness:
+            PbPalette.isDark ? Brightness.dark : Brightness.light,
         systemNavigationBarColor: PbColors.cream,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness:
+            PbPalette.isDark ? Brightness.light : Brightness.dark,
       ),
       child: PopScope(
         canPop: !canGoBack,

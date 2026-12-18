@@ -73,7 +73,7 @@ class _Chip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: selected ? Colors.white : PbColors.blue,
+                color: selected ? PbColors.white : PbColors.blue,
               ),
               const SizedBox(width: 6),
               Text(
@@ -82,7 +82,7 @@ class _Chip extends StatelessWidget {
                   fontFamily: PbText.family,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: selected ? Colors.white : PbColors.blue,
+                  color: selected ? PbColors.white : PbColors.blue,
                 ),
               ),
             ],
@@ -134,7 +134,7 @@ class SavedRow extends StatelessWidget {
                     saved.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 16.5,
                       fontWeight: FontWeight.w700,
@@ -152,8 +152,8 @@ class SavedRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.all(10),
+            Padding(
+              padding: const EdgeInsets.all(10),
               child: Icon(
                 LucideIcons.chevronRight,
                 size: 20,

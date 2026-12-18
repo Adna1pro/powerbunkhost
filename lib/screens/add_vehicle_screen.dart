@@ -220,7 +220,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: PbHeader(
                 onBack: () => Navigator.of(context).maybePop(),
-                center: const Text('Add a vehicle', style: PbText.cardTitle),
+                center: Text('Add a vehicle', style: PbText.cardTitle),
               ),
             ),
             Padding(
@@ -257,9 +257,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   List<Widget> _results(String q) {
     final List<EvModel> hits = searchCatalog(q);
     if (hits.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
           child: Text(
             'No match. Clear the search, pick the type, and choose Other '
             'to type it in.',
@@ -385,8 +385,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
         ),
       ),
       if (_brand == null)
-        const Padding(
-          padding: EdgeInsets.fromLTRB(28, 18, 24, 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 18, 24, 0),
           child: Text(
             'Pick a brand to see its models, or search above.',
             style: PbText.bodySmall,
@@ -473,7 +473,7 @@ class _Head extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -492,14 +492,14 @@ class _Head extends StatelessWidget {
                   children: [
                     Text(
                       action!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: PbColors.ink,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       LucideIcons.chevronRight,
                       size: 16,
                       color: PbColors.ink,
@@ -658,7 +658,7 @@ class _IconTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -687,7 +687,7 @@ class _ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final EvModel m = model;
     final Color fg = selected ? PbColors.white : PbColors.ink;
-    final Color sub = selected ? const Color(0xB3FFFFFF) : PbColors.muted;
+    final Color sub = selected ? PbColors.white.withAlpha(0xB3) : PbColors.muted;
     final String spec = [
       if (m.batteries.isNotEmpty) m.batteryLabel,
       if (m.rangeKm != null) '${m.rangeKm} km',
@@ -832,9 +832,9 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
               .toList();
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.9,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -854,7 +854,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
                 Expanded(
                   child: Text(
                     widget.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
@@ -1006,7 +1006,7 @@ class EvSpecCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(PbRadii.chip),
                     border: Border.all(color: PbColors.line),
                   ),
-                  child: const Text(
+                  child: Text(
                     'No longer sold',
                     style: TextStyle(
                       fontFamily: PbText.family,
@@ -1019,8 +1019,8 @@ class EvSpecCard extends StatelessWidget {
             ],
           ),
           if (facts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text('Specs not published yet.', style: PbText.bodySmall),
             )
           else ...[
@@ -1049,7 +1049,7 @@ class EvSpecCard extends StatelessWidget {
                                 ),
                                 Text(
                                   v,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: PbText.family,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -1181,7 +1181,7 @@ class _PlugsBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.plug, size: 20, color: PbColors.ink),
+          Icon(LucideIcons.plug, size: 20, color: PbColors.ink),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1225,9 +1225,9 @@ class _PlugSheetState extends State<_PlugSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Plugs on your vehicle', style: PbText.cardTitle),
+            Text('Plugs on your vehicle', style: PbText.cardTitle),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Check the charging port or the owner\'s manual.',
               style: PbText.bodySmall,
             ),

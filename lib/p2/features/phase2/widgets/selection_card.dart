@@ -1,5 +1,6 @@
 // lib/features/phase2/widgets/selection_card.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import '../../../core/theme/tokens.dart';
 
 /// 26px tick: filled primary + white check when selected, empty ring otherwise.
@@ -17,7 +18,7 @@ class SelectTick extends StatelessWidget {
           color: selected ? Tk.primary : Colors.transparent,
           border: selected ? null : Border.all(color: Tk.inactive, width: 1.5),
         ),
-        child: selected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+        child: selected ? Icon(Icons.check, size: 16, color: PbColors.white) : null,
       );
 }
 

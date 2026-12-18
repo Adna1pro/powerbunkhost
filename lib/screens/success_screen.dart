@@ -140,7 +140,7 @@ class _SuccessScreenState extends State<SuccessScreen>
                                 style: PbText.h1.copyWith(fontSize: 29),
                               ),
                               const SizedBox(height: 8),
-                              const Text(
+                              Text(
                                 "Our team will verify it. We'll let you know once it's approved.",
                                 textAlign: TextAlign.center,
                                 style: PbText.body,
@@ -255,15 +255,15 @@ class _SuccessScreenState extends State<SuccessScreen>
                   height: 6,
                   child: Stack(
                     children: [
-                      const Positioned.fill(
+                      Positioned.fill(
                         child: ColoredBox(color: PbColors.line),
                       ),
                       FractionallySizedBox(
                         widthFactor: fill.clamp(0.0, 1.0),
                         alignment: Alignment.centerLeft,
-                        child: const ColoredBox(
+                        child: ColoredBox(
                           color: PbColors.yellow,
-                          child: SizedBox.expand(),
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     ],
@@ -287,10 +287,10 @@ class _SuccessScreenState extends State<SuccessScreen>
                 shape: BoxShape.circle,
                 border: Border.all(color: PbColors.cream, width: 4),
               ),
-              child: const Icon(
+              child: Icon(
                 LucideIcons.check,
                 size: 24,
-                color: Colors.white,
+                color: PbColors.white,
               ),
             ),
           ),
@@ -418,7 +418,7 @@ class _BoltPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BoltPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BoltPainter oldDelegate) => true; // colours follow the theme
 }
 
 /// Soft radial circle used as a background glow.

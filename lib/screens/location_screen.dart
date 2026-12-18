@@ -295,12 +295,12 @@ class _SearchFieldState extends State<_SearchField> {
             width: 1.5,
           ),
           boxShadow: _focused
-              ? const [BoxShadow(color: PbColors.focusRing, spreadRadius: 4)]
+              ? [BoxShadow(color: PbColors.focusRing, spreadRadius: 4)]
               : const [],
         ),
         child: Row(
           children: [
-            const Icon(LucideIcons.search, size: 19, color: PbColors.indigo),
+            Icon(LucideIcons.search, size: 19, color: PbColors.indigo),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
@@ -308,7 +308,7 @@ class _SearchFieldState extends State<_SearchField> {
                 onChanged: widget.onChanged,
                 textInputAction: TextInputAction.search,
                 cursorColor: PbColors.blue,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -319,12 +319,12 @@ class _SearchFieldState extends State<_SearchField> {
                   isCollapsed: true,
                   border: InputBorder.none,
                   hintText: widget.hint,
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.32,
-                    color: Color(0x4D171717),
+                    color: PbColors.ink.withAlpha(0x4D),
                   ),
                 ),
               ),
@@ -351,7 +351,7 @@ class _Results extends StatelessWidget {
       decoration: BoxDecoration(
         color: PbColors.white,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: PbColors.line, spreadRadius: 1)],
+        boxShadow: [BoxShadow(color: PbColors.line, spreadRadius: 1)],
       ),
       child: Column(
         children: List.generate(matches.length, (n) {
@@ -366,11 +366,11 @@ class _Results extends StatelessWidget {
               decoration: BoxDecoration(
                 border: last
                     ? null
-                    : const Border(bottom: BorderSide(color: PbColors.line)),
+                    : Border(bottom: BorderSide(color: PbColors.line)),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.mapPin,
                     size: 17,
                     color: PbColors.indigo,
@@ -382,7 +382,7 @@ class _Results extends StatelessWidget {
                       children: [
                         Text(
                           l.primary,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: PbText.family,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -392,7 +392,7 @@ class _Results extends StatelessWidget {
                         if (l.secondary.isNotEmpty)
                           Text(
                             l.secondary,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: PbText.family,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,

@@ -2,6 +2,7 @@
 // lib/core/assets/asset_registry.dart
 
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 
 class AssetRegistry {
   static const _icons = <String, IconData>{
@@ -44,7 +45,7 @@ class AssetRegistry {
           child: Center(
             child: Icon(
               _icons[key] ?? Icons.image_outlined,
-              color: const Color(0xFF666666),
+              color: PbColors.muted,
               size: 40,
             ),
           ),

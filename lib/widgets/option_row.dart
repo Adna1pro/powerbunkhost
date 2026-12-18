@@ -49,7 +49,7 @@ class OptionRow extends StatelessWidget {
               color: selected ? PbColors.blue : Colors.transparent,
               width: 2,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(color: PbColors.line, spreadRadius: 1),
             ],
           ),
@@ -62,7 +62,7 @@ class OptionRow extends StatelessWidget {
                   height: 76,
                   child: thumb ??
                       ColoredBox(
-                        color: const Color(0xFFEBEBEB),
+                        color: PbColors.line,
                         child: Image.asset(
                           imageAsset!,
                           fit: BoxFit.cover,
@@ -116,11 +116,11 @@ class UnsureThumb extends StatelessWidget {
           width: 58,
           height: 58,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: PbColors.orangeTint,
             shape: BoxShape.circle,
           ),
-          child: const Text(
+          child: Text(
             '?',
             style: TextStyle(
               fontFamily: PbText.family,
@@ -149,11 +149,11 @@ class DcFastThumb extends StatelessWidget {
           width: 58,
           height: 58,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: PbColors.orangeTint,
             shape: BoxShape.circle,
           ),
-          child: const Icon(LucideIcons.zap, size: 30, color: PbColors.indigo),
+          child: Icon(LucideIcons.zap, size: 30, color: PbColors.indigo),
         ),
       ),
     );

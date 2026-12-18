@@ -89,7 +89,7 @@ class StationCard extends StatelessWidget {
                         s.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -118,8 +118,8 @@ class StationCard extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onClose,
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
                     child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
                   ),
                 ),
@@ -214,7 +214,7 @@ class StationCard extends StatelessWidget {
           Row(
             children: [
               if (s.isOpenChargeMap)
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Data: Open Charge Map',
                     style: TextStyle(
@@ -232,8 +232,8 @@ class StationCard extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onReport,
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 8, 8, 4),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
                     child: Text(
                       'Report a problem',
                       style: TextStyle(
@@ -279,7 +279,7 @@ class _Chip extends StatelessWidget {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,

@@ -181,7 +181,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       PbHeader(onBack: s.back),
                       const BrandBlock(size: 88),
                       const SizedBox(height: 22),
-                      const Text('Verify your number', style: PbText.h1),
+                      Text('Verify your number', style: PbText.h1),
                       const SizedBox(height: 8),
                       Text.rich(
                         TextSpan(
@@ -194,7 +194,7 @@ class _OtpScreenState extends State<OtpScreen> {
                             ),
                             TextSpan(
                               text: '${s.countryCode} ${s.formattedPhone}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: PbColors.indigo,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -275,14 +275,14 @@ class _ResendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(
+    final muted = TextStyle(
       fontFamily: PbText.family,
       fontSize: 14.5,
       fontWeight: FontWeight.w500,
       color: PbColors.muted,
     );
 
-    if (sending) return const Text('Sending code…', style: muted);
+    if (sending) return Text('Sending code…', style: muted);
     if (seconds > 0) {
       return Text(
         'Resend OTP in 0:${seconds.toString().padLeft(2, '0')}',
@@ -292,8 +292,8 @@ class _ResendRow extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onResend,
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text('Resend OTP', style: PbText.link),
       ),
     );

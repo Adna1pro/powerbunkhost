@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/charger_config.dart';
@@ -38,12 +39,12 @@ class ReviewScreen extends ConsumerWidget {
       }
     }
 
-    return Scaffold(backgroundColor: Colors.white, body: SafeArea(child: Column(children: [
+    return Scaffold(backgroundColor: PbColors.white, body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [Text('Powerbunk', style: avText(20, weight: FontWeight.w600)), Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back), onPressed: () { if (context.canPop()) context.pop(); }))])),
-      const Divider(height: 1, color: avBorder),
+      Divider(height: 1, color: avBorder),
       Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Step 7 of 7', style: avText(12, color: avMuted)), const SizedBox(height: 7),
-        const LinearProgressIndicator(value: 1, minHeight: 5, color: avInk, backgroundColor: avBorder), const SizedBox(height: 20),
+        LinearProgressIndicator(value: 1, minHeight: 5, color: avInk, backgroundColor: avBorder), const SizedBox(height: 20),
         Text('Review & Submit', style: avText(24, weight: FontWeight.w600)), const SizedBox(height: 6), line('Make sure everything looks right before submitting.'), const SizedBox(height: 16),
         section('Property details', Icons.home_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [line(r.name.isEmpty ? 'Not entered' : r.name), line(r.vehicles.map((v) => vehicles[v] ?? v).join(' · '))]), '/prop'),
         section('Charging space photos', Icons.photo_library_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i=0;i<r.chargers.length;i++) ...[line('Charger ${i+1}'), _Photos(r.chargers[i].photos), const SizedBox(height: 10)], line('Parking area'), _Photos(r.parking)]), '/photos'),
@@ -54,7 +55,7 @@ class ReviewScreen extends ConsumerWidget {
         ],
         section('Availability', Icons.calendar_month_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [line(schedule(r.common)), for (var i=0;i<r.chargers.length;i++) if (r.chargers[i].override != null) line('Charger ${i+1}: ${schedule(r.chargers[i].override!)}')]), '/avail'),
         section('Amenities', Icons.weekend_outlined, line(r.amenities.isEmpty ? 'None selected' : r.amenities.map((v) => amenities[v] ?? v).join(' · ')), '/amen'),
-        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.verified_user_outlined, color: avPurple), const SizedBox(width: 10), Expanded(child: line('Your details must be verified before your charger becomes available to drivers.'))])),
+        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.verified_user_outlined, color: avPurple), const SizedBox(width: 10), Expanded(child: line('Your details must be verified before your charger becomes available to drivers.'))])),
         if (!canSubmit) Padding(padding: const EdgeInsets.only(top: 12), child: line('Submission is unavailable. Complete all required details, valid prices and photo uploads, and ensure registration is eligible for submission.')),
       ]))),
       Padding(
@@ -73,5 +74,5 @@ class _Photos extends StatelessWidget {
   const _Photos(this.photos);
   @override
   Widget build(BuildContext context) => photos.isEmpty ? Text('No photos added', style: avText(12, color: avMuted)) : Wrap(spacing: 8, runSpacing: 8, children: [for (final p in photos) SizedBox(width: 76, child: Column(children: [ClipRRect(borderRadius: BorderRadius.circular(8), child: p.path.startsWith('http://') || p.path.startsWith('https://') ? Image.network(p.path, width: 76, height: 68, fit: BoxFit.cover, errorBuilder: (_,__,___) => _fallback()) : Image.file(File(p.path), width: 76, height: 68, fit: BoxFit.cover, errorBuilder: (_,__,___) => _fallback())), if (p.state != PhotoState.ok) Text(p.state == PhotoState.failed ? 'Failed' : 'Uploading', style: avText(10, color: avMuted))]))]);
-  Widget _fallback() => Container(width: 76, height: 68, color: avTint, child: const Icon(Icons.broken_image_outlined, color: avMuted));
+  Widget _fallback() => Container(width: 76, height: 68, color: avTint, child: Icon(Icons.broken_image_outlined, color: avMuted));
 }
