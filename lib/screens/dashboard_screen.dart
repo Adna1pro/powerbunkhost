@@ -158,8 +158,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     } catch (e) {
       debugPrint('Answering request failed: $e');
-      if (mounted)
+      if (mounted) {
         _toast("Couldn't update the request. Check your connection.");
+      }
     }
   }
 
@@ -240,7 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             elevation: 0,
             scrolledUnderElevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: PbColors.ink),
+              icon: Icon(Icons.arrow_back, color: PbColors.ink),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
@@ -388,7 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           content: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,

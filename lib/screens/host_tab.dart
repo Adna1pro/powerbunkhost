@@ -215,7 +215,7 @@ class _HostTabState extends State<HostTab> {
                   ),
                   const SizedBox(width: 10),
                 ],
-                const PbWordmark(height: 38, color: PbColors.ink),
+                PbWordmark(height: 38, color: PbColors.ink),
               ],
             ),
             Row(
@@ -247,7 +247,7 @@ class _HostTabState extends State<HostTab> {
 
   Widget _body() {
     if (data.loading) {
-      return const Center(
+      return Center(
         child: SizedBox(
           width: 24,
           height: 24,
@@ -289,7 +289,7 @@ class _HostTabState extends State<HostTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 110),
       children: [
-        const Text('Your chargers', style: PbText.h1),
+        Text('Your chargers', style: PbText.h1),
         const SizedBox(height: 16),
         // Requests first: they are the only thing here that can't wait.
         for (final ChargeRequest r in data.openRequests) ...[
@@ -336,7 +336,7 @@ class _HostTabState extends State<HostTab> {
         const SizedBox(height: 22),
         Text(
           sel == null ? 'Overview · live chargers' : 'This charger',
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 13,
             fontWeight: FontWeight.w700,
@@ -363,7 +363,7 @@ class _HostTabState extends State<HostTab> {
         // charger is live, instead of ten zeros. (H6)
         if (live == 0) ...[
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Next step: add your charger details and submit them. Views, '
             'requests and earnings show here once a charger is live.',
             style: PbText.bodySmall,
@@ -420,7 +420,7 @@ class _HostTabState extends State<HostTab> {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'This month = what drivers paid you, as noted when you mark '
             'charging done.',
             style: PbText.bodySmall,
@@ -471,7 +471,7 @@ class _AcceptingSwitch extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Accepting requests',
                   style: TextStyle(
                     fontFamily: PbText.family,
@@ -523,7 +523,7 @@ class _Banner extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.row),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.row),
@@ -545,7 +545,7 @@ class _Banner extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -553,7 +553,7 @@ class _Banner extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 20,
                 color: PbColors.muted,
@@ -648,7 +648,7 @@ class _Stat extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
@@ -662,7 +662,7 @@ class _Stat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
@@ -690,10 +690,10 @@ class _AddButton extends StatelessWidget {
         child: Container(
           width: 58,
           height: 58,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: PbColors.ink,
             shape: BoxShape.circle,
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
                 color: Color(0x33000000),
                 blurRadius: 16,
@@ -701,7 +701,7 @@ class _AddButton extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(LucideIcons.plus, size: 26, color: PbColors.white),
+          child: Icon(LucideIcons.plus, size: 26, color: PbColors.white),
         ),
       ),
     );
@@ -729,7 +729,7 @@ class _Message extends StatelessWidget {
                 color: PbColors.ink,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Icon(LucideIcons.zap, size: 34, color: Colors.white),
+              child: Icon(LucideIcons.zap, size: 34, color: PbColors.white),
             ),
             const SizedBox(height: 20),
             Text(title, textAlign: TextAlign.center, style: PbText.cardTitle),

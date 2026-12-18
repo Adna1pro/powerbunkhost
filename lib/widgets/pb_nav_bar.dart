@@ -22,7 +22,7 @@ class PbNavBar extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.only(bottom: bottom),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.white,
         border: Border(top: BorderSide(color: PbColors.line)),
       ),
@@ -42,10 +42,10 @@ class PbNavBar extends StatelessWidget {
                   child: Container(
                     width: 32,
                     height: 3,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: PbColors.ink,
                       borderRadius:
-                      BorderRadius.vertical(bottom: Radius.circular(3)),
+                      const BorderRadius.vertical(bottom: Radius.circular(3)),
                     ),
                   ),
                 ),

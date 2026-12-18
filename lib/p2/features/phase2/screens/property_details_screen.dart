@@ -1,5 +1,7 @@
 // lib/features/phase2/screens/property_details_screen.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/p2/core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/assets/asset_registry.dart';
@@ -19,12 +21,12 @@ final _vehicles = [
   _V('truck', kVehicleTypeLabels['truck']!, 'vehicle_truck'),
   _V('bus', kVehicleTypeLabels['bus']!, 'vehicle_bus'),
 ];
-const _ink = Color(0xFF0A0A0A);
-const _muted = Color(0xFF666666);
-const _border = Color(0xFFDADADA);
-const _purple = Color(0xFF0A0A0A);
-TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) =>
-    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
+Color get _ink => Tk.text;
+Color get _muted => Tk.text2;
+Color get _border => Tk.border;
+Color get _purple => Tk.text;
+TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) =>
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
 
 class PropertyDetailsScreen extends ConsumerStatefulWidget {
   const PropertyDetailsScreen({super.key});
@@ -43,7 +45,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted || _focus.hasFocus) return;
     final target = _vehicleKey.currentContext;
-    if (target != null) {
+    if (target != null && target.mounted) {
       await Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 350), curve: Curves.easeInOut, alignment: 0);
     }
   }
@@ -55,15 +57,15 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
     final items = _vehicles;
     final ctrl = ref.read(regProvider.notifier);
     final ok = reg.name.trim().isNotEmpty && reg.vehicles.isNotEmpty;
-    final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _border));
+    final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: _border));
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: PbColors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
-          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
+          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
-        const Divider(height: 1, color: Color(0xFFE5E5E5)),
+        Divider(height: 1, color: PbColors.line),
         Expanded(child: SingleChildScrollView(
           controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -71,7 +73,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Step 1 of 7', style: _type(12, color: _muted)),
             const SizedBox(height: 7),
-            ClipRRect(borderRadius: BorderRadius.circular(5), child: const LinearProgressIndicator(value: 1/7, minHeight: 5, backgroundColor: Color(0xFFE5E5E5), color: _ink)),
+            ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: 1/7, minHeight: 5, backgroundColor: PbColors.line, color: _ink)),
             const SizedBox(height: 20),
             Text('Property Details', style: _type(26, weight: FontWeight.w600)),
             const SizedBox(height: 4),
@@ -80,7 +82,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
             Text('Property Name *', style: _type(15, weight: FontWeight.w500)),
             const SizedBox(height: 8),
             TextField(controller: _ctl, focusNode: _focus, onSubmitted: (_) => _finishName(), onChanged: ctrl.setName, textInputAction: TextInputAction.done, textCapitalization: TextCapitalization.words, style: _type(14), decoration: InputDecoration(
-              hintText: 'Enter your property name', hintStyle: _type(14, color: _muted), filled: true, fillColor: Colors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15), border: outline, enabledBorder: outline, focusedBorder: outline.copyWith(borderSide: const BorderSide(color: _ink, width: 1.5)),
+              hintText: 'Enter your property name', hintStyle: _type(14, color: _muted), filled: true, fillColor: PbColors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15), border: outline, enabledBorder: outline, focusedBorder: outline.copyWith(borderSide: BorderSide(color: _ink, width: 1.5)),
             )),
             const SizedBox(height: 28),
             Text('Which vehicles can park here?', key: _vehicleKey, style: _type(16, weight: FontWeight.w500)),
@@ -97,8 +99,8 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: ok, child: Container(
           height: 52, width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: ok ? null : const Color(0xFFB0B3BB), gradient: ok ? const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A), Color(0xFF0A0A0A)]) : null),
-          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: ok ? () { ctrl.markDraft(); leave(context, ref, '/photos'); } : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: Colors.white))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: ok ? null : PbColors.faint, gradient: ok ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
+          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: ok ? () { ctrl.markDraft(); leave(context, ref, '/photos'); } : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.white))))),
         ))),
       ])),
     );
@@ -119,7 +121,7 @@ class _VehicleCard extends StatelessWidget {
   };
   @override
   Widget build(BuildContext context) => Semantics(button: true, selected: selected, child: Material(
-    color: selected ? const Color(0xFFF4F4F4) : Colors.white,
+    color: selected ? PbColors.backdrop : PbColors.white,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? _purple : _border, width: selected ? 1.5 : 1)),
     clipBehavior: Clip.antiAlias,
     child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [

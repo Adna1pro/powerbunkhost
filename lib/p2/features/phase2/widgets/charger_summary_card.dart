@@ -105,7 +105,7 @@ class ChargerSummaryCard extends StatelessWidget {
               color: Tk.purple.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.ev_station_outlined, color: Tk.purple),
+            child: Icon(Icons.ev_station_outlined, color: Tk.purple),
           ),
           const SizedBox(width: 12),
           Expanded(

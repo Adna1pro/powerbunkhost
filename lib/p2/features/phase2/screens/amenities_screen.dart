@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../router.dart';
@@ -52,22 +53,22 @@ class AmenitiesScreen extends ConsumerWidget {
             ])),
             const SizedBox(height: 12),
           ],
-          Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: avBorder)),
+          Material(color: PbColors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: avBorder)),
               child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => _openMore(context),
                   child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-                    const Icon(Icons.add_circle_outline, color: avPurple, size: 28),
+                    Icon(Icons.add_circle_outline, color: avPurple, size: 28),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Add or edit amenities', style: avText(14, weight: FontWeight.w500)),
                       Text('More facilities at your location', style: avText(12, color: avMuted)),
                     ])),
-                    const Icon(Icons.chevron_right, color: avPurple),
+                    Icon(Icons.chevron_right, color: avPurple),
                   ])))),
           if (extras.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 6, children: [for (final a in extras) Chip(
               label: Text(a.title, style: avText(12, color: avPurple)), backgroundColor: avTint,
-              side: const BorderSide(color: avBorder), deleteIcon: const Icon(Icons.close, size: 18, color: avPurple),
+              side: BorderSide(color: avBorder), deleteIcon: Icon(Icons.close, size: 18, color: avPurple),
               onDeleted: () => ctrl.toggleAmenity(a.id),
             )]),
           ],
@@ -76,7 +77,7 @@ class AmenitiesScreen extends ConsumerWidget {
         ]));
   }
   Widget _tile(_A a, bool selected, VoidCallback tap) => Semantics(selected: selected, button: true,
-      child: Material(color: selected ? avTint : Colors.white,
+      child: Material(color: selected ? avTint : PbColors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? avPurple : avBorder, width: 1.5)),
           child: InkWell(borderRadius: BorderRadius.circular(12), onTap: tap,
               child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
@@ -92,7 +93,7 @@ class AmenitiesScreen extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: PbColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -157,7 +158,7 @@ class _MoreAmenitiesSheetState extends ConsumerState<_MoreAmenitiesSheet> {
               secondary: Icon(a.icon, color: avPurple), title: Text(a.title, style: avText(14)),
               onChanged: (_) => ctrl.toggleAmenity(a.id),
             ),
-            const Divider(color: avBorder),
+            Divider(color: avBorder),
             const SizedBox(height: 12),
             Text('Add your own amenity', style: avText(14, weight: FontWeight.w600)),
             const SizedBox(height: 4),
@@ -176,8 +177,8 @@ class _MoreAmenitiesSheetState extends ConsumerState<_MoreAmenitiesSheet> {
                   hintText: 'Enter amenity name', hintStyle: avText(12, color: avMuted),
                   errorText: _error, counterText: '',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: avBorder)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: avPurple, width: 1.5)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: avBorder)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: avPurple, width: 1.5)),
                 ),
               )),
               const SizedBox(width: 8),
@@ -210,17 +211,17 @@ class _AmenitiesLayout extends StatelessWidget {
   final VoidCallback next;
   const _AmenitiesLayout({required this.title, required this.desc, required this.child, required this.next}) : enabled = true;
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
+  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),
-          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
+          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: avInk), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
-        const Divider(height: 1, color: avBorder),
+        Divider(height: 1, color: avBorder),
         Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Step 6 of 7', style: avText(12, color: avMuted)),
           const SizedBox(height: 7),
-          ClipRRect(borderRadius: BorderRadius.circular(5), child: const LinearProgressIndicator(value: 6/7, minHeight: 5, backgroundColor: Color(0xFFE5E5E5), color: avInk)),
+          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: 6/7, minHeight: 5, backgroundColor: PbColors.line, color: avInk)),
           const SizedBox(height: 20), Text(title, style: avText(24, weight: FontWeight.w600).copyWith(height: 1.25)),
           const SizedBox(height: 6), Text(desc, style: avText(13, color: avMuted)),
           const SizedBox(height: 20), child,

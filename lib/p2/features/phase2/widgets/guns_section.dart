@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/p2/core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/gun.dart';
 import '../models/models.dart';
 import '../state/gun_actions.dart';
 import '../state/registration_controller.dart';
 
-const _ink = Color(0xFF0A0A0A);
-const _muted = Color(0xFF666666);
-const _purple = Color(0xFF0A0A0A);
-const _border = Color(0xFFE0E0E5);
-const _tint = Color(0xFFF4F4F4);
-TextStyle _t(double s, {FontWeight w = FontWeight.w400, Color c = _ink}) =>
-    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: s, fontWeight: w, color: c);
+Color get _ink => Tk.text;
+Color get _muted => Tk.text2;
+Color get _purple => Tk.text;
+Color get _border => Tk.border;
+Color get _tint => Tk.surface2;
+TextStyle _t(double s, {FontWeight w = FontWeight.w400, Color? c}) =>
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: s, fontWeight: w, color: c ?? _ink);
 
 /// Guns (add, connector, in service) and the manufacturer serial.
 class GunsSection extends ConsumerWidget {
@@ -26,8 +28,6 @@ class GunsSection extends ConsumerWidget {
     if (c.cat == null) return const SizedBox.shrink();
     final ctrl = ref.read(regProvider.notifier);
     final List<String> wanted = wantedConnectors(c);
-    final bool socket =
-        c.cat == ChargerCat.socket6a || c.cat == ChargerCat.socket16a;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 24),
@@ -41,7 +41,7 @@ class GunsSection extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: g.inService ? Colors.white : const Color(0xFFF4F4F6),
+              color: g.inService ? PbColors.white : PbColors.backdrop,
               border: Border.all(color: _border),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -53,7 +53,7 @@ class GunsSection extends ConsumerWidget {
                 if (c.guns.where((x) => x.connector == g.connector).length > 1)
                   IconButton(
                     tooltip: 'Remove gun',
-                    icon: const Icon(Icons.delete_outline, color: _muted),
+                    icon: Icon(Icons.delete_outline, color: _muted),
                     onPressed: () => ctrl.removeGun(index, g.id),
                   ),
               ]),
@@ -82,11 +82,11 @@ class GunsSection extends ConsumerWidget {
                         style: _t(13, c: _muted))),
                 Switch(
                   value: g.inService,
-                  thumbColor: const WidgetStatePropertyAll(Colors.white),
+                  thumbColor: WidgetStatePropertyAll(PbColors.white),
                   trackColor: WidgetStateProperty.resolveWith((s) =>
                   s.contains(WidgetState.selected)
                       ? _purple
-                      : const Color(0xFFB0B3BB)),
+                      : PbColors.faint),
                   onChanged: (_) => ctrl.toggleGunService(index, g.id),
                 ),
               ]),
@@ -95,11 +95,11 @@ class GunsSection extends ConsumerWidget {
         if (c.guns.length < maxGuns && wanted.isNotEmpty)
           OutlinedButton.icon(
             onPressed: () => ctrl.addGun(index),
-            icon: const Icon(Icons.add, color: _purple),
+            icon: Icon(Icons.add, color: _purple),
             label: Text('Add gun', style: _t(13, w: FontWeight.w500, c: _purple)),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(46),
-              side: const BorderSide(color: _purple),
+              side: BorderSide(color: _purple),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
@@ -121,15 +121,15 @@ class GunsSection extends ConsumerWidget {
           hintText: 'Printed on the charger label',
           hintStyle: _t(12, c: _muted),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: PbColors.white,
           contentPadding: const EdgeInsets.all(14),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _border)),
+              borderSide: BorderSide(color: _border)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _purple, width: 1.5)),
+              borderSide: BorderSide(color: _purple, width: 1.5)),
         ),
       ),
     ]);

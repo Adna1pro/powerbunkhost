@@ -24,7 +24,7 @@ class SegmentedTabs extends StatelessWidget {
       margin: const EdgeInsets.only(top: 2, bottom: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0x1214101F),
+        color: PbColors.ink.withAlpha(0x12),
         borderRadius: BorderRadius.circular(18),
       ),
       child: SizedBox(

@@ -139,7 +139,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Edit charger', style: PbText.cardTitle),
+              Text('Edit charger', style: PbText.cardTitle),
               const SizedBox(height: 18),
               TextField(
                 controller: _ctl,
@@ -163,17 +163,17 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: const BorderSide(color: PbColors.line),
+                    borderSide: BorderSide(color: PbColors.line),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
                     borderSide:
-                        const BorderSide(color: PbColors.blue, width: 2),
+                        BorderSide(color: PbColors.blue, width: 2),
                   ),
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Leave it empty to use the automatic name. Changes save '
                 'by themselves.',
                 style: PbText.bodySmall,
@@ -192,7 +192,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Charger details',
                             style: TextStyle(
@@ -206,8 +206,8 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                         GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: _deleting ? null : _change,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text('Change', style: PbText.link),
                           ),
                         ),
@@ -250,7 +250,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                 child: TextButton.icon(
                   onPressed: _deleting ? null : _delete,
                   icon: _deleting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
@@ -258,9 +258,9 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                             color: PbColors.error,
                           ),
                         )
-                      : const Icon(LucideIcons.trash2,
+                      : Icon(LucideIcons.trash2,
                           size: 17, color: PbColors.error),
-                  label: const Text(
+                  label: Text(
                     'Delete charger',
                     style: TextStyle(
                       fontFamily: PbText.family,
@@ -296,7 +296,7 @@ class _InfoRow extends StatelessWidget {
             width: 82,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -309,7 +309,7 @@ class _InfoRow extends StatelessWidget {
               value,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,

@@ -137,12 +137,12 @@ class BrandBadge extends StatelessWidget {
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           // One neutral style for logos and initials alike. (V2)
           color: PbColors.white,
           shape: BoxShape.circle,
           // A soft lift so the badge reads as a button.
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
               color: Color(0x14000000),
               blurRadius: 8,

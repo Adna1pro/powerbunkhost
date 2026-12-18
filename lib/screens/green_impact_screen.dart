@@ -17,8 +17,8 @@ import 'package:provider/provider.dart';
 
 /// The one accent on this screen: green, for the planet.
 const Color kLeafGreen = Color(0xFF15803D);
-const Color _greenTint = Color(0xFFEEF7F0);
-const Color _greenSoft = Color(0xFFCFE8D6);
+final Color _greenTint = PbColors.greenTint;
+final Color _greenSoft = PbColors.greenLine;
 
 /// "₹1,23,456" (Indian grouping, no paise).
 String inr(double v) {
@@ -111,7 +111,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: PbHeader(
                 onBack: () => Navigator.of(context).maybePop(),
-                center: const Text('Green impact', style: PbText.cardTitle),
+                center: Text('Green impact', style: PbText.cardTitle),
               ),
             ),
             Expanded(
@@ -194,11 +194,11 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
                   children: [
                     TextSpan(
                       text: '  ${shown.length}',
-                      style: const TextStyle(color: PbColors.muted),
+                      style: TextStyle(color: PbColors.muted),
                     ),
                   ],
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -336,9 +336,9 @@ class _LogSheetState extends State<_LogSheet> {
       padding: EdgeInsets.only(bottom: kb),
       child: Container(
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + (kb > 0 ? 0 : pad)),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: PbColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -355,7 +355,7 @@ class _LogSheetState extends State<_LogSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Log a charge',
               style: TextStyle(
                 fontFamily: PbText.family,
@@ -365,7 +365,7 @@ class _LogSheetState extends State<_LogSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'From the charger\'s app or bill. Counts in your green impact.',
               style: PbText.bodySmall,
             ),
@@ -406,7 +406,7 @@ class _LogSheetState extends State<_LogSheet> {
                   color: PbColors.ink,
                   borderRadius: BorderRadius.circular(PbRadii.button),
                 ),
-                child: const Text(
+                child: Text(
                   'Save',
                   style: TextStyle(
                     fontFamily: PbText.family,
@@ -585,7 +585,7 @@ class _Hero extends StatelessWidget {
                 width: 34,
                 height: 34,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: PbColors.white,
                   shape: BoxShape.circle,
                 ),
@@ -612,7 +612,7 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             loading ? '…' : inr(math.max(0, g.saved)),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 40,
               height: 1.05,
@@ -765,7 +765,7 @@ class _Stat extends StatelessWidget {
               children: [
                 TextSpan(
                   text: ' $unit',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: PbColors.muted,
@@ -776,7 +776,7 @@ class _Stat extends StatelessWidget {
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -810,7 +810,7 @@ class _Compare extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Electric vs petrol',
             style: TextStyle(
               fontFamily: PbText.family,
@@ -880,7 +880,7 @@ class _BarPair extends StatelessWidget {
             child: Text(
               fmt(v),
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -896,7 +896,7 @@ class _BarPair extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -904,7 +904,7 @@ class _BarPair extends StatelessWidget {
             color: PbColors.muted,
           ),
         ),
-        bar('Petrol', petrol, const Color(0x330A0A0A)),
+        bar('Petrol', petrol, PbColors.ink.withAlpha(0x33)),
         bar('Electric', ev, kLeafGreen),
       ],
     );
@@ -941,7 +941,7 @@ class _SessionRow extends StatelessWidget {
       onLongPress: onRemove,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: PbColors.line)),
         ),
         child: Row(
@@ -950,7 +950,7 @@ class _SessionRow extends StatelessWidget {
               width: 38,
               height: 38,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: PbColors.backdrop,
                 shape: BoxShape.circle,
               ),
@@ -969,7 +969,7 @@ class _SessionRow extends StatelessWidget {
                     s.name.isEmpty ? 'Charge' : s.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -989,7 +989,7 @@ class _SessionRow extends StatelessWidget {
             ),
             Text(
               inr(s.cost.toDouble()),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -1000,8 +1000,8 @@ class _SessionRow extends StatelessWidget {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onRemove,
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(10, 8, 0, 8),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
                   child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
                 ),
               ),
@@ -1040,7 +1040,7 @@ class _Estimator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'What a month could save',
             style: TextStyle(
               fontFamily: PbText.family,
@@ -1186,7 +1186,7 @@ class _SmallPill extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,

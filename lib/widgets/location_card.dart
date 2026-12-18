@@ -48,7 +48,7 @@ class LocationCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: PbColors.white,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: PbColors.line, spreadRadius: 1)],
+        boxShadow: [BoxShadow(color: PbColors.line, spreadRadius: 1)],
       ),
       child: AnimatedSize(
         duration: PbMotion.card,
@@ -110,7 +110,7 @@ class _Content extends StatelessWidget {
                 color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(LucideIcons.mapPin,
+              child: Icon(LucideIcons.mapPin,
                   size: 20, color: PbColors.indigo),
             ),
             const SizedBox(width: 12),
@@ -120,7 +120,7 @@ class _Content extends StatelessWidget {
                 children: [
                   Text(
                     tag,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -129,7 +129,7 @@ class _Content extends StatelessWidget {
                   ),
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -181,7 +181,7 @@ class _NeedsSearch extends StatelessWidget {
                 color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(LucideIcons.search,
+              child: Icon(LucideIcons.search,
                   size: 20, color: PbColors.indigo),
             ),
             const SizedBox(width: 12),
@@ -189,7 +189,7 @@ class _NeedsSearch extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Search your address',
                     style: TextStyle(
                       fontFamily: PbText.family,
@@ -224,11 +224,11 @@ class _NeedsSearch extends StatelessWidget {
               ),
               child: Text(
                 actionLabel!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: PbColors.white,
                 ),
               ),
             ),
@@ -252,10 +252,10 @@ class _UseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool enabled = onTap != null;
-    final Color accent = enabled ? PbColors.blue : const Color(0x3314101F);
+    final Color accent = enabled ? PbColors.blue : PbColors.ink.withAlpha(0x33);
     final Color fg = selected
-        ? Colors.white
-        : (enabled ? PbColors.blue : const Color(0x6614101F));
+        ? PbColors.white
+        : (enabled ? PbColors.blue : PbColors.ink.withAlpha(0x66));
 
     return Semantics(
       button: true,
@@ -329,10 +329,10 @@ class _SkeletonState extends State<_Skeleton>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           gradient: LinearGradient(
-            colors: const [
-              Color(0xFFEEEEEE),
-              Color(0xFFF4F4F4),
-              Color(0xFFEEEEEE),
+            colors: [
+              PbColors.line,
+              PbColors.backdrop,
+              PbColors.line,
             ],
             tileMode: TileMode.repeated,
             transform: _SlideGradient(_c.value),

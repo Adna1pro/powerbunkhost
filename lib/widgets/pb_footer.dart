@@ -33,12 +33,12 @@ class PbFooter extends StatelessWidget {
           opacity: visible ? 1 : 0,
           child: Container(
             padding: EdgeInsets.fromLTRB(24, 12, 24, bottom),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x00FFFFFF), PbColors.cream],
-                stops: [0.0, 0.3],
+                colors: [const Color(0x00FFFFFF), PbColors.cream],
+                stops: const [0.0, 0.3],
               ),
             ),
             child: child,

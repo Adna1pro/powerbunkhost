@@ -37,7 +37,7 @@ class OnboardingHeader extends StatelessWidget {
                     ],
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(Icons.arrow_back, size: 20, color: Tk.text),
+                  child: Icon(Icons.arrow_back, size: 20, color: Tk.text),
                 ),
               ),
             ),

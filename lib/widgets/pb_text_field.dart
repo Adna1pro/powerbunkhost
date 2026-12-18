@@ -92,7 +92,7 @@ class _PbTextFieldState extends State<PbTextField> {
             width: 1.5,
           ),
           boxShadow: _focused
-              ? const [
+              ? [
             BoxShadow(color: PbColors.focusRing, spreadRadius: 4),
           ]
               : const [],
@@ -133,7 +133,7 @@ class _PbTextFieldState extends State<PbTextField> {
                     fontSize: 19,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.38,
-                    color: const Color(0x4D14101F),
+                    color: PbColors.ink.withAlpha(0x4D),
                   ),
                 ),
               ),

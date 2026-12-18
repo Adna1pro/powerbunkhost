@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../router.dart';
 import '../widgets/availability_editor.dart';
@@ -33,10 +34,10 @@ class _FlexibleScreenState extends ConsumerState<FlexibleScreen> {
           ])),
           Semantics(label: 'Go Live preview', child: Switch(
             value: _previewOnline,
-            activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF0A0A0A),
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor: const Color(0xFFB0B3BB),
+            activeThumbColor: PbColors.white,
+            activeTrackColor: PbColors.ink,
+            inactiveThumbColor: PbColors.white,
+            inactiveTrackColor: PbColors.faint,
             onChanged: (value) => setState(() => _previewOnline = value),
           )),
         ]),
@@ -50,7 +51,7 @@ class _FlexibleScreenState extends ConsumerState<FlexibleScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            const Icon(Icons.check_circle, color: avPurple, size: 24),
+            Icon(Icons.check_circle, color: avPurple, size: 24),
             const SizedBox(width: 12),
             Expanded(child: Text(benefit, style: avText(14))),
           ]),

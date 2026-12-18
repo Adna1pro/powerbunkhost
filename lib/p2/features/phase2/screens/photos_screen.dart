@@ -1,5 +1,7 @@
 // lib/features/phase2/screens/photos_screen.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/p2/core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/models.dart';
@@ -9,8 +11,8 @@ import '../state/registration_controller.dart';
 import '../widgets/clean_photo_card.dart';
 import '../widgets/clean_photo_sheet.dart';
 
-const _ink = Color(0xFF0A0A0A);
-TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
+Color get _ink => Tk.text;
+TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
 
 class PhotosScreen extends ConsumerWidget {
   const PhotosScreen({super.key});
@@ -26,23 +28,23 @@ class PhotosScreen extends ConsumerWidget {
     }
     final single = reg.chargers.length == 1;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: PbColors.white,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
-          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
+          Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: _ink), onPressed: () { if (context.canPop()) context.pop(); })),
         ])),
-        const Divider(height: 1, color: Color(0xFFE5E5E5)),
+        Divider(height: 1, color: PbColors.line),
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Step 2 of 7', style: _type(12, color: const Color(0xFF666666))),
+            Text('Step 2 of 7', style: _type(12, color: PbColors.muted)),
             const SizedBox(height: 7),
-            ClipRRect(borderRadius: BorderRadius.circular(5), child: const LinearProgressIndicator(value: 2/7, minHeight: 5, backgroundColor: Color(0xFFE5E5E5), color: _ink)),
+            ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: 2/7, minHeight: 5, backgroundColor: PbColors.line, color: _ink)),
             const SizedBox(height: 20),
             Text('Add photos of your charging space', style: _type(24, weight: FontWeight.w600).copyWith(height: 1.25)),
             const SizedBox(height: 6),
-            Text('Help drivers find and recognise your charging space.', style: _type(13, color: const Color(0xFF666666))),
+            Text('Help drivers find and recognise your charging space.', style: _type(13, color: PbColors.muted)),
             const SizedBox(height: 20),
             for (var i = 0; i < reg.chargers.length; i++) ...[
               CleanPhotoCard(icon: Icons.power_outlined,
@@ -56,8 +58,8 @@ class PhotosScreen extends ConsumerWidget {
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: canContinue, child: Container(
           height: 52, width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : const Color(0xFFB0B3BB), gradient: canContinue ? const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A), Color(0xFF0A0A0A)]) : null),
-          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: canContinue ? () => goAfterPhotos(context, ref) : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: Colors.white))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : PbColors.faint, gradient: canContinue ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
+          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: canContinue ? () => goAfterPhotos(context, ref) : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.white))))),
         ))),
       ])),
     );

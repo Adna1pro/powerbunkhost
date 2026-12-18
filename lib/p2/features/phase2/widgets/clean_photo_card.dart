@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../models/models.dart';
 
-const _accent = Color(0xFF0A0A0A);
+Color get _accent => Tk.text;
 TextStyle _font(double size, {Color color = const Color(0xFF0A0A0A), FontWeight weight = FontWeight.w400}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, color: color, fontWeight: weight);
 
 
@@ -128,7 +128,7 @@ class CleanPhotoCard extends StatelessWidget {
             radius: 10,
             onTap: onAdd,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFFEBEBEB), shape: BoxShape.circle), child: const Icon(Icons.photo_camera_outlined, size: 21, color: _accent)),
+              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFFEBEBEB), shape: BoxShape.circle), child: Icon(Icons.photo_camera_outlined, size: 21, color: _accent)),
               const SizedBox(height: 8),
               Text('Add Photo',
                   style: _font(13, color: _accent, weight: FontWeight.w500)),
@@ -154,7 +154,7 @@ class CleanPhotoCard extends StatelessWidget {
                   radius: 14,
                   onTap: onAdd,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.add_a_photo_outlined, size: 20, color: _accent),
+                    Icon(Icons.add_a_photo_outlined, size: 20, color: _accent),
                     const SizedBox(height: 4),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -192,14 +192,14 @@ class _Thumb extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
             color: Tk.surface2,
-            child: const Icon(Icons.broken_image_outlined, color: Tk.inactive),
+            child: Icon(Icons.broken_image_outlined, color: Tk.inactive),
           ),
         ),
         if (p.state == PhotoState.uploading)
           Container(
             color: Colors.white.withValues(alpha: 0.75),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const SizedBox(
+              SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: _accent),
@@ -228,7 +228,7 @@ class _Thumb extends StatelessWidget {
               width: 22,
               height: 22,
               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 14, color: Tk.text),
+              child: Icon(Icons.close, size: 14, color: Tk.text),
             ),
           ),
         ),

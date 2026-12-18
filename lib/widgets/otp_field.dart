@@ -248,7 +248,7 @@ class OtpFieldState extends State<OtpField>
           borderRadius: BorderRadius.circular(PbRadii.otpBox),
           border: Border.all(color: border, width: 1.5),
           boxShadow: focused && !widget.hasError
-              ? const [BoxShadow(color: PbColors.focusRing, spreadRadius: 4)]
+              ? [BoxShadow(color: PbColors.focusRing, spreadRadius: 4)]
               : const [],
         ),
         alignment: Alignment.center,

@@ -99,7 +99,7 @@ class TripPanel extends StatelessWidget {
                       onRemove: () => onRemoveStop(i),
                     ),
                   _Field(
-                    marker: const Icon(
+                    marker: Icon(
                       LucideIcons.mapPin,
                       size: 16,
                       color: PbColors.ink,
@@ -183,8 +183,8 @@ class _Field extends StatelessWidget {
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onRemove,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Icon(
                         LucideIcons.x,
                         size: 16,
@@ -279,13 +279,13 @@ class _Num extends StatelessWidget {
       width: 16,
       height: 16,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.ink,
         shape: BoxShape.circle,
       ),
       child: Text(
         '$n',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 10,
           fontWeight: FontWeight.w800,

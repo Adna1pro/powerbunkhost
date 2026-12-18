@@ -36,10 +36,10 @@ class MapControlButton extends StatelessWidget {
           width: 44,
           height: 44,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: PbColors.white,
             shape: BoxShape.circle,
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
                 color: Color(0x4014101F),
                 blurRadius: 14,
@@ -94,12 +94,12 @@ class _NeedlePainter extends CustomPainter {
       ..lineTo(w * 0.82, h / 2)
       ..lineTo(w * 0.18, h / 2)
       ..close();
-    canvas.drawPath(south, Paint()..color = const Color(0x4D14101F));
+    canvas.drawPath(south, Paint()..color = PbColors.ink.withAlpha(0x4D));
     canvas.drawPath(north, Paint()..color = PbColors.yellow);
   }
 
   @override
-  bool shouldRepaint(covariant _NeedlePainter old) => false;
+  bool shouldRepaint(covariant _NeedlePainter old) => true; // colours follow the theme
 }
 
 /// Bottom sheet with the map type tiles and the traffic switch.
@@ -183,7 +183,7 @@ Future<void> showMapLayersSheet(
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'Map type',
                   style: TextStyle(
                     fontFamily: PbText.family,
@@ -211,7 +211,7 @@ Future<void> showMapLayersSheet(
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Live traffic',
                         style: TextStyle(
@@ -224,7 +224,7 @@ Future<void> showMapLayersSheet(
                     ),
                     Switch(
                       value: tr,
-                      thumbColor: const WidgetStatePropertyAll(Colors.white),
+                      thumbColor: WidgetStatePropertyAll(PbColors.white),
                       trackOutlineColor:
                       const WidgetStatePropertyAll(Colors.transparent),
                       trackColor: WidgetStateProperty.resolveWith(

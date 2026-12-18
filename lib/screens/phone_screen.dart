@@ -126,10 +126,10 @@ class _PhoneScreenState extends State<PhoneScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 18),
-                              const Text('Add your mobile number',
+                              Text('Add your mobile number',
                                   style: PbText.h1),
                               const SizedBox(height: 8),
-                              const Text(
+                              Text(
                                 'We use it to contact you about your chargers.',
                                 style: PbText.body,
                               ),
@@ -153,13 +153,13 @@ class _PhoneScreenState extends State<PhoneScreen> {
                                 },
                                 onSubmitted: (_) => _continue(),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.only(top: 14),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 14),
                                 child: Row(
                                   children: [
                                     Icon(LucideIcons.shield,
                                         size: 16, color: PbColors.muted),
-                                    SizedBox(width: 7),
+                                    const SizedBox(width: 7),
                                     Text(
                                       'Your number is safe with Powerbunk.',
                                       style: PbText.privacy,
@@ -219,7 +219,7 @@ class _CountryCode extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       itemBuilder: (_) => OnboardingState.countryCodes
           .map((c) => PopupMenuItem<String>(
@@ -230,7 +230,7 @@ class _CountryCode extends StatelessWidget {
       child: Container(
         height: 28,
         padding: const EdgeInsets.only(right: 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
             right: BorderSide(color: PbColors.line, width: 1.5),
           ),
@@ -240,7 +240,7 @@ class _CountryCode extends StatelessWidget {
           children: [
             Text(value, style: PbText.input),
             const SizedBox(width: 4),
-            const Icon(LucideIcons.chevronDown,
+            Icon(LucideIcons.chevronDown,
                 size: 16, color: PbColors.muted),
           ],
         ),

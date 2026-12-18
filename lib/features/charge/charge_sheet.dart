@@ -121,7 +121,7 @@ class ChargeSheet extends StatelessWidget {
       children.addAll([
         detail!,
         const SizedBox(height: 14),
-        const Divider(height: 1, color: PbColors.line),
+        Divider(height: 1, color: PbColors.line),
         const SizedBox(height: 14),
       ]);
     }
@@ -165,8 +165,8 @@ class ChargeSheet extends StatelessWidget {
       children.addAll(savedRows);
     } else if (!hasOrigin || (stationsLoading && items.isEmpty)) {
       children.add(
-        const Padding(
-          padding: EdgeInsets.only(top: 24),
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
           child: Column(
             children: [
               SizedBox(
@@ -177,7 +177,7 @@ class ChargeSheet extends StatelessWidget {
                   color: PbColors.blue,
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text('Finding chargers near you…', style: PbText.body),
             ],
           ),
@@ -186,13 +186,13 @@ class ChargeSheet extends StatelessWidget {
     } else if (stationsError && items.isEmpty) {
       children.addAll([
         const SizedBox(height: 16),
-        const Text(
+        Text(
           "Couldn't load nearby chargers",
           textAlign: TextAlign.center,
           style: PbText.cardTitle,
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Check your connection and try again.',
           textAlign: TextAlign.center,
           style: PbText.body,
@@ -214,7 +214,7 @@ class ChargeSheet extends StatelessWidget {
               Expanded(
                 child: Text(
                   _route ? 'Along the route' : 'Chargers nearby',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -224,7 +224,7 @@ class ChargeSheet extends StatelessWidget {
                 ),
               ),
               if (stationsLoading)
-                const SizedBox(
+                SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
@@ -247,7 +247,7 @@ class ChargeSheet extends StatelessWidget {
       }
       if (_route) {
         children.add(
-          const Text(
+          Text(
             'Within 2 km of the route, in driving order',
             style: PbText.bodySmall,
           ),
@@ -274,11 +274,11 @@ class ChargeSheet extends StatelessWidget {
             child: Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: PbColors.yellow,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.zap, size: 28, color: Colors.white),
+              child: Icon(LucideIcons.zap, size: 28, color: PbColors.white),
             ),
           ),
           const SizedBox(height: 14),
@@ -358,12 +358,12 @@ class ChargeSheet extends StatelessWidget {
     }
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.white,
-        borderRadius: BorderRadius.vertical(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: Color(0x2614101F),
             blurRadius: 24,
@@ -401,7 +401,7 @@ class _PlaceHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -431,8 +431,8 @@ class _PlaceHeader extends StatelessWidget {
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: onStart,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -441,7 +441,7 @@ class _PlaceHeader extends StatelessWidget {
                       size: 16,
                       color: PbColors.white,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Text(
                       'Start',
                       style: TextStyle(

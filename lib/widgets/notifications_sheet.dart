@@ -74,8 +74,8 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 20, 24, 14),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
             child: Text('Notifications', style: PbText.cardTitle),
           ),
           Flexible(
@@ -152,7 +152,7 @@ class _Tile extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.row),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.row),
@@ -178,7 +178,7 @@ class _Tile extends StatelessWidget {
                   children: [
                     Text(
                       n.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
@@ -194,7 +194,7 @@ class _Tile extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       _ago(n.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -206,8 +206,8 @@ class _Tile extends StatelessWidget {
               ),
               if (onTap != null) ...[
                 const SizedBox(width: 6),
-                const Padding(
-                  padding: EdgeInsets.only(top: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
                   child: Icon(LucideIcons.chevronRight,
                       size: 18, color: PbColors.muted),
                 ),
@@ -234,7 +234,7 @@ class _SwipeBg extends StatelessWidget {
         color: PbColors.errorTint,
         borderRadius: BorderRadius.circular(PbRadii.row),
       ),
-      child: const Icon(LucideIcons.x, size: 22, color: PbColors.error),
+      child: Icon(LucideIcons.x, size: 22, color: PbColors.error),
     );
   }
 }
@@ -256,13 +256,13 @@ class _Empty extends StatelessWidget {
               color: PbColors.orangeTint,
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const Icon(LucideIcons.bell, size: 30, color: PbColors.indigo),
+            child: Icon(LucideIcons.bell, size: 30, color: PbColors.indigo),
           ),
           const SizedBox(height: 18),
-          const Text("You're all caught up",
+          Text("You're all caught up",
               textAlign: TextAlign.center, style: PbText.cardTitle),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             "We'll notify you about anything important.",
             textAlign: TextAlign.center,
             style: PbText.body,

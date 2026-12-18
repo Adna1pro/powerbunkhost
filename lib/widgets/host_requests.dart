@@ -134,7 +134,7 @@ class _Btn extends StatelessWidget {
     final Color fg = filled ? PbColors.white : PbColors.ink;
     return Material(
       color: filled ? PbColors.ink : PbColors.white,
-      shape: const StadiumBorder(
+      shape: StadiumBorder(
         side: BorderSide(color: PbColors.ink, width: 1.5),
       ),
       child: InkWell(
@@ -178,7 +178,7 @@ Future<HostAnswer?> showNewRequestDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('New charging request', style: PbText.cardTitle),
+            Text('New charging request', style: PbText.cardTitle),
             const SizedBox(height: 12),
             HostRequestTile(
               request: r,
@@ -210,12 +210,12 @@ Future<int?> askAmountPaid(BuildContext context) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.card),
       ),
-      title: const Text('Charging done', style: PbText.cardTitle),
+      title: Text('Charging done', style: PbText.cardTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'How much did the driver pay you? It adds to your '
             'earnings. Leave empty to skip.',
             style: PbText.bodySmall,

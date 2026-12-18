@@ -1,5 +1,6 @@
 // lib/features/phase2/widgets/primary_button.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
 import '../../../core/theme/tokens.dart';
 
 class PrimaryButton extends StatelessWidget {
@@ -45,7 +46,7 @@ class PrimaryButton extends StatelessWidget {
               Text(label, style: Ts.cta),
               if (showArrow) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, color: Colors.white, size: 20),
+                Icon(Icons.arrow_forward, color: PbColors.white, size: 20),
               ],
             ]),
           ),

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/widgets/theme_picker.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/services/account_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
@@ -363,7 +364,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           content: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
@@ -403,12 +404,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: PbHeader(
                 onBack: () => Navigator.of(context).maybePop(),
-                center: const Text('Profile', style: PbText.cardTitle),
+                center: Text('Profile', style: PbText.cardTitle),
               ),
             ),
             Expanded(
               child: !_loaded
-                  ? const Center(
+                  ? Center(
                       child: SizedBox(
                         width: 24,
                         height: 24,
@@ -439,9 +440,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// No account yet: the map works without one; sign in only to do more.
   List<Widget> _guestView() => [
     const SizedBox(height: 8),
-    const Text('Hi there', style: PbText.h1),
+    Text('Hi there', style: PbText.h1),
     const SizedBox(height: 6),
-    const Text(
+    Text(
       'Find chargers, search places and get directions without an '
       'account. Sign in to save vehicles, request chargers and host.',
       style: PbText.body,
@@ -468,6 +469,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       detail: 'List your charger and earn',
       onTap: _becomeHost,
     ),
+    const SizedBox(height: 28),
+    const _Section('Preferences'),
+    const _Label('Appearance'),
+    const ThemePicker(),
     const SizedBox(height: 28),
     const _Section('Help'),
     _SupportRow(onTap: () => SupportLauncher.open?.call()),
@@ -518,8 +523,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: _google,
         ),
         const SizedBox(height: 8),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'Link it to sign in on a new phone and keep your chargers.',
             style: PbText.bodySmall,
@@ -570,6 +575,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 28),
       const _Section('Preferences'),
+      const _Label('Appearance'),
+      const ThemePicker(),
+      const SizedBox(height: 20),
       const _Label('Open the app on'),
       const _DefaultTabPicker(),
       const SizedBox(height: 28),
@@ -601,8 +609,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: _deleteAccount,
       ),
       const SizedBox(height: 8),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Text(
           'Deleting your account permanently removes your profile and chargers.',
           style: PbText.bodySmall,
@@ -643,7 +651,7 @@ class _Label extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
@@ -681,13 +689,13 @@ class _PhoneTile extends StatelessWidget {
             ),
           ),
           if (onEdit == null)
-            const Icon(LucideIcons.lock, size: 18, color: PbColors.muted)
+            Icon(LucideIcons.lock, size: 18, color: PbColors.muted)
           else
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onEdit,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                 child: Text('Edit', style: PbText.link),
               ),
             ),
@@ -708,10 +716,10 @@ class _Avatar extends StatelessWidget {
     final String t = name.trim();
     final Widget fallback = Center(
       child: t.isEmpty
-          ? const Icon(LucideIcons.user, size: 38, color: PbColors.indigo)
+          ? Icon(LucideIcons.user, size: 38, color: PbColors.indigo)
           : Text(
               t.characters.first.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 38,
                 fontWeight: FontWeight.w800,
@@ -723,7 +731,7 @@ class _Avatar extends StatelessWidget {
     return Container(
       width: 96,
       height: 96,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PbColors.backdrop,
         shape: BoxShape.circle,
       ),
@@ -762,7 +770,7 @@ class _ActionButton extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.button),
-        side: danger ? BorderSide.none : const BorderSide(color: PbColors.line),
+        side: danger ? BorderSide.none : BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.button),
@@ -806,8 +814,8 @@ class _SaveStatus extends StatelessWidget {
       case _Save.idle:
         child = const SizedBox(key: ValueKey('idle'), height: 20);
       case _Save.saving:
-        child = const Row(
-          key: ValueKey('saving'),
+        child = Row(
+          key: const ValueKey('saving'),
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
@@ -818,24 +826,24 @@ class _SaveStatus extends StatelessWidget {
                 color: PbColors.muted,
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text('Saving…', style: PbText.bodySmall),
           ],
         );
       case _Save.saved:
-        child = const Row(
-          key: ValueKey('saved'),
+        child = Row(
+          key: const ValueKey('saved'),
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(LucideIcons.check, size: 16, color: PbColors.blue),
-            SizedBox(width: 6),
+            const SizedBox(width: 6),
             Text('All changes saved', style: PbText.bodySmall),
           ],
         );
       case _Save.error:
-        child = const Text(
+        child = Text(
           "Couldn't save. Check your connection and try again.",
-          key: ValueKey('error'),
+          key: const ValueKey('error'),
           style: PbText.message,
         );
     }
@@ -884,7 +892,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
             children: [
               Text('Mobile number', style: PbText.h1.copyWith(fontSize: 26)),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'We use it to contact you about your chargers.',
                 style: PbText.body,
               ),
@@ -918,11 +926,11 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: const BorderSide(color: PbColors.line),
+                    borderSide: BorderSide(color: PbColors.line),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: const BorderSide(
+                    borderSide: BorderSide(
                       color: PbColors.blue,
                       width: 2,
                     ),
@@ -1011,7 +1019,7 @@ class _SupportRow extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.field),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.field),
@@ -1022,7 +1030,7 @@ class _SupportRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
-                const Icon(LucideIcons.phone, size: 20, color: PbColors.ink),
+                Icon(LucideIcons.phone, size: 20, color: PbColors.ink),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -1030,7 +1038,7 @@ class _SupportRow extends StatelessWidget {
                     style: PbText.input.copyWith(color: PbColors.ink),
                   ),
                 ),
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 20,
                   color: PbColors.muted,
@@ -1056,7 +1064,7 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 12),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
           fontWeight: FontWeight.w800,
@@ -1075,11 +1083,11 @@ class _RowButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.detail,
-    this.iconColor = PbColors.ink,
+    this.iconColor,
   });
 
   final IconData icon;
-  final Color iconColor;
+  final Color? iconColor;
   final String label;
   final String? detail;
   final VoidCallback onTap;
@@ -1090,7 +1098,7 @@ class _RowButton extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.field),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.field),
@@ -1101,7 +1109,7 @@ class _RowButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: iconColor),
+                Icon(icon, size: 20, color: iconColor ?? PbColors.ink),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1117,7 +1125,7 @@ class _RowButton extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 20,
                   color: PbColors.muted,

@@ -85,12 +85,12 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                 gradient: PbColors.brandGradient,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(LucideIcons.bookmark,
-                  size: 24, color: Colors.white),
+              child: Icon(LucideIcons.bookmark,
+                  size: 24, color: PbColors.white),
             ),
             Text(
               widget.saved ? 'Saved charger' : 'Save this charger',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
@@ -104,7 +104,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                 overflow: TextOverflow.ellipsis,
                 style: PbText.body),
             const SizedBox(height: 20),
-            const Text('Tag (optional)', style: PbText.cardTitle),
+            Text('Tag (optional)', style: PbText.cardTitle),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -120,7 +120,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
               ],
             ),
             const SizedBox(height: 20),
-            const Text('Your own label (optional)', style: PbText.cardTitle),
+            Text('Your own label (optional)', style: PbText.cardTitle),
             const SizedBox(height: 10),
             TextField(
               controller: _label,
@@ -144,8 +144,8 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                   behavior: HitTestBehavior.opaque,
                   onTap: () =>
                       Navigator.of(context).pop(const SaveChoice.remove()),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text('Remove from saved',
                         style: TextStyle(
                           fontFamily: PbText.family,
@@ -219,7 +219,7 @@ class _TagChip extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : PbColors.indigo,
+              color: selected ? PbColors.white : PbColors.indigo,
             ),
           ),
         ),

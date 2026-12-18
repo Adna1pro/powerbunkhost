@@ -37,7 +37,7 @@ class ChargerCard extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.card),
-        side: const BorderSide(color: PbColors.line),
+        side: BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.card),
@@ -55,7 +55,7 @@ class ChargerCard extends StatelessWidget {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -68,7 +68,7 @@ class ChargerCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(LucideIcons.mapPin,
+                          Icon(LucideIcons.mapPin,
                               size: 14, color: PbColors.muted),
                           const SizedBox(width: 4),
                           Expanded(
@@ -100,7 +100,7 @@ class ChargerCard extends StatelessWidget {
                             ),
                             child: Text(
                               detailsLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: PbText.family,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,

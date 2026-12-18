@@ -26,7 +26,7 @@ class MapPainter extends CustomPainter {
     // Land
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, vbW, vbH),
-      Paint()..color = const Color(0xFFF4F4F4),
+      Paint()..color = PbColors.backdrop,
     );
 
     // Sea strip (blue at 13%)
@@ -51,7 +51,7 @@ class MapPainter extends CustomPainter {
       [120, 176, 70, 70],
       [210, 184, 60, 60],
     ];
-    final blockPaint = Paint()..color = const Color(0x0F14101F);
+    final blockPaint = Paint()..color = PbColors.ink.withAlpha(0x0F);
     for (final b in blocks) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -111,5 +111,5 @@ class MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant MapPainter oldDelegate) => false;
+  bool shouldRepaint(covariant MapPainter oldDelegate) => true;
 }

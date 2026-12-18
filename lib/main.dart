@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:powerbunkhost/app_shell.dart';
 import 'package:powerbunkhost/services/station_index.dart';
 import 'package:powerbunkhost/core/theme.dart';
+import 'package:powerbunkhost/core/theme_controller.dart';
 import 'package:powerbunkhost/firebase_options.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
@@ -41,18 +42,27 @@ Future<void> main() async {
   // first screen (phone number, or dashboard).
   final User? savedUser = await FirebaseAuth.instance.authStateChanges().first;
 
-  runApp(PowerbunkHostApp(startLoggedIn: savedUser != null));
+  // Saved light / dark choice, read before the first frame (no flash).
+  final ThemeController theme = await ThemeController.load();
+
+  runApp(PowerbunkHostApp(startLoggedIn: savedUser != null, theme: theme));
 }
 
 class PowerbunkHostApp extends StatelessWidget {
-  const PowerbunkHostApp({super.key, this.startLoggedIn = false});
+  const PowerbunkHostApp({
+    super.key,
+    required this.theme,
+    this.startLoggedIn = false,
+  });
 
   final bool startLoggedIn;
+  final ThemeController theme;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider<ThemeController>.value(value: theme),
         // Not used for login any more (the OTP screen is skipped); the
         // onboarding state still expects an OtpService until real SMS exists.
         // Real SMS once Firebase phone sign-in is set up:
@@ -105,11 +115,17 @@ class PowerbunkHostApp extends StatelessWidget {
           ),
         ),
       ],
-      child: MaterialApp(
-        title: 'Powerbunk',
-        debugShowCheckedModeBanner: false,
-        theme: buildPbTheme(),
-        home: const AuthGate(child: AppShell()),
+      // Rebuilds the app with the new colours when light / dark changes.
+      child: ListenableBuilder(
+        listenable: theme,
+        builder: (context, _) => MaterialApp(
+          title: 'Powerbunk',
+          debugShowCheckedModeBanner: false,
+          theme: buildPbTheme(),
+          builder: (context, child) =>
+              PbThemeScope(controller: theme, child: child!),
+          home: const AuthGate(child: AppShell()),
+        ),
       ),
     );
   }

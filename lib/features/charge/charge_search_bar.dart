@@ -71,7 +71,7 @@ class ChargeSearchBar extends StatelessWidget {
               onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
               cursorColor: PbColors.blue,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -84,7 +84,7 @@ class ChargeSearchBar extends StatelessWidget {
                     ? 'Listening…'
                     : 'Search chargers or places',
                 hintMaxLines: 1,
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,

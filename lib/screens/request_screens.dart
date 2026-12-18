@@ -139,7 +139,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: PbHeader(
                     onBack: () => Navigator.of(context).maybePop(),
-                    center: const Text(
+                    center: Text(
                       'Request to charge',
                       style: PbText.cardTitle,
                     ),
@@ -208,7 +208,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Payments are not in the app yet: pay the host at '
                         'the charger.',
                         style: PbText.bodySmall,
@@ -337,11 +337,11 @@ class RequestStatusScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: PbHeader(
                     onBack: () => Navigator.of(context).maybePop(),
-                    center: const Text('Your request', style: PbText.cardTitle),
+                    center: Text('Your request', style: PbText.cardTitle),
                   ),
                 ),
                 if (r == null)
-                  const Expanded(
+                  Expanded(
                     child: Center(
                       child: SizedBox(
                         width: 24,
@@ -544,7 +544,7 @@ class MyRequestsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: PbHeader(
                 onBack: () => Navigator.of(context).maybePop(),
-                center: const Text(
+                center: Text(
                   'Charging requests',
                   style: PbText.cardTitle,
                 ),
@@ -556,7 +556,7 @@ class MyRequestsScreen extends StatelessWidget {
                 builder: (context, snap) {
                   final List<ChargeRequest> list = snap.data ?? const [];
                   if (!snap.hasData) {
-                    return const Center(
+                    return Center(
                       child: SizedBox(
                         width: 24,
                         height: 24,
@@ -574,7 +574,7 @@ class MyRequestsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
+                          Text(
                             'No requests yet. Tap a Powerbunk charger on the '
                             'map and choose Request to charge.',
                             style: PbText.body,
@@ -595,7 +595,7 @@ class MyRequestsScreen extends StatelessWidget {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                     itemCount: list.length,
-                    separatorBuilder: (_, __) => const Divider(
+                    separatorBuilder: (_, __) => Divider(
                       height: 1,
                       indent: 12,
                       endIndent: 12,
@@ -618,7 +618,7 @@ class MyRequestsScreen extends StatelessWidget {
                           ].join(' · '),
                           style: PbText.bodySmall,
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           LucideIcons.chevronRight,
                           size: 18,
                           color: PbColors.muted,
@@ -670,7 +670,7 @@ class _Heading extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 10, left: 4),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
           fontWeight: FontWeight.w800,
@@ -729,7 +729,7 @@ class _RowAction extends StatelessWidget {
                 ),
               ),
               if (onTap != null)
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 18,
                   color: PbColors.muted,
@@ -829,7 +829,7 @@ class _Outline extends StatelessWidget {
     final Color fg = filled ? PbColors.white : PbColors.ink;
     return Material(
       color: filled ? PbColors.ink : PbColors.white,
-      shape: const StadiumBorder(
+      shape: StadiumBorder(
         side: BorderSide(color: PbColors.ink, width: 1.5),
       ),
       child: InkWell(

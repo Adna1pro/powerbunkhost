@@ -77,8 +77,8 @@ class ChargeSearchDropdown extends StatelessWidget {
     if (query.isEmpty) {
       if (saved.isNotEmpty) {
         rows.add(
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 14, 6, 6),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 6, 6),
             child: Text(
               'Saved',
               style: TextStyle(
@@ -108,7 +108,7 @@ class ChargeSearchDropdown extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 2),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Recent searches',
                     style: TextStyle(
@@ -122,8 +122,8 @@ class ChargeSearchDropdown extends StatelessWidget {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onClearRecents,
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
                     child: Text('Clear', style: PbText.link),
                   ),
                 ),
@@ -142,8 +142,8 @@ class ChargeSearchDropdown extends StatelessWidget {
             trailing: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onRemoveRecent(r),
-              child: const Padding(
-                padding: EdgeInsets.all(6),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
                 child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
               ),
             ),
@@ -153,8 +153,8 @@ class ChargeSearchDropdown extends StatelessWidget {
     } else if (hits.isEmpty && smart == null) {
       if (query.length >= 3 && !searching) {
         rows.add(
-          const Padding(
-            padding: EdgeInsets.all(16),
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Text(
               'No places found. Try another name.',
               style: PbText.bodySmall,
@@ -191,7 +191,7 @@ class ChargeSearchDropdown extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
                       h.distance!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -211,7 +211,7 @@ class ChargeSearchDropdown extends StatelessWidget {
       decoration: BoxDecoration(
         color: PbColors.white,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: PbColors.line, spreadRadius: 1)],
+        boxShadow: [BoxShadow(color: PbColors.line, spreadRadius: 1)],
       ),
       child: Column(
         children: [
@@ -221,7 +221,7 @@ class ChargeSearchDropdown extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: rows.isEmpty
                   ? null
-                  : const BoxDecoration(
+                  : BoxDecoration(
                       border: Border(bottom: BorderSide(color: PbColors.line)),
                     ),
               child: header,
@@ -263,7 +263,7 @@ class _DropdownRow extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: PbColors.line)),
         ),
         child: Row(
@@ -273,7 +273,7 @@ class _DropdownRow extends StatelessWidget {
                 width: 26,
                 height: 26,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: PbColors.ink,
                   shape: BoxShape.circle,
                 ),
@@ -302,7 +302,7 @@ class _DropdownRow extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,

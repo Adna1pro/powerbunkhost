@@ -1,4 +1,5 @@
 // lib/widgets/station_pin.dart
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,10 @@ import 'package:powerbunkhost/features/charge/map_clustering.dart';
 /// Icons for the station layer, drawn in code (no image files needed).
 /// Drawn at 3x so they stay sharp on high-density screens.
 const double _scale = 3;
+
+/// Pins stay black in both themes: with their white ring they read on light,
+/// dark and satellite maps alike.
+const Color _pinInk = Color(0xFF0A0A0A);
 
 Future<BitmapDescriptor> _toIcon(
     ui.PictureRecorder rec, double w, double h) async {
@@ -22,7 +27,7 @@ Future<BitmapDescriptor> _toIcon(
   );
 }
 
-/// The charger pin: a black teardrop with a white ring (so it reads on
+/// The charger pin: a black map pin with a white ring (so it reads on
 /// light, dark and satellite maps) and a bolt. [selected] is 1.3× bigger;
 /// [free] adds a green dot (a port is free now); [stop] puts the trip stop
 /// number in place of the bolt.
@@ -38,14 +43,24 @@ Future<BitmapDescriptor> buildStationPinIcon({
     ..scale(_scale)
     ..scale(k);
 
-  const Offset mid = Offset(20, 19);
-  final Path head = Path()..addOval(Rect.fromCircle(center: mid, radius: 16.5));
-  final Path tail = Path()
-    ..moveTo(9.5, 29)
-    ..quadraticBezierTo(16, 38, 20, 49)
-    ..quadraticBezierTo(24, 38, 30.5, 29)
+  // The classic map pin (as in Google Maps): a round head whose sides run
+  // straight down, as tangents, to a sharp point at the bottom. The marker's
+  // anchor is the bottom centre, so the point sits on the charger.
+  const Offset mid = Offset(20, 18);
+  const double r = 15;
+  const Offset tip = Offset(20, 49);
+  final double d = tip.dy - mid.dy;
+  final double a = math.acos(r / d); // angle from "down" to each tangent
+  final Path pin = Path()
+    ..moveTo(tip.dx, tip.dy)
+    ..lineTo(mid.dx + r * math.sin(a), mid.dy + r * math.cos(a))
+    ..arcTo(
+      Rect.fromCircle(center: mid, radius: r),
+      math.pi / 2 - a,
+      -(2 * math.pi - 2 * a),
+      false,
+    )
     ..close();
-  final Path pin = Path.combine(PathOperation.union, head, tail);
 
   c.drawShadow(pin, const Color(0xFF000000), 3, true);
   c.drawPath(
@@ -56,7 +71,7 @@ Future<BitmapDescriptor> buildStationPinIcon({
       ..strokeWidth = 4
       ..strokeJoin = StrokeJoin.round,
   );
-  c.drawPath(pin, Paint()..color = PbColors.ink);
+  c.drawPath(pin, Paint()..color = _pinInk);
 
   if (stop != null) {
     final TextPainter tp = TextPainter(
@@ -73,7 +88,7 @@ Future<BitmapDescriptor> buildStationPinIcon({
     )..layout();
     tp.paint(c, mid - Offset(tp.width / 2, tp.height / 2));
   } else {
-    // Lightning bolt.
+    // Lightning bolt, centred in the head.
     final Path bolt = Path()
       ..moveTo(21.6, 9.5)
       ..lineTo(13.4, 21)
@@ -82,7 +97,7 @@ Future<BitmapDescriptor> buildStationPinIcon({
       ..lineTo(26.4, 16.6)
       ..lineTo(20.6, 16.6)
       ..close();
-    c.drawPath(bolt, Paint()..color = Colors.white);
+    c.drawPath(bolt.shift(const Offset(0, -1)), Paint()..color = Colors.white);
   }
   if (free) {
     const Offset dot = Offset(32, 7.5);
@@ -109,7 +124,7 @@ Future<BitmapDescriptor> buildClusterIcon(int count) async {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
   );
   c.drawCircle(mid, r, Paint()..color = Colors.white);
-  c.drawCircle(mid, r - 2.5, Paint()..color = PbColors.ink);
+  c.drawCircle(mid, r - 2.5, Paint()..color = _pinInk);
 
   final String label = '$count';
   final double size = switch (label.length) {

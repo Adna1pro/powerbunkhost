@@ -20,8 +20,8 @@ class PbLogoMark extends StatelessWidget {
           width: size,
           height: size,
           padding: EdgeInsets.all(size * 0.2),
-          decoration: const BoxDecoration(
-            color: PbColors.ink,
+          decoration: BoxDecoration(
+            color: PbColors.brandBlock,
             shape: BoxShape.circle,
           ),
           child: Image.asset('assets/brand/pb_logo_white.png',

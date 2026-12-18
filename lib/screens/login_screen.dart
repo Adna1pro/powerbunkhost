@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           content: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
@@ -211,15 +211,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 24),
 
                       _GoogleButton(busy: _googleBusy, onTap: _google),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 18),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 18),
                         child: Row(
                           children: [
                             Expanded(
                                 child: Divider(color: PbColors.line, height: 1)),
                             Padding(
                               padding:
-                              EdgeInsets.symmetric(horizontal: 12),
+                              const EdgeInsets.symmetric(horizontal: 12),
                               child: Text('or use email', style: PbText.privacy),
                             ),
                             Expanded(
@@ -307,8 +307,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: busy ? null : _forgot,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Text('Forgot password?', style: PbText.link),
                             ),
                           ),
@@ -316,8 +316,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       else
                         const SizedBox(height: 16),
                       if (widget.secure && !_signup)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
                             'If this email already has an account, you will '
                                 'switch to it.',
@@ -361,12 +361,12 @@ class _GoogleButton extends StatelessWidget {
           height: PbSpace.buttonHeight,
           child: Center(
             child: busy
-                ? const SizedBox(
+                ? SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: Colors.white,
+                color: PbColors.white,
               ),
             )
                 : Row(
@@ -376,13 +376,13 @@ class _GoogleButton extends StatelessWidget {
                   width: 28,
                   height: 28,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: PbColors.white,
                     shape: BoxShape.circle,
                   ),
                   // Placeholder mark: swap for the official Google "G"
                   // asset before the Play Store release.
-                  child: const Text(
+                  child: Text(
                     'G',
                     style: TextStyle(
                       fontFamily: PbText.family,
@@ -396,7 +396,7 @@ class _GoogleButton extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   'Continue with Google',
-                  style: PbText.button.copyWith(color: Colors.white),
+                  style: PbText.button.copyWith(color: PbColors.white),
                 ),
               ],
             ),

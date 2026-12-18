@@ -59,9 +59,9 @@ class SelectionCard extends StatelessWidget {
                 spreadRadius: -18,
               ),
             ]
-                : const [
+                : [
               BoxShadow(color: PbColors.line, spreadRadius: 1),
-              BoxShadow(
+              const BoxShadow(
                 color: Color(0x8014101F),
                 blurRadius: 30,
                 offset: Offset(0, 14),
@@ -76,7 +76,7 @@ class SelectionCard extends StatelessWidget {
                 height: imageHeight,
                 width: double.infinity,
                 child: ColoredBox(
-                  color: const Color(0xFFEBEBEB),
+                  color: PbColors.line,
                   child: Image.asset(
                     imageAsset,
                     fit: BoxFit.cover,
@@ -135,7 +135,7 @@ class PbCheckCircle extends StatelessWidget {
       child: AnimatedOpacity(
         duration: PbMotion.card,
         opacity: selected ? 1 : 0,
-        child: const Icon(LucideIcons.check, size: 16, color: Colors.white),
+        child: Icon(LucideIcons.check, size: 16, color: PbColors.white),
       ),
     );
   }

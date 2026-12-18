@@ -23,7 +23,7 @@ class ChargePill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -87,7 +87,7 @@ class ChargePlaceCard extends StatelessWidget {
                         picked.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -109,8 +109,8 @@ class ChargePlaceCard extends StatelessWidget {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onClose,
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
                   child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
                 ),
               ),
@@ -183,7 +183,7 @@ class ChargeBarButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: filled ? Colors.white : PbColors.indigo,
+            color: filled ? PbColors.white : PbColors.indigo,
           ),
         ),
       ),
@@ -289,7 +289,7 @@ class ChargeRowCard extends StatelessWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: PbText.family,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -333,8 +333,8 @@ class ChargeRowCard extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onOpen,
-                    child: const Padding(
-                      padding: EdgeInsets.all(10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
                       child: Icon(
                         LucideIcons.chevronRight,
                         size: 20,
@@ -447,15 +447,15 @@ class ChargeAddDashed extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: CustomPaint(
-          painter: const ChargeDashedRRect(color: PbColors.blue, radius: 20),
+          painter: ChargeDashedRRect(color: PbColors.blue, radius: 20),
           child: Container(
             height: 56,
             alignment: Alignment.center,
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(LucideIcons.plus, size: 20, color: PbColors.blue),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   'Add new charger',
                   style: TextStyle(

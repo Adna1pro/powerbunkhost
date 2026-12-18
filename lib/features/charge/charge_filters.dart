@@ -665,13 +665,13 @@ class FiltersCapsule extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.slidersHorizontal,
                 size: 16,
                 color: PbColors.ink,
               ),
               const SizedBox(width: 6),
-              const Text(
+              Text(
                 'Filters',
                 style: TextStyle(
                   fontFamily: PbText.family,
@@ -687,13 +687,13 @@ class FiltersCapsule extends StatelessWidget {
                   height: 18,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: PbColors.ink,
-                    borderRadius: BorderRadius.all(Radius.circular(9)),
+                    borderRadius: const BorderRadius.all(Radius.circular(9)),
                   ),
                   child: Text(
                     '$count',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -887,7 +887,7 @@ class _Option extends StatelessWidget {
                 Icon(icon, size: 16, color: on ? PbColors.white : PbColors.ink),
                 const SizedBox(width: 6),
               ] else if (on) ...[
-                const Icon(LucideIcons.check, size: 16, color: PbColors.white),
+                Icon(LucideIcons.check, size: 16, color: PbColors.white),
                 const SizedBox(width: 6),
               ],
               Text(

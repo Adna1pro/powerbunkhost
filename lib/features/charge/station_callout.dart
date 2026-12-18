@@ -91,7 +91,7 @@ class StationCallout extends StatelessWidget {
                         s.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -237,7 +237,7 @@ class _Pointer extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Pointer old) => false;
+  bool shouldRepaint(_Pointer old) => true; // colours follow the theme
 }
 
 class _Fact extends StatelessWidget {
@@ -262,7 +262,7 @@ class _Fact extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 12.5,
               fontWeight: FontWeight.w700,

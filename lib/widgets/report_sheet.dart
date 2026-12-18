@@ -73,13 +73,13 @@ class _ReportSheetState extends State<_ReportSheet> {
                 gradient: PbColors.brandGradient,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(
+              child: Icon(
                 LucideIcons.flag,
                 size: 24,
-                color: Colors.white,
+                color: PbColors.white,
               ),
             ),
-            const Text(
+            Text(
               'Report a problem',
               style: TextStyle(
                 fontFamily: PbText.family,
@@ -128,11 +128,11 @@ class _ReportSheetState extends State<_ReportSheet> {
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(PbRadii.field),
-                  borderSide: const BorderSide(color: PbColors.line),
+                  borderSide: BorderSide(color: PbColors.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(PbRadii.field),
-                  borderSide: const BorderSide(color: PbColors.blue, width: 2),
+                  borderSide: BorderSide(color: PbColors.blue, width: 2),
                 ),
               ),
             ),
@@ -153,7 +153,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                   Navigator.of(context).pop();
                   SupportLauncher.open?.call();
                 },
-                child: const Text(
+                child: Text(
                   'Problem with the app? Contact support',
                   style: PbText.link,
                 ),
@@ -215,7 +215,7 @@ class _ReasonRow extends StatelessWidget {
                     ? Container(
                         width: 11,
                         height: 11,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: PbColors.blue,
                           shape: BoxShape.circle,
                         ),
