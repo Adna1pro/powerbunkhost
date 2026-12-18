@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:powerbunkhost/features/charge/charge_map_layer.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/features/charge/map_clustering.dart';
 import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/features/charge/filters_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
@@ -610,8 +611,8 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   /// Groups close stations into bubbles when the map is zoomed far out.
-  /// The map is cut into squares about 48 px wide; 2+ stations in one
-  /// square become one numbered bubble.
+  /// Bubbles that would touch are merged, so zooming out ends in fewer,
+  /// bigger bubbles (see map_clustering.dart).
   Future<void> _rebuildClusters() async {
     // A trip shows its own short list of pins: no bubbles.
     final bool on =
@@ -625,29 +626,12 @@ class _ChargeTabState extends State<ChargeTab> {
       }
       return;
     }
-    final double lngCell = 48 * 360 / (256 * math.pow(2, _cam.zoom));
-    final double latCell =
-        lngCell * math.cos(_cam.target.latitude * math.pi / 180);
-    final Map<String, List<StationHit>> cells = {};
-    for (final StationHit h in _stations) {
-      if (_f.active && !_f.matchesStation(h.station)) continue;
-      final String key =
-          '${(h.station.lng / lngCell).floor()}_'
-          '${(h.station.lat / latCell).floor()}';
-      (cells[key] ??= []).add(h);
-    }
-    final List<MapCluster> out = [];
-    final Set<String> ids = {};
-    for (final List<StationHit> g in cells.values) {
-      if (g.length < 2) continue;
-      double lat = 0, lng = 0;
-      for (final StationHit h in g) {
-        lat += h.station.lat;
-        lng += h.station.lng;
-        ids.add(h.station.id);
-      }
-      out.add(MapCluster(LatLng(lat / g.length, lng / g.length), g.length));
-    }
+    final ClusterResult r = clusterStations([
+      for (final StationHit h in _stations)
+        if (!_f.active || _f.matchesStation(h.station)) h,
+    ], _cam.zoom);
+    final List<MapCluster> out = r.clusters;
+    final Set<String> ids = r.memberIds;
     for (final MapCluster c in out) {
       _clusterIcons[c.count] ??= await buildClusterIcon(c.count);
     }

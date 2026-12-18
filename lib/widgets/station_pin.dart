@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/map_clustering.dart';
 
 /// Icons for the station layer, drawn in code (no image files needed).
 /// Drawn at 3x so they stay sharp on high-density screens.
@@ -93,29 +94,38 @@ Future<BitmapDescriptor> buildStationPinIcon({
 
 /// Black circle with a white number: [count] stations close together.
 Future<BitmapDescriptor> buildClusterIcon(int count) async {
-  const double s = 48;
+  // The bubble grows a little with the number, so the full count fits.
+  final double r = clusterBubbleRadius(count);
+  final double s = 2 * r + 4; // room for the soft shadow
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)..scale(_scale);
-  const Offset mid = Offset(s / 2, s / 2);
+  final Offset mid = Offset(s / 2, s / 2);
 
-  c.drawCircle(mid, 22, Paint()..color = PbColors.ink);
   c.drawCircle(
-    mid,
-    22,
+    mid + const Offset(0, 1),
+    r,
     Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3,
+      ..color = Colors.black.withValues(alpha: 0.18)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
   );
+  c.drawCircle(mid, r, Paint()..color = Colors.white);
+  c.drawCircle(mid, r - 2.5, Paint()..color = PbColors.ink);
 
-  final String label = count > 99 ? '99+' : '$count';
+  final String label = '$count';
+  final double size = switch (label.length) {
+    1 || 2 => 15,
+    3 => 14,
+    4 => 13,
+    _ => 12,
+  };
   final TextPainter tp = TextPainter(
     text: TextSpan(
       text: label,
       style: TextStyle(
         fontFamily: PbText.family,
-        fontSize: label.length > 2 ? 14 : 18,
+        fontSize: size,
         fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
         color: Colors.white,
       ),
     ),
