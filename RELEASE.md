@@ -89,6 +89,31 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    test with at least 12 testers for 14 days** before Production access.
    Start it as early as possible.
 
+## 2b. iOS (on a Mac with Xcode)
+
+One-time:
+1. Google Cloud → Credentials → **Create API key** → Application
+   restrictions: **iOS apps**, bundle ID `com.powerbunk.host.powerbunkhost`.
+   API restrictions: Maps SDK for iOS, Places API (New), Routes API,
+   Geocoding API. (Enable "Maps SDK for iOS" in the API Library first.)
+2. Put that key in two places:
+   - `env.json`: `"MAPS_API_KEY_IOS": "…"` (search, directions)
+   - `ios/Flutter/Secrets.xcconfig` (copy `Secrets.example.xcconfig`):
+     `MAPS_API_KEY_IOS = …` (the map itself)
+3. `cd ios && pod install --repo-update && cd ..`
+4. Open `ios/Runner.xcworkspace` in Xcode → Runner → Signing & Capabilities
+   → tick "Automatically manage signing" → pick your Team.
+
+Run on your iPhone: `flutter run --dart-define-from-file=env.json`
+(free Apple ID works for your own phone; the app expires after 7 days).
+
+Build an IPA (needs the paid Apple Developer Program):
+```
+flutter build ipa --release --dart-define-from-file=env.json
+```
+Output: `build/ios/ipa/*.ipa`. Upload with the **Transporter** app (Mac App
+Store) → App Store Connect → TestFlight.
+
 ## 3. Test recipe (two phones)
 
 Hosting needs the team's approval, done in the Firebase console:
@@ -110,7 +135,6 @@ Hosting needs the team's approval, done in the Firebase console:
   Cloud Functions, i.e. the Blaze plan).
 - Charger photos are not uploaded yet (Storage also needs Blaze).
 - Payments are off: drivers pay hosts at the charger.
-- iOS is not configured yet.
 - Filters: "Located at" (mall, hotel…) is read from names and addresses;
   ratings and "open now" come from Google, live "free now" only where
   Google or a Powerbunk host shares it. Chargers without that data drop out

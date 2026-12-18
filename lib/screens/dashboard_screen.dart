@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/widgets/pb_fade_on_change.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
@@ -449,7 +450,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     return IndexedStack(
                       index: tab.index.clamp(0, 1),
                       children: [
-                        HostTab(
+                        // Host tab rises in when opened. (The map tab is a
+                        // native view: fading it would make it flicker.)
+                        PbFadeOnChange(
+                          value: tab == HomeTab.host,
+                          child: HostTab(
                           data: data,
                           onAdd: _add,
                           onEdit: _edit,
@@ -460,6 +465,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onMap: _toMap,
                           onAnswer: _answer,
                           onAccepting: _setAccepting,
+                        ),
                         ),
                         ChargeTab(
                           active: tab == HomeTab.charge,

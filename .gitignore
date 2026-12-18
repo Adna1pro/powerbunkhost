@@ -61,3 +61,6 @@ secrets/
 
 android/build/
 tools/stations/out/
+
+# iOS private keys
+ios/Flutter/Secrets.xcconfig

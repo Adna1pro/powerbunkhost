@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Powerbunkhost</string>
+	<string>Powerbunk</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,6 +24,43 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>GMSApiKey</key>
+	<string>$(MAPS_API_KEY_IOS)</string>
+	<key>GIDClientID</key>
+	<string>310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>whatsapp</string>
+		<string>comgooglemaps</string>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Powerbunk shows chargers near you and gives directions from where you are.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lets you search for a place by speaking.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say into a search for a place or charger.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Lets you take photos of your charger for its listing.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lets you add photos of your charger from your gallery.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Turns the map arrow to the way you are facing.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -56,8 +93,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
