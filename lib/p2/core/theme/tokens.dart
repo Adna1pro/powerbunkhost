@@ -16,15 +16,15 @@ class Tk {
   static Color get text =>
       PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFFF2F2F2));
   static Color get text2 =>
-      PbPalette.pick(const Color(0xFF6B6B6B), const Color(0xFF9E9E9E));
+      PbPalette.pick(const Color(0xFF6B6B6B), const Color(0xFFA8A8AE));
   static Color get inactive =>
       PbPalette.pick(const Color(0xFF8A8A8A), const Color(0xFF7A7A7A));
   static Color get border =>
-      PbPalette.pick(const Color(0xFFE5E5E5), const Color(0xFF2C2C30));
+      PbPalette.pick(const Color(0xFFE5E5E5), const Color(0xFF34343A));
   static Color get surface =>
-      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF0B0B0C));
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF0A0A0B));
   static Color get surface2 =>
-      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF1E1E21));
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF2A2A2F));
   static Color get disabled =>
       PbPalette.pick(const Color(0xFFB5B5B5), const Color(0xFF5A5A5A));
 
@@ -78,5 +78,5 @@ class Ts {
       fontFamily: _f,
       fontSize: 17,
       fontWeight: FontWeight.w600,
-      color: PbPalette.pick(Colors.white, const Color(0xFF0B0B0C)));
+      color: PbPalette.pick(Colors.white, const Color(0xFF0A0A0B)));
 }

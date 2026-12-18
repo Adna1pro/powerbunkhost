@@ -33,8 +33,8 @@ class PbColors {
 
   static const _black = Color(0xFF0A0A0A);
   static const _white = Color(0xFFFFFFFF);
-  static const _darkPage = Color(0xFF0B0B0C);
-  static const _darkCard = Color(0xFF161618);
+  static const _darkPage = Color(0xFF0A0A0B);
+  static const _darkCard = Color(0xFF1A1A1D);
   static const _darkInk = Color(0xFFF2F2F2);
 
   static Color get cream => PbPalette.pick(_white, _darkPage); // page
@@ -50,7 +50,7 @@ class PbColors {
       PbPalette.pick(const Color(0xFF404040), const Color(0xFFBDBDBD));
 
   static Color get orangeTint =>
-      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF222225));
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF2A2A2F));
   static Color get purpleTint => orangeTint;
 
   /// Kept so existing code compiles. Both ends are the same: no gradients.
@@ -61,17 +61,17 @@ class PbColors {
   );
 
   static Color get backdrop =>
-      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF1E1E21));
+      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF2A2A2F));
 
   /// Panels that carry the white logo (support footer, About, logo button).
   /// Black in light mode; a raised dark grey in dark mode so they still
   /// stand out from the page.
   static Color get brandBlock =>
-      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFF232326));
+      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFF26262B));
 
   /// Light grey for disabled or placeholder bits.
   static Color get faint =>
-      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF5C5C62));
+      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF6A6A70));
 
   /// Soft green panels on the Green impact page.
   static Color get greenTint =>
@@ -86,11 +86,11 @@ class PbColors {
       PbPalette.pick(const Color(0xFFFFF4F2), const Color(0xFF2A1513));
 
   static Color get line =>
-      PbPalette.pick(const Color(0x1F0A0A0A), const Color(0x29FFFFFF));
+      PbPalette.pick(const Color(0x1F0A0A0A), const Color(0x33FFFFFF));
   static Color get muted =>
-      PbPalette.pick(const Color(0x990A0A0A), const Color(0xA3FFFFFF));
+      PbPalette.pick(const Color(0x990A0A0A), const Color(0xB3FFFFFF));
   static Color get focusRing =>
-      PbPalette.pick(const Color(0x140A0A0A), const Color(0x1FFFFFFF));
+      PbPalette.pick(const Color(0x140A0A0A), const Color(0x29FFFFFF));
 }
 
 class PbRadii {

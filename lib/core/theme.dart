@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -30,11 +31,21 @@ ThemeData buildPbTheme() {
     scaffoldBackgroundColor: PbColors.cream,
     canvasColor: PbColors.cream,
 
-    // We draw our own press / ripple feedback, so turn Material's off.
+    // No ripple, but a soft tint while a row or tile is held down, so every
+    // tap gets visible feedback (rows used to show nothing at all).
     splashFactory: NoSplash.splashFactory,
     splashColor: Colors.transparent,
-    highlightColor: Colors.transparent,
+    highlightColor: PbColors.ink.withAlpha(dark ? 0x1A : 0x0F),
     hoverColor: Colors.transparent,
+
+    // Screen changes: a short fade-and-slide on Android, the native swipe
+    // on iOS.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
 
     textTheme: TextTheme(
       headlineMedium: PbText.h1,

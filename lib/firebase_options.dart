@@ -23,10 +23,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-              'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -57,6 +54,18 @@ class DefaultFirebaseOptions {
     authDomain: 'powerbunk-7ba9e.firebaseapp.com',
     storageBucket: 'powerbunk-7ba9e.firebasestorage.app',
     measurementId: 'G-9EZD09FBXT',
+  );
+
+  // From ios/Runner/GoogleService-Info.plist.
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyCkSRbEv6vnohgUSEne4T73xTxrtGmtGj8',
+    appId: '1:310018039344:ios:48854b30d94eea093d17f5',
+    messagingSenderId: '310018039344',
+    projectId: 'powerbunk-7ba9e',
+    storageBucket: 'powerbunk-7ba9e.firebasestorage.app',
+    iosClientId:
+        '310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com',
+    iosBundleId: 'com.powerbunk.host.powerbunkhost',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
