@@ -86,6 +86,8 @@ Set<Marker> buildChargeMarkers({
         flat: true,
         anchor: const Offset(0.5, 0.5),
         rotation: heading ?? 0,
+        // Always on top of the charger pins, like Google's blue dot.
+        zIndexInt: 20,
       ),
   };
 }

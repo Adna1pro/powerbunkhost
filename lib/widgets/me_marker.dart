@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart'
     show BitmapDescriptor;
 
-// Change these to restyle the "you are here" dot.
-const Color _dot = Color(0xFF0A0A0A); // Google blue
-const Color _beamNear = Color(0x660A0A0A);
-const Color _beamFar = Color(0x000A0A0A);
+// Change these to restyle the "you are here" dot. Same blue as Google Maps,
+// so it never looks like a charger pin (those are black / white).
+const Color _dot = Color(0xFF4285F4); // Google blue
+const Color _halo = Color(0x2E4285F4); // soft light-blue ring around the dot
+const Color _beamNear = Color(0x804285F4);
+const Color _beamFar = Color(0x004285F4);
 
 /// Draws the "you are here" dot. With [beam] true it also draws a cone that
 /// points UP; the map marker is then rotated to the phone's heading.
@@ -39,6 +41,9 @@ Future<BitmapDescriptor> buildMeMarkerIcon({required bool beam}) async {
         ),
     );
   }
+
+  // Light-blue halo, like the accuracy circle in Google Maps.
+  canvas.drawCircle(c, 44, Paint()..color = _halo);
 
   canvas.drawCircle(
     c.translate(0, 3),
