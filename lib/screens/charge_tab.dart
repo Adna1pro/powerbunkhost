@@ -36,6 +36,7 @@ import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
 import 'package:powerbunkhost/features/charge/station_callout.dart';
+import 'package:powerbunkhost/features/charge/route_cards.dart';
 import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/features/charge/trip_panel.dart';
 import 'package:powerbunkhost/services/google_ev_service.dart';
@@ -167,7 +168,6 @@ class _ChargeTabState extends State<ChargeTab> {
   TripPoint? _dest;
   List<TripPoint> _via = const []; // charging stops, in order
   static const int _maxStops = 3;
-  int _placeTab = 0; // drawer: 0 = near the destination, 1 = on the way
   _Edit _editing = _Edit.none; // a trip field being changed via search
   int _editIndex = 0;
   String? _operatorOnly; // "Tata Power" picked up from a search
@@ -177,8 +177,18 @@ class _ChargeTabState extends State<ChargeTab> {
   RouteResult? _route;
   bool _routeLoading = false;
   int _routeSeq = 0;
+
+  // The routes to choose from, fastest first. They stay while the trip has
+  // stops, so the trip keeps to the picked road.
+  List<RouteResult> _options = const [];
+  int _picked = 0;
+  bool _pickedByHand = false;
+  DateTime _optionsAt = DateTime(0);
+
+  /// Google gives alternatives only for a trip without stops.
+  bool get _choosing => _via.isEmpty && _options.length > 1;
   Object? _alongKey;
-  List<NearItem> _alongCache = const [];
+  Map<RouteResult, List<NearItem>> _alongCache = Map.identity();
   Object? _nearKey;
   List<NearItem> _nearCache = const [];
   final DraggableScrollableController _sheetCtl =
@@ -228,7 +238,10 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _traffic = false;
 
   /// Map padding (bottom) so Google's logo stays above the closed drawer.
-  double get _closedPx => ChargeDrawer.closedHeight(context);
+  double get _closedPx => ChargeDrawer.closedHeight(context, _cardsPx);
+
+  /// The route cards make the closed drawer higher.
+  double get _cardsPx => _choosing ? RouteCards.height(context) : 0;
 
   // Live sensors.
   StreamSubscription<Position>? _posSub;
@@ -281,6 +294,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _vehicleSub = context.read<VehicleRepository>().watch().listen((list) {
       if (!mounted) return;
       setState(() => _vehicles = list);
+      _autoPick();
       _rebuildClusters();
       _widenHome();
     }, onError: (Object e) => debugPrint('[vehicles] $e'));
@@ -619,6 +633,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _onIndexChanged() {
     _widenHome();
+    _autoPick();
     _refreshVisible();
   }
 
@@ -847,14 +862,22 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // The route line, built once per route instead of on every rebuild, so
   // the map plugin doesn't re-send the same polyline each frame. (N4)
-  RouteResult? _linesFor;
-  double _linesDrawn = 1;
+  Object? _linesFor;
   Set<Polyline> _lines = const {};
   Set<Polyline> _routeLines() {
-    if (!identical(_linesFor, _route) || _linesDrawn != _drawn) {
-      _linesFor = _route;
-      _linesDrawn = _drawn;
-      _lines = buildRoutePolylines(_route, drawn: _drawn);
+    final Object key = (_route, _drawn, _choosing, _options, PbPalette.isDark);
+    if (key != _linesFor) {
+      _linesFor = key;
+      _lines = buildRoutePolylines(
+        _route,
+        drawn: _drawn,
+        others: [
+          if (_choosing)
+            for (final RouteResult r in _options)
+              if (!identical(r, _route)) r,
+        ],
+        onPick: (r) => _pickRoute(_options.indexOf(r)),
+      );
     }
     return _lines;
   }
@@ -1092,6 +1115,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _setFilters(ChargeFilters f) {
     setState(() => _filters = f);
+    _autoPick();
     _rebuildClusters();
     _widenHome();
   }
@@ -1327,7 +1351,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _closeDrawer() {
     if (_mapSize.isEmpty) return;
-    _moveDrawer(ChargeDrawer.closedSize(context, _mapSize.height));
+    _moveDrawer(ChargeDrawer.closedSize(context, _mapSize.height, _cardsPx));
   }
 
   void _moveDrawer(double size) {
@@ -1354,7 +1378,6 @@ class _ChargeTabState extends State<ChargeTab> {
   Future<void> _openPlace(
     TripPoint dest, {
     LatLngBounds? area,
-    bool onTheWay = false,
   }) async {
     _closeSearch();
     _homeKm = 0;
@@ -1362,9 +1385,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _dest = dest;
       _from = const TripPoint.me();
       _via = const [];
-      _route = null;
-      _routeFailed = false;
-      _placeTab = onTheWay ? 1 : 0;
+      _dropRoutes();
       _pickedStation = null;
       _selectedId = dest.stationId;
       _follow = FollowMode.free;
@@ -1375,7 +1396,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _ocm.area(dest.pos!.latitude, dest.pos!.longitude, 10).then((found) {
       if (found != null && found.isNotEmpty) _index.addArea(found);
     });
-    await _drive(fit: onTheWay);
+    await _drive();
   }
 
   /// Camera on the place and the chargers around it (5 km, else 10 km).
@@ -1429,17 +1450,81 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Travel time and arrival for the drawer.
   TripEta get _eta {
     final RouteResult? r = _route;
-    if (r != null) return TripEta.of(r, DateTime.now());
+    if (r != null) {
+      return _choosing
+          ? TripEta.arrival(r, DateTime.now())
+          : TripEta.of(r, DateTime.now());
+    }
     if (_routeLoading) return TripEta.waiting;
     if (_routeFailed) return TripEta.failed;
     return _me == null ? TripEta.noLocation : TripEta.waiting;
   }
 
-  /// (Re)draws the route through the stops.
-  Future<void> _drive({bool fit = false}) async {
+  /// The start or the destination changed: forget the routes.
+  void _dropRoutes() {
+    _route = null;
+    _options = const [];
+    _picked = 0;
+    _pickedByHand = false;
+    _routeFailed = false;
+  }
+
+  /// A route card or a grey line was tapped.
+  void _pickRoute(int i) {
+    if (!_choosing || i < 0 || i >= _options.length) return;
+    _pickedByHand = true;
+    _showOption(i);
+  }
+
+  void _showOption(int i) {
+    _drawTimer?.cancel();
+    setState(() {
+      _drawn = 1;
+      _picked = i;
+      _route = _options[i];
+    });
+  }
+
+  /// The chargers or filters changed: if the route we chose has none left
+  /// but another one has, show that one. The driver's own pick stays.
+  void _autoPick() {
+    if (!_choosing || _pickedByHand) return;
+    if (_wayOn(_options[_picked]).isNotEmpty) return;
+    final int i = firstRoute([
+      for (final RouteResult r in _options) _wayOn(r).length,
+    ]);
+    if (i != _picked) _showOption(i);
+  }
+
+  /// A point that keeps a trip with [stops] on the picked road, and the
+  /// stop it comes before. Null when there was nothing to pick.
+  ({LatLng pos, int at})? _keepRoad(List<LatLng> stops) {
+    if (_options.length < 2) return null;
+    final RouteResult road = _options[_picked];
+    final ({LatLng pos, double km})? p = pointOnlyOn(road.points, [
+      for (final RouteResult r in _options)
+        if (!identical(r, road)) r.points,
+    ]);
+    if (p == null) return null;
+    final int? at = passBefore(road.points, p.km, stops);
+    return at == null ? null : (pos: p.pos, at: at);
+  }
+
+  /// Finds the routes, or the one route through the stops, and shows it.
+  Future<void> _drive() async {
     final TripPoint? d = _dest;
     if (d == null) return;
     final int mine = ++_routeSeq;
+    if (_via.isEmpty &&
+        _options.isNotEmpty &&
+        DateTime.now().difference(_optionsAt).inMinutes < 10) {
+      // The last stop was removed: the same routes again.
+      _routeLoading = false;
+      _routeFailed = false;
+      _showOption(_picked);
+      _fitPoints([for (final RouteResult r in _options) ...r.points]);
+      return;
+    }
     final List<TripPoint> points = [_from, ..._via, d];
     if (_me == null && points.any((p) => p.isMe)) {
       final LocationResult r = await _locate();
@@ -1455,18 +1540,37 @@ class _ChargeTabState extends State<ChargeTab> {
       _routeFailed = false;
     });
     try {
-      final RouteResult r = await _routes.drive(
+      final List<LatLng> stops = at.sublist(1, at.length - 1);
+      final ({LatLng pos, int at})? keep = stops.isEmpty
+          ? null
+          : _keepRoad(stops);
+      final List<RouteResult> found = await _routes.drive(
         at.first,
         at.last,
-        via: at.sublist(1, at.length - 1),
+        via: stops,
+        pass: keep?.pos,
+        passAt: keep?.at ?? 0,
       );
       if (!mounted || mine != _routeSeq) return;
       setState(() {
-        _route = r;
+        if (stops.isEmpty) {
+          _options = found;
+          _optionsAt = DateTime.now();
+          _pickedByHand = false;
+          _picked = firstRoute([
+            for (final RouteResult r in found) _wayOn(r).length,
+          ]);
+          _route = found[_picked];
+        } else {
+          _route = found.first;
+        }
         _routeLoading = false;
         _drawRoute();
       });
-      if (fit || _placeTab == 1) _fitPoints(r.points);
+      // The drawer may have grown by the route cards: fit after that.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || mine != _routeSeq) return;
+      _fitPoints([for (final RouteResult r in found) ...r.points]);
     } catch (e) {
       debugPrint('[route] failed: $e');
       if (!mounted || mine != _routeSeq) return;
@@ -1487,7 +1591,8 @@ class _ChargeTabState extends State<ChargeTab> {
     }
     // A new stop goes where it comes on the drive.
     final Map<String, double> along = {
-      for (final NearItem it in _alongRoute()) it.hit!.station.id: it.km,
+      if (_route case final RouteResult r)
+        for (final NearItem it in _wayOn(r)) it.hit!.station.id: it.km,
     };
 
     final List<TripPoint> next = has
@@ -1505,77 +1610,57 @@ class _ChargeTabState extends State<ChargeTab> {
     _drive();
   }
 
-  /// Chargers within 2 km of the route, in driving order. km = how far
-  /// along the route they are. Cached until the route, data or filters change.
-  List<NearItem> _alongRoute() {
-    final RouteResult? r = _route;
-    if (r == null || r.points.length < 2) return const [];
+  /// Chargers on the way of [r] (within 2 km), in driving order, without
+  /// the ones at the destination. km = how far along the route they are.
+  /// Cached until the data, the filters or the destination change.
+  List<NearItem> _wayOn(RouteResult r) {
     final ChargeFilters f = _f;
-    final Object key = Object.hash(
-      identityHashCode(r),
-      _index.revision.value,
-      f,
-    );
-    if (key == _alongKey) return _alongCache;
+    final String? destId = _dest?.stationId;
+    final Object key = (_index.revision.value, f, _operatorOnly, destId);
+    if (key != _alongKey) {
+      _alongKey = key;
+      _alongCache = Map.identity();
+    }
+    return _alongCache[r] ??= () {
+      final double end = destinationKm(r.meters / 1000);
+      final LatLng to = r.points.last;
+      return [
+        for (final NearItem it in chargersAlong(
+          r.points,
+          _index.all.where((s) => f.matchesStation(s) && _opOk(s)),
+        ))
+          if (it.hit!.station.id != destId &&
+              Geolocator.distanceBetween(
+                    it.hit!.station.lat,
+                    it.hit!.station.lng,
+                    to.latitude,
+                    to.longitude,
+                  ) >
+                  end * 1000)
+            it,
+      ];
+    }();
+  }
 
-    // Points about every 300 m, each with its distance from the start.
-    final List<(LatLng, double)> samples = [];
-    double km = 0;
-    LatLng prev = r.points.first;
-    samples.add((prev, 0));
-    for (final LatLng p in r.points.skip(1)) {
-      final double d =
-          Geolocator.distanceBetween(
-            prev.latitude,
-            prev.longitude,
-            p.latitude,
-            p.longitude,
-          ) /
-          1000;
-      km += d;
-      if (km - samples.last.$2 >= 0.3) samples.add((p, km));
-      prev = p;
+  /// The trip's chargers: on the way (driving order, unless the driver
+  /// asked for another), then at the destination. None is in both.
+  ({List<NearItem> way, List<NearItem> dest}) _tripItems() {
+    final RouteResult? r = _route;
+    final ChargeSort sort = _f.sort;
+    List<NearItem> way = r == null ? const [] : _wayOn(r);
+    final Set<String> ids = {for (final it in way) it.hit!.station.id};
+    if (sort != ChargeSort.relevance && sort != ChargeSort.nearest) {
+      way = sortNear([...way], sort);
     }
-    double minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-    for (final (LatLng p, double _) in samples) {
-      minLat = math.min(minLat, p.latitude);
-      maxLat = math.max(maxLat, p.latitude);
-      minLng = math.min(minLng, p.longitude);
-      maxLng = math.max(maxLng, p.longitude);
-    }
-    const double pad = 0.02; // about 2 km
-    final List<NearItem> out = [];
-    for (final Station s in _index.all) {
-      if (s.lat < minLat - pad || s.lat > maxLat + pad) continue;
-      if (s.lng < minLng - pad || s.lng > maxLng + pad) continue;
-      if (f.active && !f.matchesStation(s)) continue;
-      double best = double.infinity, at = 0;
-      final double cosLat = math.cos(s.lat * math.pi / 180);
-      for (final (LatLng p, double along) in samples) {
-        // Flat-earth distance: fine at 2 km.
-        final double dy = (p.latitude - s.lat) * 111.32;
-        final double dx = (p.longitude - s.lng) * 111.32 * cosLat;
-        final double d = dx * dx + dy * dy;
-        if (d < best) {
-          best = d;
-          at = along;
-        }
-      }
-      if (best <= 4) {
-        out.add(
-          NearItem(at, hit: StationHit(s, at), detourKm: math.sqrt(best)),
-        );
-      }
-    }
-    // Driving order, unless the driver asked for another order.
-    final bool byOther =
-        f.sort != ChargeSort.relevance && f.sort != ChargeSort.nearest;
-    final List<NearItem> sorted = byOther
-        ? sortNear(out, f.sort)
-        : (out..sort((a, b) => a.km.compareTo(b.km)));
-    _alongKey = key;
-    _alongCache = sorted.length > 60 ? sorted.sublist(0, 60) : sorted;
-    return _alongCache;
+    return (
+      way: way,
+      dest: [
+        for (final NearItem it in _nearDest())
+          if (!ids.contains(it.hit!.station.id) &&
+              it.hit!.station.id != _dest?.stationId)
+            it,
+      ],
+    );
   }
 
   /// Drive time to a stop, for the trip panel: "18 min".
@@ -1605,10 +1690,8 @@ class _ChargeTabState extends State<ChargeTab> {
       _detailOpen = false;
       _from = const TripPoint.me();
       _via = const [];
-      _route = null;
+      _dropRoutes();
       _routeLoading = false;
-      _routeFailed = false;
-      _placeTab = 0;
       _editing = _Edit.none;
       _operatorOnly = null;
     });
@@ -1621,9 +1704,9 @@ class _ChargeTabState extends State<ChargeTab> {
     setState(() {
       _dest = _from;
       _from = d;
-      _route = null;
+      _dropRoutes();
     });
-    _drive(fit: true);
+    _drive();
   }
 
   /// A row of the trip panel was dragged to another place.
@@ -1632,22 +1715,22 @@ class _ChargeTabState extends State<ChargeTab> {
     if (d == null || from == to) return;
     final List<TripPoint> p = moveTripPoint([_from, ..._via, d], from, to);
     setState(() {
+      if (identical(_from, p.first) && identical(d, p.last)) {
+        _route = null; // only the stops moved
+      } else {
+        _dropRoutes();
+      }
       _from = p.first;
       _via = p.sublist(1, p.length - 1);
       _dest = p.last;
-      _route = null;
-      _routeFailed = false;
     });
-    _drive(fit: true);
+    _drive();
   }
 
-  /// Directions to a charger: trip mode with the route and "On the way".
+  /// Directions to a charger: a trip to it.
   void _directionsTo(Station s) {
     _engage.log(s, 'directions');
-    _openPlace(
-      TripPoint(s.name, LatLng(s.lat, s.lng), stationId: s.id),
-      onTheWay: true,
-    );
+    _openPlace(TripPoint(s.name, LatLng(s.lat, s.lng), stationId: s.id));
   }
 
   // Changing a From / To / stop field: the search bar comes back for it.
@@ -1689,8 +1772,10 @@ class _ChargeTabState extends State<ChargeTab> {
       switch (e) {
         case _Edit.from:
           _from = p;
+          _dropRoutes();
         case _Edit.to:
           _dest = p;
+          _dropRoutes();
           _nearKey = null;
         case _Edit.stop:
           _via = [..._via]..[_editIndex] = p;
@@ -1702,7 +1787,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _route = null;
     });
     if (e == _Edit.to && p.pos != null) _focusAround(p.pos!);
-    _drive(fit: e != _Edit.to);
+    _drive();
   }
 
   /// Opens the Google Maps app with turn-by-turn directions and the stops.
@@ -1717,6 +1802,12 @@ class _ChargeTabState extends State<ChargeTab> {
       for (final TripPoint v in _via)
         if (_posOf(v) case final LatLng p) p,
     ];
+    // Google Maps picks its own road. For another one, send a point on it.
+    // (A phone's browser takes 3 points at most.)
+    if (_options.length > 1 && !_options[_picked].isDefault && via.length < 3) {
+      final ({LatLng pos, int at})? keep = _keepRoad(via);
+      if (keep != null) via.insert(keep.at, keep.pos);
+    }
     final String wp = via.isEmpty
         ? ''
         : '&waypoints=${Uri.encodeComponent(via.map(ll).join('|'))}';
@@ -2214,11 +2305,13 @@ class _ChargeTabState extends State<ChargeTab> {
     await _openPlace(
       TripPoint(to.name.isEmpty ? it.place : to.name, to.pos),
       area: to.isArea ? to.viewport : null,
-      onTheWay: it.route,
     );
     if (from != null && mounted) {
-      setState(() => _from = TripPoint(from!.name, from.pos));
-      _drive(fit: true);
+      setState(() {
+        _from = TripPoint(from!.name, from.pos);
+        _dropRoutes();
+      });
+      _drive();
     }
   }
 
@@ -2292,8 +2385,8 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- build ----------
 
-  /// Stations to draw as single pins. In a trip: only the chosen stops, or
-  /// (before any) the open list: near the destination or on the way.
+  /// Stations to draw as single pins. In a trip: the stops, and the chargers
+  /// at the destination and on the way.
   /// Elsewhere: what's in view, minus bubbles. The picked one always shows.
   List<StationHit> get _pinHits {
     final List<StationHit> out = [];
@@ -2304,13 +2397,14 @@ class _ChargeTabState extends State<ChargeTab> {
             : _index.byId(v.stationId!);
         if (st != null) out.add(StationHit(st, 0));
       }
-      if (out.isEmpty) {
-        for (final NearItem it
-            in _placeTab == 1 ? _alongRoute() : _nearDest()) {
-          if (it.hit != null) out.add(it.hit!);
-          if (out.length >= _pinCap) break;
-        }
-      }
+      final Set<String> stops = {for (final h in out) h.station.id};
+      final ({List<NearItem> way, List<NearItem> dest}) t = _tripItems();
+      out.addAll(
+        [...t.dest, ...t.way]
+            .map((it) => it.hit!)
+            .where((h) => !stops.contains(h.station.id))
+            .take(_pinCap),
+      );
       final String? destId = _dest!.stationId;
       final Station? ds = destId == null ? null : _index.byId(destId);
       if (ds != null && !out.any((h) => h.station.id == ds.id)) {
@@ -2863,9 +2957,13 @@ class _ChargeTabState extends State<ChargeTab> {
 
   Widget _drawer() {
     final bool trip = _dest != null;
-    final bool way = trip && _placeTab == 1;
-    final ({List<NearItem> items, double? closestKm}) near = trip
-        ? (items: way ? _alongRoute() : _nearDest(), closestKm: null)
+    final ({List<NearItem> way, List<NearItem> dest})? t = trip
+        ? _tripItems()
+        : null;
+    // A very long list only gets its first rows.
+    final List<NearItem> way = t?.way.take(_pinCap).toList() ?? const [];
+    final ({List<NearItem> items, double? closestKm}) near = t != null
+        ? (items: [...way, ...t.dest], closestKm: null)
         : _nearItems();
     final List<NearItem> items = near.items;
     final String count = near.closestKm != null
@@ -2876,6 +2974,7 @@ class _ChargeTabState extends State<ChargeTab> {
     return ChargeDrawer(
       controller: _sheetCtl,
       extent: _extent,
+      extra: _cardsPx,
       barBottom: _barBottom,
       onExtent: _onDrawerMoved,
       // The details have their own buttons at the bottom.
@@ -2888,17 +2987,31 @@ class _ChargeTabState extends State<ChargeTab> {
                   : count),
         eta: trip ? _eta : null,
         onStart: trip ? _startNavigation : null,
+        routes: _choosing
+            ? RouteCards(
+                routes: _options,
+                chargers: [
+                  for (final RouteResult r in _options) _wayOn(r).length,
+                ],
+                picked: _picked,
+                onPick: _pickRoute,
+              )
+            : null,
       ),
       builder: (sc) {
         _sheetScroll = sc;
-        return _sheet(sc, items, count);
+        return _sheet(sc, items, count, way.length);
       },
     );
   }
 
-  Widget _sheet(ScrollController sc, List<NearItem> items, String count) {
+  Widget _sheet(
+    ScrollController sc,
+    List<NearItem> items,
+    String count,
+    int wayCount,
+  ) {
     final bool trip = _dest != null;
-    final bool way = trip && _placeTab == 1;
     final StationHit? picked = _pickedStation;
     return ChargeSheet(
       scrollController: sc,
@@ -2927,7 +3040,7 @@ class _ChargeTabState extends State<ChargeTab> {
         for (final TripPoint v in _via)
           if (v.stationId != null) v.stationId!,
       },
-      onToggleStop: way ? _toggleStop : null,
+      onToggleStop: trip ? _toggleStop : null,
       detail: picked == null || !_detailOpen
           ? null
           : StationCard(
@@ -2957,20 +3070,10 @@ class _ChargeTabState extends State<ChargeTab> {
                   ? () => _toggleStop(picked)
                   : null,
             ),
-      eta: trip ? _eta : null,
-      routeReady: _route != null,
-      onStart: trip ? _startNavigation : null,
-      placeTab: _placeTab,
-      onPlaceTab: (t) {
-        setState(() => _placeTab = t);
-        if (t == 1 && _route != null) {
-          _fitPoints(_route!.points);
-        } else if (t == 0 && _dest?.pos != null) {
-          _focusAround(_dest!.pos!);
-        }
-      },
-      nearCount: trip ? _nearDest().length : 0,
-      wayCount: trip ? _alongRoute().length : 0,
+      wayCount: wayCount,
+      wayNote: _route != null
+          ? null
+          : (_routeFailed ? 'No route found' : _eta.title),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
+import 'package:powerbunkhost/features/charge/route_cards.dart';
 import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/features/charge/charge_filters.dart';
@@ -12,7 +13,6 @@ import 'package:powerbunkhost/widgets/charger_status_badge.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
-import 'package:powerbunkhost/widgets/pb_slide_tabs.dart';
 import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 import 'package:powerbunkhost/widgets/saved_widgets.dart';
 
@@ -45,38 +45,23 @@ class ChargeSheet extends StatelessWidget {
     this.stopIds,
     this.onToggleStop,
     this.detail,
-    this.eta,
-    this.routeReady = false,
-    this.onStart,
-    this.placeTab = 0,
-    this.onPlaceTab,
-    this.nearCount = 0,
     this.wayCount = 0,
+    this.wayNote,
   });
 
   /// The picked charger's details, shown at the top of the drawer
   /// (no floating card over the map).
   final Widget? detail;
 
-  /// Trip mode: travel time and arrival. The places themselves are in the
-  /// trip panel above.
-  final TripEta? eta;
-
-  /// The route is known, so "On the way" can be trusted to be complete.
-  final bool routeReady;
-  final VoidCallback? onStart;
-
-  /// 0 = chargers near the place, 1 = chargers on the way.
-  final int placeTab;
-  final ValueChanged<int>? onPlaceTab;
-  final int nearCount;
+  /// Trip mode: the first [wayCount] of [items] are on the way, in driving
+  /// order, and can be added as a stop. The rest are at the destination.
   final int wayCount;
 
-  /// Route mode: [items] are the chargers along the route, and each row
-  /// can be added as a stop.
+  /// Why nothing is listed on the way, e.g. "Finding route…".
+  final String? wayNote;
   final Set<String>? stopIds;
   final ValueChanged<StationHit>? onToggleStop;
-  bool get _route => onToggleStop != null;
+  bool get _trip => onToggleStop != null;
 
   final ScrollController scrollController;
   final HomeData data;
@@ -129,22 +114,7 @@ class ChargeSheet extends StatelessWidget {
       ]);
     }
 
-    final TripEta? trip = eta;
-    if (trip != null) {
-      children.add(_TripHeader(eta: trip, onStart: onStart));
-      children.add(const SizedBox(height: 12));
-      children.add(
-        PbSlideTabs(
-          index: placeTab,
-          onChanged: (i) => onPlaceTab?.call(i),
-          tabs: [
-            PbSlideTab('At destination', count: nearCount),
-            PbSlideTab('On the way', count: wayCount),
-          ],
-        ),
-      );
-      children.add(const SizedBox(height: 10));
-    } else {
+    if (!_trip) {
       children.add(
         SheetModeChips(
           showSaved: showSaved,
@@ -155,7 +125,7 @@ class ChargeSheet extends StatelessWidget {
       children.add(const SizedBox(height: 14));
     }
 
-    if (showSaved && trip == null) {
+    if (showSaved && !_trip) {
       for (int i = 0; i < savedRows.length; i++) {
         children.add(
           PbRise(key: ValueKey('saved_$i'), index: i, child: savedRows[i]),
@@ -199,7 +169,7 @@ class ChargeSheet extends StatelessWidget {
         ),
       ]);
     } else {
-      if (trip == null) {
+      if (!_trip) {
         children.add(
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -231,7 +201,7 @@ class ChargeSheet extends StatelessWidget {
           ),
         );
       }
-      if (trip == null) {
+      if (!_trip) {
         final String line = [
           if (sortLine != null) sortLine!,
           if (!originIsMe) 'from the map centre',
@@ -245,7 +215,7 @@ class ChargeSheet extends StatelessWidget {
           );
         }
       }
-      children.add(const SizedBox(height: 8));
+      if (!_trip) children.add(const SizedBox(height: 8));
 
       if (items.isEmpty) {
         children.addAll([
@@ -254,30 +224,20 @@ class ChargeSheet extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            _route && !routeReady
-                ? 'Waiting for the route'
-                : filtered
-                ? 'No chargers match'
-                : _route
-                ? 'None within 2 km of the route'
-                : 'No chargers to show',
+            filtered ? 'No chargers match' : 'No chargers to show',
             textAlign: TextAlign.center,
             style: PbText.cardTitle,
           ),
           const SizedBox(height: 6),
           Text(
-            _route && !routeReady
-                ? 'Chargers on the way show up once it is found.'
-                : filtered
+            filtered
                 ? 'Change the filters or vehicle at the top.'
-                : _route
-                ? 'See the ones at your destination instead.'
                 : 'Try again in a moment, or list your own charger.',
             textAlign: TextAlign.center,
             style: PbText.body,
           ),
           const SizedBox(height: 20),
-          if (!filtered && !_route) ChargeAddDashed(onTap: onAdd),
+          if (!filtered && !_trip) ChargeAddDashed(onTap: onAdd),
         ]);
       } else {
         final Set<String> seen = {};
@@ -286,7 +246,7 @@ class ChargeSheet extends StatelessWidget {
             // One key per charger, so a row keeps its place (and doesn't rise
             // again) when the list is refreshed.
             key: ValueKey(
-              '${_route ? 'route' : 'near'}_$id${seen.add(id) ? '' : '_$i'}',
+              '${_trip ? 'route' : 'near'}_$id${seen.add(id) ? '' : '_$i'}',
             ),
             index: i,
             child: Padding(
@@ -295,7 +255,21 @@ class ChargeSheet extends StatelessWidget {
             ),
           ),
         );
+        if (_trip) {
+          children.add(
+            _GroupTitle(
+              'On the way',
+              wayCount > 0 ? '$wayCount' : wayNote ?? 'None on this route',
+            ),
+          );
+        }
         for (int i = 0; i < items.length; i++) {
+          final bool way = _trip && i < wayCount;
+          if (_trip && i == wayCount) {
+            children.add(
+              _GroupTitle('At destination', '${items.length - wayCount}'),
+            );
+          }
           final NearItem it = items[i];
           final Charger? c = it.charger;
           if (c != null) {
@@ -335,7 +309,7 @@ class ChargeSheet extends StatelessWidget {
                 meta: specs.isEmpty ? 'Specs not listed' : specs,
                 // On the route list, km = how far along the route, so say
                 // so, plus the detour; never a bare "0 m". (T1)
-                distance: _route ? _alongLabel(it) : fmtKm(it.km),
+                distance: way ? _alongLabel(it) : fmtKm(it.km),
                 tag: live == null
                     ? null
                     : ChargeLiveBadge(text: live, free: s.isFreeNow),
@@ -346,7 +320,7 @@ class ChargeSheet extends StatelessWidget {
                 nameTag: isUnverifiedStation(s) && specs.isNotEmpty
                     ? const ChargeTag('Unverified')
                     : null,
-                trailing: _route
+                trailing: way
                     ? ChargeStopButton(
                         on: stopIds?.contains(s.id) ?? false,
                         onTap: () => onToggleStop!(h),
@@ -355,7 +329,7 @@ class ChargeSheet extends StatelessWidget {
                 selected: s.id == selectedId,
                 onTap: () => onPickStation(h),
                 // The route list shows "+ Stop" instead of the arrow. (M9)
-                arrow: !_route,
+                arrow: !way,
               ),
             );
           }
@@ -388,6 +362,7 @@ class ChargeSheetPeek extends StatelessWidget {
     required this.subtitle,
     this.eta,
     this.onStart,
+    this.routes,
   });
 
   /// "20 in view", "Finding chargers…"
@@ -397,8 +372,22 @@ class ChargeSheetPeek extends StatelessWidget {
   final TripEta? eta;
   final VoidCallback? onStart;
 
+  /// The routes to choose from, when there is more than one.
+  final RouteCards? routes;
+
   @override
   Widget build(BuildContext context) {
+    final RouteCards? cards = routes;
+    if (cards == null) return _line();
+    return Column(
+      children: [
+        cards,
+        Expanded(child: _line()),
+      ],
+    );
+  }
+
+  Widget _line() {
     final TripEta? trip = eta;
     return Row(
       children: [
@@ -429,6 +418,30 @@ class ChargeSheetPeek extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "On the way  4": the title of a group in the trip list.
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.title, this.count);
+
+  final String title;
+  final String count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: Text(title, style: PbText.cardTitle.copyWith(fontSize: 17)),
+        ),
+        const SizedBox(width: 10),
+        Text(count, style: PbText.bodySmall.copyWith(fontSize: 13)),
+      ],
+    ),
+  );
 }
 
 /// Trip header: how long, when you arrive, and Start.

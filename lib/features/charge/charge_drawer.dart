@@ -23,6 +23,7 @@ class ChargeDrawer extends StatefulWidget {
     required this.builder,
     this.onExtent,
     this.showMapButton = true,
+    this.extra = 0,
   });
 
   final DraggableScrollableController controller;
@@ -41,18 +42,26 @@ class ChargeDrawer extends StatefulWidget {
   final void Function(double from, double to)? onExtent;
   final bool showMapButton;
 
+  /// More room in the closed drawer, for the route cards.
+  final double extra;
+
   static const double _handle = 24;
 
   /// Height of the closed drawer. It grows with the phone's text size.
-  static double closedHeight(BuildContext context) =>
+  static double closedHeight(BuildContext context, [double extra = 0]) =>
       _handle +
+      extra +
       MediaQuery.textScalerOf(context).scale(56).clamp(56.0, 100.0) +
       MediaQuery.paddingOf(context).bottom;
 
   /// [closedHeight] as a part of a map that is [height] high.
-  static double closedSize(BuildContext context, double height) => height <= 0
+  static double closedSize(
+    BuildContext context,
+    double height, [
+    double extra = 0,
+  ]) => height <= 0
       ? 0.1
-      : (closedHeight(context) / height).clamp(0.02, 0.6).toDouble();
+      : (closedHeight(context, extra) / height).clamp(0.02, 0.6).toDouble();
 
   @override
   State<ChargeDrawer> createState() => _ChargeDrawerState();
@@ -90,7 +99,7 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
   /// The map changed height (keyboard, rotation, text size): a closed
   /// drawer stays exactly at its closed height.
   void _measure(double height) {
-    final double min = ChargeDrawer.closedSize(context, height);
+    final double min = ChargeDrawer.closedSize(context, height, widget.extra);
     final bool wasClosed = (widget.extent.value - _min).abs() < 0.01;
     final bool changed = _min == 0 || (min - _min).abs() > 0.0005;
     _height = height;
@@ -188,7 +197,7 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
                 top: 0,
                 // Closed: the whole bar opens the drawer. Open: the handle.
                 height: t < 0.5
-                    ? ChargeDrawer.closedHeight(context)
+                    ? ChargeDrawer.closedHeight(context, widget.extra)
                     : ChargeDrawer._handle + 4,
                 child: Semantics(
                   button: true,
