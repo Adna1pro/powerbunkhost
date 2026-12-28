@@ -16,9 +16,10 @@ service cloud.firestore {
         && !isTeamAccount();
     }
     function isPhoneSignIn() {
+      // phone_number is in the token once Firebase has checked the number by
+      // SMS, also when it was added to a guest or Google account.
       return signedIn()
-        && request.auth.token.firebase.sign_in_provider
-          == 'phone';
+        && request.auth.token.get('phone_number', null) != null;
     }
     // 2. ADMINISTRATOR VERIFICATION
     function isActiveTeamAdmin() {
@@ -341,7 +342,8 @@ service cloud.firestore {
         && d.createdAt == request.time
         && d.updatedAt == request.time;
     }
-    // Host: pending -> accepted / declined, accepted -> done.
+    // Host: pending -> accepted / declined, accepted -> done / declined
+    // (declined = the host blocked the driver).
     function validHostAnswer() {
       let d = request.resource.data;
       let before = resource.data.status;
@@ -351,7 +353,7 @@ service cloud.firestore {
         && d.updatedAt == request.time
         && (
           (before == 'pending' && d.status in ['accepted', 'declined'])
-          || (before == 'accepted' && d.status == 'done')
+          || (before == 'accepted' && d.status in ['done', 'declined'])
         )
         && (d.get('hostPhone', '') is string
           && d.get('hostPhone', '').size() <= 20)
@@ -367,6 +369,43 @@ service cloud.firestore {
         && d.updatedAt == request.time
         && resource.data.status in ['pending', 'accepted']
         && d.status == 'cancelled';
+    }
+    // Neither person has blocked the other.
+    function notBlocked(driverUid, hostUid) {
+      return !exists(/databases/$(database)/documents/users/$(hostUid)/blocked/$(driverUid))
+        && !exists(/databases/$(database)/documents/users/$(driverUid)/blocked/$(hostUid));
+    }
+    // "Delete account": a request is also the other person's history, so it
+    // stays, with the leaving person's details blanked. Open ones end.
+    function validErasedStatus() {
+      let before = resource.data.status;
+      let after = request.resource.data.status;
+      return before in ['pending', 'accepted']
+        ? after == 'cancelled'
+        : after == before;
+    }
+    function validDriverErase() {
+      let d = request.resource.data;
+      return resource.data.driverUid == request.auth.uid
+        && d.diff(resource.data).affectedKeys()
+          .hasOnly(['driverUid', 'driverName', 'driverPhone', 'vehicle',
+            'note', 'status', 'updatedAt'])
+        && d.driverUid == '' && d.driverName == '' && d.driverPhone == ''
+        && d.vehicle == '' && d.note == ''
+        && d.updatedAt == request.time
+        && validErasedStatus();
+    }
+    function validHostErase() {
+      let d = request.resource.data;
+      return resource.data.hostUid == request.auth.uid
+        && d.diff(resource.data).affectedKeys()
+          .hasOnly(['hostUid', 'hostPhone', 'lat', 'lng', 'chargerName',
+            'status', 'updatedAt'])
+        && d.hostUid == '' && d.hostPhone == null
+        && d.lat == null && d.lng == null
+        && d.chargerName == 'Deleted charger'
+        && d.updatedAt == request.time
+        && validErasedStatus();
     }
     // 6. ADMINISTRATORS
     match /admins/{adminUid} {
@@ -473,6 +512,14 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) && validSession();
       }
+      // 10d. PEOPLE THIS USER BLOCKED (see notBlocked)
+      match /blocked/{otherUid} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && otherUid != uid
+          && request.resource.data.keys().hasOnly(['blockedAt'])
+          && request.resource.data.blockedAt == request.time;
+      }
     }
     // 11. EARLY ACCESS SIGN-UPS
     match /early_access/{signupId} {
@@ -552,7 +599,9 @@ service cloud.firestore {
           is number
         && request.resource.data.createdAt
           == request.time;
-      allow read: if isActiveTeamAdmin();
+      allow read: if isActiveTeamAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      // "Delete account" removes the reports too.
       // Preserve existing station report review
       allow update: if isActiveTeamAdmin()
         && request.resource.data
@@ -600,7 +649,9 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/public_chargers/$(chargerId))
                 .data.hostUid == request.auth.uid
             || isActiveTeamAdmin());
-        allow update, delete: if false;
+        allow update: if false;
+        // Deleted with the account (see the group rule in 15b).
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
       }
     }
     // 14c. CHARGING REQUESTS (driver -> host)
@@ -611,9 +662,11 @@ service cloud.firestore {
           || isActiveTeamAdmin());
       allow create: if signedIn()
         && !isTeamAccount()
-        && validNewRequest();
+        && validNewRequest()
+        && notBlocked(request.auth.uid, request.resource.data.hostUid);
       allow update: if signedIn()
-        && (validHostAnswer() || validDriverCancel());
+        && (validHostAnswer() || validDriverCancel()
+          || validDriverErase() || validHostErase());
       allow delete: if false;
     }
     // 14d. EV MODEL CATALOG
@@ -634,6 +687,11 @@ service cloud.firestore {
     // 15. ADMIN CHARGER COLLECTION GROUP
     match /{path=**}/chargers/{chargerId} {
       allow list: if isActiveTeamAdmin();
+    }
+    // 15b. A person's own logged views, found across all chargers when they
+    // delete their account. Needs the index in firestore.indexes.json.
+    match /{path=**}/events/{eventId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
     // 16. DENY ALL OTHER ACCESS
     match /{document=**} {

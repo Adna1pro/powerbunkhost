@@ -10,6 +10,7 @@ import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/widgets/otp_field.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/terms_note.dart';
 import 'package:provider/provider.dart';
 
 /// Browsing needs no account. Hosting, charging requests and vehicles do:
@@ -24,7 +25,10 @@ Future<bool> requirePhone(
   final UserRepository users = context.read<UserRepository>();
   try {
     final AppUser? u = await users.getUser(fb.uid);
-    if ((u?.phone ?? '').trim().isNotEmpty) return true;
+    // With real SMS only a number Firebase has checked counts; numbers typed
+    // in during testing have to be verified once.
+    final bool verified = !kRealOtp || (fb.phoneNumber ?? '').isNotEmpty;
+    if (verified && (u?.phone ?? '').trim().isNotEmpty) return true;
   } catch (e) {
     debugPrint('Phone check failed: $e');
   }
@@ -97,6 +101,12 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     try {
       await otp.sendOtp(_e164);
       if (!mounted) return;
+      // Android can confirm the number without a code: no SMS arrives then.
+      if (kRealOtp &&
+          FirebaseAuth.instance.currentUser?.phoneNumber == _e164) {
+        await _finish(context.read<UserRepository>());
+        return;
+      }
       setState(() {
         _busy = false;
         _codeStep = true;
@@ -126,8 +136,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     if (_busy && _codeStep) return;
     final OtpService otp = context.read<OtpService>();
     final UserRepository users = context.read<UserRepository>();
-    final User? fb = FirebaseAuth.instance.currentUser;
-    if (fb == null || code.length != 6) return;
+    if (FirebaseAuth.instance.currentUser == null || code.length != 6) return;
     setState(() {
       _busy = true;
       _badCode = false;
@@ -139,9 +148,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         if (mounted) setState(() => _badCode = true);
         return;
       }
-      await users.ensureUser(fb, phone: _e164);
-      await users.setPhone(fb.uid, _e164);
-      if (mounted) Navigator.of(context).pop(true);
+      await _finish(users);
     } on OtpException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -151,6 +158,25 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Saves the number and closes the page. The account is read here, not
+  /// before the code check: a number that already has an account signs in to
+  /// it, and that changes the uid.
+  Future<void> _finish(UserRepository users) async {
+    final User fb = FirebaseAuth.instance.currentUser!;
+    await users.ensureUser(fb, phone: _e164);
+    await users.setPhone(
+      fb.uid,
+      _e164,
+      verified: kRealOtp,
+      acceptedTerms: true,
+    );
+    // After an account switch AuthGate has already closed this page; a pop
+    // would then close the page below it.
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -252,6 +278,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
     ),
     const SizedBox(height: 16),
+    const TermsNote(action: 'Send code'),
+    const SizedBox(height: 12),
     Text(
       'We only use your number for your account and charging requests.',
       textAlign: TextAlign.center,

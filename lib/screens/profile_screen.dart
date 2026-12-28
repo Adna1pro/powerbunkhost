@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +16,7 @@ import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:powerbunkhost/widgets/about_sheet.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
+import 'package:powerbunkhost/screens/blocked_screen.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
@@ -184,6 +186,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Guest = silent anonymous login. Signed in = a verified phone, or Google.
   bool get _anon => FirebaseAuth.instance.currentUser?.isAnonymous ?? true;
+  bool get _phoneVerified =>
+      (FirebaseAuth.instance.currentUser?.phoneNumber ?? '').isNotEmpty;
   bool get _signedIn => _phone.trim().isNotEmpty || !_anon;
 
   Future<void> _reload() async {
@@ -254,8 +258,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       title: 'Log out?',
       message:
-          'You can log back in on any phone with the same Google '
-          'account or email. Your chargers stay saved.',
+          'You can log back in on any phone with the same number, '
+          'Google account or email. Your chargers stay saved.',
       confirmLabel: 'Log out',
     );
     if (!ok || !mounted) return;
@@ -284,7 +288,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: 'Delete your account?',
       message:
           'This permanently deletes your profile, chargers, vehicles, '
-          'saved chargers, logged charges and notifications. '
+          'saved chargers, logged charges, reports and notifications. Your '
+          'name and number are removed from past charging requests. '
           "Google users confirm with Google first. This can't be undone.",
       confirmLabel: 'Delete',
     );
@@ -519,7 +524,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const _Label('Phone number'),
       _phone.trim().isEmpty
           ? _PhoneTile(text: 'Add your number', onEdit: _signInPhone)
-          : _PhoneTile(text: _phoneShown, onEdit: _editPhone),
+          : _PhoneTile(
+              text: _phoneShown,
+              // A number checked by SMS is the login, so it can't be typed
+              // over. One typed in during testing can still be verified.
+              onEdit: !kRealOtp
+                  ? _editPhone
+                  : _phoneVerified
+                  ? null
+                  : _signInPhone,
+            ),
       const SizedBox(height: 20),
       const _Label('Name'),
       TextField(
@@ -587,6 +601,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const _Section('Preferences'),
       const _Label('Appearance'),
       const ThemePicker(),
+      const SizedBox(height: 12),
+      PbMenuCard(
+        icon: LucideIcons.userX300,
+        label: 'Blocked people',
+        detail: "They can't send you requests",
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const BlockedScreen()),
+        ),
+      ),
       const SizedBox(height: 28),
       const _Section('Help'),
       PbMenuCard(
@@ -601,8 +624,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: () => showAboutSheet(context),
       ),
       const SizedBox(height: 36),
-      // A phone-only account cannot sign back in after logging out (the
-      // code check is a demo), so Log out appears once Google is linked.
+      // A demo phone login (no real SMS) cannot sign back in after logging
+      // out, so Log out shows only for accounts Firebase can restore.
       if (kShowLogout && !_anon) ...[
         _ActionButton(
           label: 'Log out',

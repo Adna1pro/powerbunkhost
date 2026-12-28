@@ -16,6 +16,7 @@ import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
+import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
@@ -137,6 +138,15 @@ class _ChargeTabState extends State<ChargeTab> {
   late final ReportRepository _reportRepo;
   late final OcmService _ocm;
   StreamSubscription<List<Station>>? _pubSub;
+  StreamSubscription<Set<String>>? _blockSub;
+  List<Station> _publicNow = const [];
+  Set<String> _blocked = const {};
+
+  /// Hosts' chargers on the map, without the hosts this driver blocked.
+  void _showPublic() => _index.setPowerbunk([
+    for (final Station x in _publicNow)
+      if (!_blocked.contains(x.hostUid)) x,
+  ]);
   StreamSubscription<List<ChargeRequest>>? _myReqSub;
 
   /// The driver's request that is still waiting or accepted (one at a time).
@@ -269,13 +279,19 @@ class _ChargeTabState extends State<ChargeTab> {
     _engage = context.read<EngagementRepository>();
     final String? me = FirebaseAuth.instance.currentUser?.uid;
     // Other hosts' live chargers join the map as "Powerbunk" stations.
-    _pubSub = context.read<PublicChargerRepository>().watch().listen(
-      (list) => _index.setPowerbunk([
+    _pubSub = context.read<PublicChargerRepository>().watch().listen((list) {
+      _publicNow = [
         for (final Station x in list)
           if (x.hostUid != me) x,
-      ]),
-      onError: (Object e) => debugPrint('[public] $e'),
-    );
+      ];
+      _showPublic();
+    }, onError: (Object e) => debugPrint('[public] $e'));
+    if (me != null) {
+      _blockSub = context.read<UserRepository>().watchBlocked(me).listen((ids) {
+        _blocked = ids;
+        _showPublic();
+      }, onError: (Object e) => debugPrint('[blocked] $e'));
+    }
     _myReqSub = context.read<RequestRepository>().watchMine().listen((list) {
       if (!mounted) return;
       ChargeRequest? open;
@@ -339,6 +355,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _savedSub?.cancel();
     _vehicleSub?.cancel();
     _pubSub?.cancel();
+    _blockSub?.cancel();
     _myReqSub?.cancel();
     _sheetCtl.dispose();
     _camTick.dispose();
