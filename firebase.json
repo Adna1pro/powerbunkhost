@@ -21,8 +21,7 @@
   "firestore": [
     {
       "database": "powerbunk",
-      "rules": "firestore.rules",
-      "indexes": "firestore.indexes.json"
+      "rules": "firestore.rules"
     }
   ]
 }

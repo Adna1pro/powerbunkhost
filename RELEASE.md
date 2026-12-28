@@ -61,9 +61,10 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
 
 ## 1c. Before the first Play Store release
 
-1. Publish the rules and the index, before anyone gets the new build:
-   `firebase deploy --only firestore`. If it offers to delete indexes that
-   are not in `firestore.indexes.json`, answer No. Until the rules are live,
+1. Publish the rules before anyone gets the new build:
+   `firebase deploy --only firestore:rules`. No index file is needed: our
+   database is Firestore Enterprise edition, where queries run without
+   indexes. Until the rules are live,
    Delete account and Block fail with an error, and so does the last step of
    phone sign-in in a `REAL_OTP` build.
 2. For Google's reviewers: Firebase console → Authentication → Sign-in method

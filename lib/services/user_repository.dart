@@ -208,8 +208,8 @@ class UserRepository {
         _db.collectionGroup('events').where('uid', isEqualTo: uid),
       );
     } catch (e) {
-      // Needs the index in firestore.indexes.json. These are only counters
-      // under a random id, so a missing index must not stop the deletion.
+      // Only counters under a random id: a failure here must not stop the
+      // rest of the deletion.
       debugPrint('Deleting logged views failed: $e');
     }
     // 'sessions' = charges logged for Green impact. (A5)
