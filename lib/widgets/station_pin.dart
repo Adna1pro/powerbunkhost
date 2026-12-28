@@ -11,17 +11,11 @@ import 'package:powerbunkhost/features/charge/map_clustering.dart';
 /// Drawn at 3x so they stay sharp on high-density screens.
 const double _scale = 3;
 
-/// The pins of one theme: flat, soft colours that stay quiet on the map.
-/// They are drawn once into images, so the Charge tab draws them again when
-/// the theme changes.
-Color get _pinFill =>
-    PbPalette.pick(const Color(0xFF7C6859), const Color(0xFF6B5D53));
-Color get _pinFree =>
-    PbPalette.pick(const Color(0xFF4F9A82), const Color(0xFF5C9482));
-Color get _pinBusy =>
-    PbPalette.pick(const Color(0xFFC4BCB4), const Color(0xFF3F3A36));
-Color get _pinRing =>
-    PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF0D0C0C));
+/// Pins look the same in both themes: with their white ring they read on
+/// light, dark and satellite maps alike.
+const Color _pinFill = PbColors.pin;
+const Color _pinBusy = Color(0xFF8E8E93);
+const Color _pinRing = Color(0xFFFFFFFF);
 
 /// Where the pin's tip is inside its image. The image has clear space
 /// around the small pin, so it stays easy to tap.
@@ -39,10 +33,10 @@ Future<BitmapDescriptor> _toIcon(
   );
 }
 
-/// The charger pin: a small flat map pin with a bolt and a hairline ring.
-/// Green = a port is free now, soft brown = a normal charger, pale = all
-/// ports in use ([busy]). [selected] is the brand colour and a little
-/// larger; [stop] puts the trip stop number in place of the bolt.
+/// The charger pin: a small flat black map pin with a bolt and a white ring.
+/// A green dot = a port is free now, grey = all ports in use ([busy]).
+/// [selected] is a little larger; [stop] puts the trip stop number in place
+/// of the bolt.
 Future<BitmapDescriptor> buildStationPinIcon({
   bool selected = false,
   bool free = false,
@@ -50,12 +44,8 @@ Future<BitmapDescriptor> buildStationPinIcon({
   int? stop,
 }) async {
   final double k = selected ? 1.0 : 0.72;
-  final Color fill = selected || stop != null
-      ? PbColors.brand
-      : (free ? _pinFree : (busy ? _pinBusy : _pinFill));
-  final Color mark = selected || stop != null
-      ? PbColors.onBrand
-      : const Color(0xFFFFFFFF);
+  final Color fill = busy && !selected && stop == null ? _pinBusy : _pinFill;
+  const Color mark = Color(0xFFFFFFFF);
   final double w = math.max(44, 40 * k), h = math.max(44, 52 * k);
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)
@@ -97,7 +87,7 @@ Future<BitmapDescriptor> buildStationPinIcon({
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: '$stop',
-        style: TextStyle(
+        style: const TextStyle(
           fontFamily: PbText.family,
           fontSize: 17,
           fontWeight: FontWeight.w600,
@@ -119,10 +109,15 @@ Future<BitmapDescriptor> buildStationPinIcon({
       ..close();
     c.drawPath(bolt, Paint()..color = mark);
   }
+  if (free) {
+    const Offset dot = Offset(32, 7.5);
+    c.drawCircle(dot, 6.5, Paint()..color = _pinRing);
+    c.drawCircle(dot, 4.7, Paint()..color = PbColors.freeDot);
+  }
   return _toIcon(rec, w, h);
 }
 
-/// Soft brown circle with a number: [count] stations close together.
+/// Black circle with a number: [count] stations close together.
 Future<BitmapDescriptor> buildClusterIcon(int count) async {
   // The bubble grows a little with the number, so the full count fits.
   final double r = clusterBubbleRadius(count);

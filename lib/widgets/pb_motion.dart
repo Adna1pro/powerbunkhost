@@ -135,7 +135,7 @@ class _PulsePainter extends CustomPainter {
     );
     canvas.drawOval(
       r,
-      Paint()..color = PbColors.mint.withValues(alpha: 0.4 * (1 - v)),
+      Paint()..color = PbColors.ink.withValues(alpha: 0.4 * (1 - v)),
     );
   }
 
@@ -143,7 +143,7 @@ class _PulsePainter extends CustomPainter {
   bool shouldRepaint(_PulsePainter old) => old.t != t;
 }
 
-/// Grey rows shaped like the real cards, with a mint light passing over
+/// Grey rows shaped like the real cards, with a darker band passing over
 /// them, while a list loads.
 class PbSkeletonRows extends StatefulWidget {
   const PbSkeletonRows({super.key, this.count = 3});

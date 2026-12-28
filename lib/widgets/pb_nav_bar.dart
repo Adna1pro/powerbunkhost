@@ -5,7 +5,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Host / Charge bar. Flat white bar with a hairline on top, and a slim
-/// brown indicator that slides under the active tab.
+/// black indicator that slides under the active tab.
 class PbNavBar extends StatelessWidget {
   const PbNavBar({super.key, required this.index, required this.onChanged});
 

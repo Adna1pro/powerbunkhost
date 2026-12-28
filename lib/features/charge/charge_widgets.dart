@@ -198,7 +198,7 @@ class ChargeBarButton extends StatelessWidget {
 /// specs a driver decides on (free now, distance, power, plugs).
 ///
 /// It is drawn as a button, not a list line: its own card with an arrow.
-/// While touched it turns pale mint and the arrow moves forward.
+/// While touched it turns grey and the arrow moves forward.
 class ChargeRowCard extends StatelessWidget {
   const ChargeRowCard({
     super.key,
@@ -222,7 +222,7 @@ class ChargeRowCard extends StatelessWidget {
   final String name;
   final IconData icon;
 
-  /// Mint icon tile: a Powerbunk charger.
+  /// Filled icon tile: a Powerbunk charger.
   final bool accent;
 
   /// e.g. "50 kW · CCS2, Type 2 · 2 ports"
@@ -343,7 +343,7 @@ class ChargeRowCard extends StatelessWidget {
   }
 }
 
-/// "● 1 of 2 free" in green, or "All in use" in grey. Plain text, no box.
+/// "● 1 of 2 free" with a green dot, or "All in use" in grey. Plain text, no box.
 class ChargeLiveBadge extends StatelessWidget {
   const ChargeLiveBadge({super.key, required this.text, required this.free});
 
@@ -360,7 +360,7 @@ class ChargeLiveBadge extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: PbColors.freeDot,
               shape: BoxShape.circle,
             ),
@@ -440,7 +440,7 @@ class ChargeTag extends StatelessWidget {
 
   final String text;
 
-  /// Pale mint label instead of a grey outline.
+  /// Grey label instead of a grey outline.
   final bool strong;
 
   @override

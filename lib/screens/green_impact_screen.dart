@@ -19,6 +19,9 @@ import 'package:powerbunkhost/widgets/pb_pressable.dart';
 /// The one accent on this screen: green, for the planet.
 Color get kLeafGreen =>
     PbPalette.pick(const Color(0xFF15803D), const Color(0xFF5CCB85));
+
+/// The same green on the black savings panel.
+const Color _panelGreen = Color(0xFF5CCB85);
 final Color _greenTint = PbColors.greenTint;
 final Color _greenSoft = PbColors.greenLine;
 
@@ -587,13 +590,13 @@ class _Hero extends StatelessWidget {
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.mint.withValues(alpha: 0.18),
+                  color: _panelGreen.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   LucideIcons.leaf300,
                   size: 18,
-                  color: PbColors.mint,
+                  color: _panelGreen,
                 ),
               ),
               const SizedBox(width: 10),
@@ -604,7 +607,7 @@ class _Hero extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: PbColors.mint,
+                    color: _panelGreen,
                   ),
                 ),
               ),
@@ -647,7 +650,7 @@ class _Hero extends StatelessWidget {
                         width:
                             c.maxWidth *
                             (g.paid / g.petrolCost).clamp(0.0, 1.0),
-                        color: PbColors.mint,
+                        color: _panelGreen,
                       ),
                     ],
                   ),
@@ -664,7 +667,7 @@ class _Hero extends StatelessWidget {
                 fontFamily: PbText.family,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: PbColors.mint,
+                color: _panelGreen,
               ),
             ),
           ],

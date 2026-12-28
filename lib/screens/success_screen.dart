@@ -322,7 +322,7 @@ class _BatteryPainter extends CustomPainter {
     );
     canvas.drawRRect(outer, Paint()..color = PbColors.white);
 
-    // Yellow fill, clipped to the inside of the outline.
+    // Fill, clipped to the inside of the outline.
     final Rect inner = body.deflate(_stroke + 6);
     final RRect innerR =
     RRect.fromRectAndRadius(inner, const Radius.circular(22));
@@ -339,7 +339,7 @@ class _BatteryPainter extends CustomPainter {
         inner.bottom,
         const Radius.circular(22),
       );
-      canvas.drawRRect(fillR, Paint()..color = PbColors.mintFill);
+      canvas.drawRRect(fillR, Paint()..color = PbColors.brand);
 
       // Shimmer: a slanted light band sliding left to right inside the fill.
       if (fill < 1) {
@@ -380,7 +380,7 @@ class _BatteryPainter extends CustomPainter {
     );
     canvas.drawRRect(
       nub,
-      Paint()..color = Color.lerp(PbColors.indigo, PbColors.mintFill, full)!,
+      Paint()..color = Color.lerp(PbColors.indigo, PbColors.brand, full)!,
     );
   }
 
