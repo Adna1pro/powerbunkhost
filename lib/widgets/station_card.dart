@@ -19,6 +19,7 @@ class StationCard extends StatelessWidget {
     required this.onSave,
     required this.onShare,
     required this.onReport,
+    required this.onStreetView,
     this.onRequest,
     this.onAddStop,
     this.embedded = false,
@@ -46,6 +47,7 @@ class StationCard extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback onShare;
   final VoidCallback onReport;
+  final VoidCallback onStreetView;
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +175,11 @@ class StationCard extends StatelessWidget {
                   icon: LucideIcons.share2300,
                   text: 'Share',
                   onTap: onShare,
+                ),
+                _ActionPill(
+                  icon: LucideIcons.personStanding300,
+                  text: 'Street View',
+                  onTap: onStreetView,
                 ),
               ],
             ),

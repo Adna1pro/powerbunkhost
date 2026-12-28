@@ -56,6 +56,7 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
+import 'package:powerbunkhost/services/street_view.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1248,12 +1249,22 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   void _openLayers() {
+    // Street View shows what is picked, else the middle of the map.
+    final Station? s = _pickedStation?.station;
+    final LatLng? dest = _dest?.pos;
+    final (String name, LatLng at) = s != null
+        ? (s.name, LatLng(s.lat, s.lng))
+        : dest != null
+        ? (_dest!.label, dest)
+        : ('Middle of the map', _cam.target);
     showMapLayersSheet(
       context,
       type: _mapType,
       traffic: _traffic,
       onType: (t) => setState(() => _mapType = t),
       onTraffic: (v) => setState(() => _traffic = v),
+      streetViewAt: name,
+      onStreetView: () => _openStreetView(at),
     );
   }
 
@@ -1729,6 +1740,31 @@ class _ChargeTabState extends State<ChargeTab> {
       _applyEdit(TripPoint(label, p));
     } else {
       _openPlace(TripPoint(label, p));
+    }
+  }
+
+  bool _openingStreetView = false;
+
+  /// Street photos around [p], in Google Maps.
+  Future<void> _openStreetView(LatLng p) async {
+    if (_openingStreetView) return; // a second tap while we check
+    _openingStreetView = true;
+    try {
+      if (await StreetView.hasNoPhotos(p)) {
+        _snack('No street photos here yet.');
+        return;
+      }
+      if (!mounted) return;
+      bool ok = false;
+      try {
+        ok = await launchUrl(
+          StreetView.link(p),
+          mode: LaunchMode.externalApplication,
+        );
+      } catch (_) {}
+      if (!ok) _snack("Couldn't open Street View.");
+    } finally {
+      _openingStreetView = false;
     }
   }
 
@@ -2919,6 +2955,9 @@ class _ChargeTabState extends State<ChargeTab> {
               onSave: () => _saveStation(picked.station),
               onShare: () => _shareStation(picked.station),
               onReport: () => _reportStation(picked.station),
+              onStreetView: () => _openStreetView(
+                LatLng(picked.station.lat, picked.station.lng),
+              ),
               onRequest: picked.station.isPowerbunk
                   ? () => openRequestCharge(context, picked.station)
                   : null,
