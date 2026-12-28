@@ -289,7 +289,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                   onTap: () => Navigator.of(context).pop('details'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Change connectors, photos or other details',
+                    child: Text('Change connectors or other details',
                         style: PbText.link),
                   ),
                 ),

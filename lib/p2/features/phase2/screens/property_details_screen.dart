@@ -43,7 +43,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
       onNext: named && reg.vehicles.isNotEmpty
           ? () {
               ctrl.markDraft();
-              leave(context, ref, '/photos');
+              goCompat(context, ref, 0);
             }
           : null,
       child: Column(

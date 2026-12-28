@@ -89,7 +89,6 @@ class ChargerSummaryCard extends StatelessWidget {
     final spec = c.cat == null ? null : ChargerConfig.of(c.cat!);
     final parts = <String>[
       spec?.power ?? 'Awaiting identification',
-      '${c.photos.length} photo${c.photos.length == 1 ? '' : 's'}',
       if (c.price != null) '₹${c.price}/kWh',
     ];
     return GestureDetector(

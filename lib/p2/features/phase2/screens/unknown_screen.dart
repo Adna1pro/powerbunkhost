@@ -7,7 +7,7 @@ import '../router.dart';
 import '../state/registration_controller.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 3 for a host who doesn't know what they have.
+/// Step 2 for a host who doesn't know what they have.
 class UnknownScreen extends ConsumerWidget {
   const UnknownScreen({super.key, required this.index});
 
@@ -19,7 +19,7 @@ class UnknownScreen extends ConsumerWidget {
     final bool socket =
         index < chargers.length && chargers[index].p1 == Phase1Charger.socket;
     return StepLayout(
-      step: 3,
+      step: 2,
       title: "That's okay",
       description: "You can carry on and come back to this before you send it.",
       onNext: () {

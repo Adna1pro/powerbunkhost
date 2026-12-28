@@ -10,7 +10,7 @@ import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 import 'package:powerbunkhost/widgets/pb_text_field.dart';
 import '../router.dart';
 
-/// The shell of all seven steps: the same one the first three questions use,
+/// The shell of all six steps: the same one the first three questions use,
 /// so both halves feel like one flow.
 class StepLayout extends ConsumerWidget {
   const StepLayout({
@@ -43,7 +43,7 @@ class StepLayout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => PbScreenLayout(
     step: step,
-    total: 7,
+    total: 6,
     title: title,
     description: description,
     scrollController: scrollController,

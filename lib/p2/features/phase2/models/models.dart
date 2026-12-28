@@ -17,6 +17,8 @@ T _en<T extends Enum>(List<T> v, Object? n, T fb) {
   return fb;
 }
 
+/// Not asked for in version 1. Kept so answers saved earlier still load,
+/// and ready for when photos come back.
 class Photo {
   final String path;
   final PhotoState state;

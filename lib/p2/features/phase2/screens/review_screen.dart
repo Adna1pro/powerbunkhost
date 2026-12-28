@@ -14,7 +14,7 @@ import '../widgets/availability_editor.dart';
 import '../widgets/charger_summary_card.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 7: everything on one card, then send it to the team.
+/// Step 6: everything on one card, then send it to the team.
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
@@ -48,8 +48,6 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
       ),
     );
   }
-
-  String _photos(int n) => n == 0 ? 'none' : '$n';
 
   String _plug(Charger c) {
     if (c.cat == null) return 'Not picked yet';
@@ -87,13 +85,6 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
             if (r.vehicles.contains(v)) kVehicleTypeLabels[v]!,
         ].join(', '),
         onEdit: () => _edit('/prop'),
-      ),
-      _Row(
-        label: 'Photos',
-        value:
-            '${_photos(r.chargers.fold(0, (n, c) => n + c.photos.length))} '
-            'of charger, ${_photos(r.parking.length)} of parking',
-        onEdit: () => _edit('/photos'),
       ),
       for (var i = 0; i < r.chargers.length; i++) ...[
         _Row(
@@ -135,7 +126,7 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
     ];
 
     return StepLayout(
-      step: 7,
+      step: 6,
       title: 'One last look',
       description: 'Is everything right? Then send it to us.',
       label: 'Send for review',
