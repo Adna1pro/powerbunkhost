@@ -57,7 +57,11 @@ module.exports = (pool) => {
       if (!x || (x.driver_uid !== req.uid && x.host_uid !== req.uid)) throw notFound();
       const ok = to === 'cancelled'
         ? x.driver_uid === req.uid && ['pending', 'accepted'].includes(x.status)
-        : x.host_uid === req.uid && x.status === (to === 'done' ? 'accepted' : 'pending');
+        : x.host_uid === req.uid && {
+          accepted: ['pending'],
+          declined: ['pending', 'accepted'], // accepted: the host blocked the driver
+          done: ['accepted'],
+        }[to].includes(x.status);
       if (!ok) throw denied(`A ${x.status} request can't become ${to}`);
       const phone = to === 'accepted' ? str(b.hostPhone, 'hostPhone', 20) : x.host_phone;
       const amount = to === 'done'

@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import java.util.Base64
 import java.util.Properties
 
 // One key for everything: it is read from env.json (project root), so the
@@ -25,21 +26,9 @@ plugins {
 }
 
 dependencies {
-    // Import the Firebase BoM
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
-
-
-    // TODO: Add the dependencies for Firebase products you want to use
-    // When using the BoM, don't specify versions in Firebase dependencies
-    implementation("com.google.firebase:firebase-analytics")
-
-
     // Street View (StreetViewPlatformView.kt). Keep the same version as
     // google_maps_flutter_android, which already brings this library in.
     implementation("com.google.android.gms:play-services-maps:20.0.0")
-
-    // Add the dependencies for any other desired Firebase products
-    // https://firebase.google.com/docs/android/setup#available-libraries
 }
 
 // Release signing: android/key.properties (never commit it or the .jks).
@@ -96,6 +85,17 @@ gradle.taskGraph.whenReady {
         throw GradleException(
             "android/key.properties not found. Create it before building " +
                     "a release APK (see the build steps)."
+        )
+    }
+    // The bundle is what goes to Google Play. Without real SMS codes anyone
+    // could sign in with any number and the code 123456.
+    val realOtp = (findProperty("dart-defines") as String? ?: "")
+        .split(",")
+        .any { String(Base64.getDecoder().decode(it)) == "REAL_OTP=true" }
+    if (!realOtp && allTasks.any { it.project == project && it.name == "bundleRelease" }) {
+        throw GradleException(
+            "A Play Store bundle needs real SMS codes: add " +
+                    "--dart-define=REAL_OTP=true (RELEASE.md, step 7)."
         )
     }
 }

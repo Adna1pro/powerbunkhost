@@ -7,6 +7,7 @@ import 'package:powerbunkhost/models/app_user.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/services/public_charger_repository.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:powerbunkhost/widgets/block_person.dart';
 import 'package:powerbunkhost/widgets/host_requests.dart';
 import 'package:powerbunkhost/widgets/manage_charger_sheet.dart';
 import 'package:powerbunkhost/widgets/change_charger_sheet.dart';
@@ -61,7 +62,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final PublicChargerRepository _publicRepo;
   StreamSubscription<List<ChargeRequest>>? _reqSub;
   StreamSubscription<AppUser?>? _userSub;
-  List<ChargeRequest> _requests = const [];
+  StreamSubscription<Set<String>>? _blockSub;
+  List<ChargeRequest> _allRequests = const [];
+  Set<String> _blocked = const {};
+
+  /// Open requests from blocked drivers are hidden; finished ones stay, they
+  /// are the host's earnings.
+  List<ChargeRequest> get _requests => [
+    for (final ChargeRequest r in _allRequests)
+      if (!r.isOpen || !_blocked.contains(r.driverUid)) r,
+  ];
   List<Charger> _chargersNow = const [];
   bool _accepting = true;
   String _firstNow = '';
@@ -98,10 +108,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }, onError: (Object e) => debugPrint('User watch failed: $e'));
       _reqSub = _requestRepo.watchHosting(_uid).listen((list) {
         if (!mounted) return;
-        setState(() => _requests = list);
+        setState(() => _allRequests = list);
         _syncPublic();
         _popupNext();
       }, onError: (Object e) => debugPrint('Request watch failed: $e'));
+      _blockSub = _users.watchBlocked(_uid).listen((ids) {
+        if (!mounted) return;
+        setState(() => _blocked = ids);
+        _syncPublic();
+      }, onError: (Object e) => debugPrint('Blocked watch failed: $e'));
     }
     // Back from the first half of a change: go straight on with the second.
     final Charger? changed = context
@@ -164,6 +179,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (paid == null) return;
           await _requestRepo.done(r.id, amount: paid > 0 ? paid : null);
           if (mounted) _toast('Marked done.');
+        case HostAnswer.report:
+          await reportPerson(role: 'driver', requestId: r.id);
+        case HostAnswer.block:
+          final String who = r.driverName.isEmpty ? 'this driver' : r.driverName;
+          if (!await confirmBlock(context, who)) return;
+          await _users.block(_uid, r.driverUid);
+          if (r.isOpen) await _requestRepo.decline(r.id);
+          if (mounted) _toast('Blocked. You can undo this in Profile.');
       }
     } catch (e) {
       debugPrint('Answering request failed: $e');
@@ -187,6 +210,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (SupportLauncher.open == _openSupport) SupportLauncher.open = null;
     _stageSub?.cancel();
     _reqSub?.cancel();
+    _blockSub?.cancel();
     _userSub?.cancel();
     _focus.dispose();
     super.dispose();

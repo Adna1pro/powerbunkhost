@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
@@ -110,12 +111,34 @@ class UserRepository {
     return merged;
   }
 
-  /// Saves the mobile number (not verified yet: there is no SMS service).
-  Future<void> setPhone(String uid, String phoneE164) => _userRef(uid).set({
+  /// Saves the mobile number. [verified] = checked by SMS. [acceptedTerms] =
+  /// the person just agreed to the Terms and the Privacy Policy.
+  Future<void> setPhone(
+    String uid,
+    String phoneE164, {
+    bool verified = false,
+    bool acceptedTerms = false,
+  }) => _userRef(uid).set({
     'phone': phoneE164,
-    'phoneVerified': false,
+    'phoneVerified': verified,
+    if (acceptedTerms) 'termsAcceptedAt': FieldValue.serverTimestamp(),
     'updatedAt': FieldValue.serverTimestamp(),
   }, SetOptions(merge: true));
+
+  /// People this user blocked. Neither can send the other a request (see
+  /// notBlocked() in firestore.rules).
+  Stream<Set<String>> watchBlocked(String uid) => _userRef(uid)
+      .collection('blocked')
+      .snapshots()
+      .map((s) => {for (final d in s.docs) d.id});
+
+  Future<void> block(String uid, String otherUid) => _userRef(uid)
+      .collection('blocked')
+      .doc(otherUid)
+      .set({'blockedAt': FieldValue.serverTimestamp()});
+
+  Future<void> unblock(String uid, String otherUid) =>
+      _userRef(uid).collection('blocked').doc(otherUid).delete();
 
   /// Live updates: the UI rebuilds when the document changes.
   Stream<AppUser?> watchUser(String uid) => _userRef(
@@ -169,26 +192,84 @@ class UserRepository {
   Future<void> deleteNotification(String uid, String id) =>
       _userRef(uid).collection('notifications').doc(id).delete();
 
-  /// Deletes the user's notifications, saved stations and vehicles, then
-  /// users/{uid} itself. (Chargers: ChargerRepository.deleteAllChargers.)
+  /// "Delete account": everything about this person except their chargers
+  /// (ChargerRepository.deleteAllChargers).
+  ///
+  /// Charging requests are also the other person's history and the host's
+  /// earnings, so they stay with this person's details taken out.
   /// Firestore does not delete sub-collections by itself, so we do it here.
   Future<void> deleteUserData(String uid) async {
+    await _eraseFromRequests(uid);
+    await _deleteAll(
+      _db.collection('reports').where('uid', isEqualTo: uid),
+    );
+    try {
+      await _deleteAll(
+        _db.collectionGroup('events').where('uid', isEqualTo: uid),
+      );
+    } catch (e) {
+      // Needs the index in firestore.indexes.json. These are only counters
+      // under a random id, so a missing index must not stop the deletion.
+      debugPrint('Deleting logged views failed: $e');
+    }
     // 'sessions' = charges logged for Green impact. (A5)
     for (final String sub in const [
       'notifications',
       'saved',
       'vehicles',
       'sessions',
+      'blocked',
     ]) {
-      final docs = (await _userRef(uid).collection(sub).get()).docs;
-      for (var i = 0; i < docs.length; i += 400) {
-        final batch = _db.batch();
-        for (final d in docs.skip(i).take(400)) {
-          batch.delete(d.reference);
-        }
-        await batch.commit();
-      }
+      await _deleteAll(_userRef(uid).collection(sub));
     }
     await _userRef(uid).delete();
+  }
+
+  Future<void> _eraseFromRequests(String uid) async {
+    final requests = _db.collection('requests');
+    Future<void> erase(String role, Map<String, Object?> blank) async {
+      final docs = (await requests.where(role, isEqualTo: uid).get()).docs;
+      await _inBatches(docs, (batch, d) {
+        final Object? status = d.data()['status'];
+        batch.update(d.reference, {
+          ...blank,
+          if (status == 'pending' || status == 'accepted')
+            'status': 'cancelled',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      });
+    }
+
+    await erase('driverUid', const {
+      'driverUid': '',
+      'driverName': '',
+      'driverPhone': '',
+      'vehicle': '',
+      'note': '',
+    });
+    await erase('hostUid', const {
+      'hostUid': '',
+      'hostPhone': null,
+      'lat': null,
+      'lng': null,
+      'chargerName': 'Deleted charger',
+    });
+  }
+
+  Future<void> _deleteAll(Query<Map<String, dynamic>> q) async =>
+      _inBatches((await q.get()).docs, (b, d) => b.delete(d.reference));
+
+  /// A batch holds up to 500 writes.
+  Future<void> _inBatches(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    void Function(WriteBatch, QueryDocumentSnapshot<Map<String, dynamic>>) add,
+  ) async {
+    for (var i = 0; i < docs.length; i += 400) {
+      final batch = _db.batch();
+      for (final d in docs.skip(i).take(400)) {
+        add(batch, d);
+      }
+      await batch.commit();
+    }
   }
 }

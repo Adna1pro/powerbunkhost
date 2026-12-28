@@ -5,6 +5,10 @@
 /// ---------------------------------------------------------------------------
 library;
 
+/// true = real SMS codes (built with --dart-define=REAL_OTP=true). Play Store
+/// builds must have it; without it the code is always 123456.
+const bool kRealOtp = bool.fromEnvironment('REAL_OTP');
+
 abstract class OtpService {
   /// [phoneE164] looks like "+919876543210".
   Future<void> sendOtp(String phoneE164);

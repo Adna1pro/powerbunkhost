@@ -30,6 +30,7 @@ import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/services/session_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/auth_gate.dart';
+import 'package:powerbunkhost/widgets/update_gate.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -75,7 +76,7 @@ class PowerbunkHostApp extends StatelessWidget {
         // Real SMS once Firebase phone sign-in is set up:
         // flutter run --dart-define=REAL_OTP=true …
         Provider<OtpService>(
-          create: (_) => const bool.fromEnvironment('REAL_OTP')
+          create: (_) => kRealOtp
               ? FirebaseOtpService()
               : DemoOtpService(),
         ),
@@ -150,7 +151,10 @@ class PowerbunkHostApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildPbTheme(),
           builder: (context, child) =>
-              PbThemeScope(controller: theme, child: child!),
+              PbThemeScope(
+                controller: theme,
+                child: UpdateGate(child: child!),
+              ),
           home: const AuthGate(child: AppShell()),
         ),
       ),

@@ -8,6 +8,8 @@ const String kSupportEmail = 'powerbunk.connect@gmail.com';
 const String kWebsite = 'https://powerbunk-website-sigma.vercel.app';
 const String kPrivacyUrl = '$kWebsite/privacy';
 const String kTermsUrl = '$kWebsite/terms';
+const String kPlayStoreUrl =
+    'https://play.google.com/store/apps/details?id=com.powerbunk.app';
 
 /// Shown in the Support footer. Also in LICENSE and AndroidManifest.xml.
 const String kCopyright = '© 2026 Adithiya Natarajan. All rights reserved.';

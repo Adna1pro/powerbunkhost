@@ -8,9 +8,11 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/services/api/api_client.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/widgets/block_person.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:provider/provider.dart';
@@ -111,9 +113,16 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
       debugPrint('[request] send failed: $e');
       if (!mounted) return;
       setState(() => _sending = false);
+      final bool refused =
+          (e is FirebaseException && e.code == 'permission-denied') ||
+          (e is ApiException && e.status == 403);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't send the request. Check your connection."),
+        SnackBar(
+          content: Text(
+            refused
+                ? "This host can't take your request. Pick another charger."
+                : "Couldn't send the request. Check your connection.",
+          ),
         ),
       );
     }
@@ -325,6 +334,29 @@ class RequestStatusScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _block(BuildContext context, ChargeRequest r) async {
+    if (!await confirmBlock(context, 'this host') || !context.mounted) return;
+    final ScaffoldMessengerState snack = ScaffoldMessenger.of(context);
+    final RequestRepository requests = context.read<RequestRepository>();
+    try {
+      await context.read<UserRepository>().block(r.driverUid, r.hostUid);
+      if (r.isOpen) await requests.cancel(r.id);
+      snack.showSnackBar(
+        const SnackBar(
+          content: Text('Blocked. You can undo this in Profile.'),
+        ),
+      );
+      if (context.mounted) Navigator.of(context).maybePop();
+    } catch (e) {
+      debugPrint('[request] block failed: $e');
+      snack.showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't block. Check your connection."),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -376,6 +408,34 @@ class RequestStatusScreen extends StatelessWidget {
                           _Detail(label: 'Price', value: '₹${r.price}/kWh'),
                         if (r.amount != null)
                           _Detail(label: 'Paid', value: '₹${r.amount}'),
+                        if (r.hostUid.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              TextButton(
+                                onPressed: () => reportPerson(
+                                  role: 'host',
+                                  requestId: r.id,
+                                ),
+                                child: Text(
+                                  'Report host',
+                                  style: PbText.chip.copyWith(
+                                    color: PbColors.muted,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _block(context, r),
+                                child: Text(
+                                  'Block host',
+                                  style: PbText.chip.copyWith(
+                                    color: PbColors.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

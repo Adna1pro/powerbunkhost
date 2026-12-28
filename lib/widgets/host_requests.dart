@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:powerbunkhost/widgets/pb_dialog.dart';
 
 /// What the host did with a request.
-enum HostAnswer { accept, decline, done }
+enum HostAnswer { accept, decline, done, report, block }
 
 /// A request on the host screen: who, which charger, when, and the buttons
 /// for the next step (Accept / Decline, then Call / Done).
@@ -45,13 +45,37 @@ class HostRequestTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   pending ? '$who wants to charge' : '$who · accepted',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: PbText.input.copyWith(fontSize: 16),
                 ),
               ),
               const SizedBox(width: 8),
               ChargeLiveBadge(text: r.etaLabel, free: true),
+              if (r.driverUid.isNotEmpty)
+                PopupMenuButton<HostAnswer>(
+                  tooltip: 'Report or block',
+                  color: PbColors.sheet,
+                  icon: Icon(
+                    LucideIcons.ellipsisVertical300,
+                    size: 20,
+                    color: PbColors.muted,
+                  ),
+                  onSelected: (a) => onAnswer(r, a),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: HostAnswer.report,
+                      child: Text('Report driver', style: PbText.chip),
+                    ),
+                    PopupMenuItem(
+                      value: HostAnswer.block,
+                      child: Text(
+                        'Block driver',
+                        style: PbText.chip.copyWith(color: PbColors.error),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 3),
