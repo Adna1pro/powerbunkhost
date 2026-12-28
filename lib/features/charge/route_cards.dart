@@ -65,7 +65,7 @@ class RouteCards extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: i == picked
-              ? Border.all(color: PbColors.freeDot, width: 1.5)
+              ? Border.all(color: PbColors.brand, width: 1.5)
               : null,
         ),
         child: PbTapCard(

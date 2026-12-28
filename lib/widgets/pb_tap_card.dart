@@ -4,7 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// A plain card you can tap: no outline, a soft shadow. While touched it
-/// turns pale mint and sinks a little; it stays mint while [selected].
+/// turns grey and sinks a little; it stays grey while [selected].
 ///
 /// The builder gets `lit` (touched or selected) and `pressed`, so the
 /// content can change with it.
@@ -52,7 +52,7 @@ class PbTapCard extends StatelessWidget {
   }
 }
 
-/// The square tile that carries a row's icon. Neutral, or pale mint when
+/// The square tile that carries a row's icon. Neutral, or filled when
 /// [accent] is set (Powerbunk chargers, so they stand out in a list).
 class PbIconTile extends StatelessWidget {
   const PbIconTile(
@@ -66,7 +66,7 @@ class PbIconTile extends StatelessWidget {
   final IconData icon;
   final bool accent;
 
-  /// Its card is mint right now, so the tile turns to the card colour.
+  /// Its card is grey right now, so the tile turns to the card colour.
   final bool lit;
   final double size;
 
@@ -75,15 +75,15 @@ class PbIconTile extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: lit
-          ? PbColors.white
-          : (accent ? PbColors.mintTint : PbColors.backdrop),
+      color: accent
+          ? PbColors.brand
+          : (lit ? PbColors.white : PbColors.backdrop),
       borderRadius: BorderRadius.circular(size * 0.31),
     ),
     child: Icon(
       icon,
       size: size * 0.45,
-      color: accent ? PbColors.mintInk : PbColors.muted,
+      color: accent ? PbColors.onBrand : PbColors.muted,
     ),
   );
 }

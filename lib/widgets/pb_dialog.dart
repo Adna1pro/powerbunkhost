@@ -18,7 +18,7 @@ Future<T?> showPbDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: const Color(0x8C160E08),
+    barrierColor: const Color(0x8C0A0A0A),
     transitionDuration: still
         ? Duration.zero
         : const Duration(milliseconds: 280),

@@ -318,7 +318,7 @@ class _ActionPill extends StatelessWidget {
   final VoidCallback onTap;
   final bool active;
 
-  /// Filled brown: the main action (Directions).
+  /// Filled: the main action (Directions).
   final bool primary;
 
   @override

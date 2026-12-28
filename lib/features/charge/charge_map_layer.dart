@@ -119,7 +119,7 @@ Set<Polyline> buildRoutePolylines(
           0,
           (r.points.length * drawn).ceil().clamp(2, r.points.length),
         );
-  final Color outline = PbPalette.pick(Colors.white, const Color(0xFF0D0C0C));
+  final Color outline = PbPalette.pick(Colors.white, const Color(0xFF0A0A0B));
   Polyline line(
     String id,
     List<LatLng> points,

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart' show PbColors, PbPalette;
 
-/// Phase 2 tokens, brown and mint like PbColors. Old names are kept so existing
+/// Phase 2 tokens, black and white like PbColors. Old names are kept so existing
 /// screens compile; only the values changed.
 class Tk {
   static Color get primary => PbColors.brand;
@@ -10,12 +10,12 @@ class Tk {
   static Color get purple => PbColors.brand;
   static Color get indigo => PbColors.ink;
   static Color get text => PbColors.ink;
-  static Color get text2 => PbPalette.pick(const Color(0xFF6B6B6B), const Color(0xFFB3A99F));
-  static Color get inactive => PbPalette.pick(const Color(0xFF8A8A8A), const Color(0xFF9A8878));
-  static Color get border => PbPalette.pick(const Color(0xFFE5E5E5), const Color(0xFF6B4D35));
-  static Color get surface => PbPalette.pick(const Color(0xFFFFFFFF), PbColors.espresso);
+  static Color get text2 => PbPalette.pick(const Color(0xFF6B6B6B), const Color(0xFFA8A8AE));
+  static Color get inactive => PbPalette.pick(const Color(0xFF8A8A8A), const Color(0xFF8A8A8E));
+  static Color get border => PbPalette.pick(const Color(0xFFE5E5E5), const Color(0xFF34343A));
+  static Color get surface => PbColors.white;
   static Color get surface2 => PbColors.backdrop;
-  static Color get disabled => PbPalette.pick(const Color(0xFFB5B5B5), const Color(0xFF7D6A5B));
+  static Color get disabled => PbPalette.pick(const Color(0xFFB5B5B5), const Color(0xFF5A5A5A));
 
   /// Was a red-to-purple gradient. Now solid brand (both ends the same).
   static LinearGradient get cta => LinearGradient(

@@ -7,7 +7,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart'
     show BitmapDescriptor;
 
 // Change these to restyle the "you are here" dot. Same blue as Google Maps,
-// so it never looks like a charger pin (those are brown and mint).
+// so it never looks like a charger pin (those are black).
 const Color _dot = Color(0xFF4285F4); // Google blue
 const Color _halo = Color(0x2E4285F4); // soft light-blue ring around the dot
 const Color _beamNear = Color(0x804285F4);

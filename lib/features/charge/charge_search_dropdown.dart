@@ -244,7 +244,7 @@ class _DropdownRow extends StatelessWidget {
     this.strong = false,
   });
 
-  /// Icon in a brown circle (the "understood" row).
+  /// Icon in a filled circle (the "understood" row).
   final bool iconFill;
   final bool strong;
   final IconData icon;
