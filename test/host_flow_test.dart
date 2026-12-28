@@ -91,15 +91,12 @@ Charger _charger(
   pendingChange: change,
 );
 
-const p2.Photo _photo = p2.Photo(path: 'x.jpg', state: p2.PhotoState.ok);
-
 p2.Registration _filled({
   String name = 'Green Leaf Cafe',
   p2.RegStatus status = p2.RegStatus.corrections,
 }) => p2.Registration(
   name: name,
   vehicles: const {'4w'},
-  parking: const [_photo],
   common: const p2.Availability(mode: p2.AvMode.set, days: {0, 1}),
   status: status,
   chargers: const [
@@ -108,7 +105,6 @@ p2.Registration _filled({
       p1: p2.Phase1Charger.wallbox,
       cat: p2.ChargerCat.acWallbox,
       conn: ['type2'],
-      photos: [_photo],
       price: 13,
       serial: 'PB12345',
       guns: [Gun(id: 'A', connector: 'type2')],
@@ -362,7 +358,7 @@ void main() {
     expect(choice, ChangeChoice.discard);
   });
 
-  group('the seven steps', () {
+  group('the six steps', () {
     Future<void> pump(
       WidgetTester t,
       _Answers answers, {
@@ -415,7 +411,6 @@ void main() {
         await pump(t, answers, size: size);
         for (final String title in [
           'Tell us about your place',
-          'Show drivers your spot',
           'Which plug do you have?',
           'Set your price',
           'When can drivers come?',
@@ -435,7 +430,7 @@ void main() {
     testWidgets('Edit on the last step comes back to it', (t) async {
       final answers = _Answers(_filled());
       await pump(t, answers, size: const Size(390, 1200));
-      for (int i = 0; i < 7; i++) {
+      for (int i = 0; i < 6; i++) {
         await next(t);
       }
       await t.tap(find.bySemanticsLabel('Edit Open'));
@@ -453,7 +448,7 @@ void main() {
     testWidgets("When I'm free skips the hours", (t) async {
       final answers = _Answers(_filled());
       await pump(t, answers);
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < 3; i++) {
         await next(t);
       }
       await t.tap(find.text("When I'm free"));
@@ -470,7 +465,6 @@ void main() {
             p2.Charger(
               id: 'c1',
               p1: p2.Phase1Charger.socket,
-              photos: [_photo],
             ),
           ],
         ),
@@ -481,7 +475,6 @@ void main() {
         charger: _charger('a', kind: ChargerKind.homeSocket),
         size: const Size(390, 1200),
       );
-      await next(t);
       await next(t);
       expect(find.text('Which socket do you have?'), findsOneWidget);
       expect(enabled(t), isFalse);

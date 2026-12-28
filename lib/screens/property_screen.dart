@@ -46,10 +46,10 @@ class PropertyScreen extends StatelessWidget {
             const SizedBox(height: 16),
             PbTip(
               s.property == PropertyType.commercial
-                  ? "This was a home charger. We'll ask for the price, hours, "
-                        'photos and place details again.'
+                  ? "This was a home charger. We'll ask for the price, hours "
+                        'and place details again.'
                   : "This was a business charger. We'll ask for the price, "
-                        'hours, photos and place details again.',
+                        'hours and place details again.',
             ),
           ],
         ],

@@ -26,7 +26,7 @@ const Map<String, IconData> _more = {
   'outdoor': LucideIcons.trees300,
 };
 
-/// Step 6: what drivers can use. All optional.
+/// Step 5: what drivers can use. All optional.
 class AmenitiesScreen extends ConsumerWidget {
   const AmenitiesScreen({super.key});
 
@@ -38,7 +38,7 @@ class AmenitiesScreen extends ConsumerWidget {
         .where((id) => !_main.containsKey(id))
         .toList();
     return StepLayout(
-      step: 6,
+      step: 5,
       title: 'What can drivers use here?',
       description: 'Pick any you have. Nothing here? Just continue.',
       onNext: () => leave(context, ref, '/review'),

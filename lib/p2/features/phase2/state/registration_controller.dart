@@ -37,18 +37,6 @@ String? missingFor(Registration r) {
   if (!nameOk(r.name)) return 'Give your place a name, at least 3 characters.';
   if (r.vehicles.isEmpty) return 'Pick what can park at your place.';
   if (r.chargers.isEmpty) return 'Add a charger first.';
-  final photoSets = [r.parking, for (final c in r.chargers) c.photos];
-  if (photoSets.any((p) => p.isEmpty)) {
-    return 'Add at least 1 photo of your charger and 1 of the parking spot.';
-  }
-  if (photoSets.expand((p) => p).any((x) => x.state == PhotoState.uploading)) {
-    return 'Adding your photos. This takes a moment.';
-  }
-  if (photoSets.any(
-    (p) => p.length > 3 || p.any((x) => x.state != PhotoState.ok),
-  )) {
-    return "One of your photos didn't load. Tap Edit next to Photos.";
-  }
   for (final c in r.chargers) {
     if (c.cat == null) {
       return switch (c.p1) {
@@ -184,16 +172,6 @@ class RegistrationController extends Notifier<Registration> {
     _set(state.copyWith(chargers: l));
   }
 
-  List<Photo> _photos(int ci) => ci < 0 ? state.parking : state.chargers[ci].photos;
-
-  void _setPhotos(int ci, List<Photo> l) {
-    if (ci < 0) {
-      _set(state.copyWith(parking: l));
-    } else {
-      _chg(ci, (c) => c.copyWith(photos: l));
-    }
-  }
-
   // ---------- step 1 ----------
   void setName(String v) => _set(state.copyWith(name: v));
 
@@ -207,45 +185,6 @@ class RegistrationController extends Notifier<Registration> {
     if (state.status == RegStatus.p1Review || state.status == RegStatus.p1Approved) {
       _set(state.copyWith(status: RegStatus.draft));
     }
-  }
-
-  // ---------- photos ----------
-  void addPhoto(int ci, String path, [int? replaceIdx]) {
-    final list = List<Photo>.of(_photos(ci));
-    final p = Photo(path: path, state: PhotoState.uploading);
-    int idx;
-    if (replaceIdx != null && replaceIdx >= 0 && replaceIdx < list.length) {
-      list[replaceIdx] = p;
-      idx = replaceIdx;
-    } else {
-      list.add(p);
-      idx = list.length - 1;
-    }
-    _setPhotos(ci, list);
-    Future.delayed(const Duration(milliseconds: 1100), () {
-      if (ci >= state.chargers.length) return;
-      final cur = _photos(ci);
-      if (idx >= cur.length || cur[idx].path != path || cur[idx].state != PhotoState.uploading) return;
-      final n = List<Photo>.of(cur);
-      n[idx] = Photo(
-        path: path,
-        state: ref.read(offlineProvider) ? PhotoState.failed : PhotoState.ok,
-      );
-      _setPhotos(ci, n);
-    });
-  }
-
-  void removePhoto(int ci, int idx) {
-    final l = List<Photo>.of(_photos(ci));
-    if (idx < 0 || idx >= l.length) return;
-    l.removeAt(idx);
-    _setPhotos(ci, l);
-  }
-
-  void retryPhoto(int ci, int idx) {
-    final l = _photos(ci);
-    if (idx < 0 || idx >= l.length) return;
-    addPhoto(ci, l[idx].path, idx);
   }
 
   // ---------- compatibility ----------

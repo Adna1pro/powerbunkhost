@@ -114,8 +114,8 @@ class _FacilityScreenState extends State<FacilityScreen> {
           if (s.kindChanged) ...[
             const SizedBox(height: 16),
             const PbTip(
-              "This is a different charger. We'll ask for the price, hours, "
-              'photos and place details again.',
+              "This is a different charger. We'll ask for the price, hours "
+              'and place details again.',
             ),
           ],
         ],

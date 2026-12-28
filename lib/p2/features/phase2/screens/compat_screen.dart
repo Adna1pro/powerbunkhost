@@ -11,7 +11,7 @@ import '../widgets/charger_summary_card.dart';
 import '../widgets/guns_section.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 3: the socket, power or plug, how many cables, and the serial.
+/// Step 2: the socket, power or plug, how many cables, and the serial.
 class CompatScreen extends ConsumerWidget {
   const CompatScreen({super.key, required this.index});
 
@@ -58,7 +58,7 @@ class CompatScreen extends ConsumerWidget {
         );
 
     return StepLayout(
-      step: 3,
+      step: 2,
       title: isSocket
           ? 'Which socket do you have?'
           : isDc

@@ -47,7 +47,7 @@ class OnboardingHeader extends StatelessWidget {
             width: 96,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text('Step $step of 7',
+              child: Text('Step $step of 6',
                   maxLines: 1, softWrap: false, style: Ts.hint.copyWith(fontWeight: FontWeight.w500)),
             ),
           ),

@@ -71,7 +71,7 @@ class ChangeChargerSheet extends StatelessWidget {
                   const _Part(
                     LucideIcons.list300,
                     'Then, the details',
-                    'Name, photos, plug, price, hours and extras',
+                    'Name, plug, price, hours and extras',
                   ),
                   const SizedBox(height: 14),
                   _Part(
