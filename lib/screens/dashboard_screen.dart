@@ -9,7 +9,7 @@ import 'package:powerbunkhost/services/public_charger_repository.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/widgets/host_requests.dart';
 import 'package:powerbunkhost/widgets/manage_charger_sheet.dart';
-import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
+import 'package:powerbunkhost/widgets/change_charger_sheet.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/p2/phase1_bridge.dart';
 import 'dart:async';
@@ -103,6 +103,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _syncPublic();
         _popupNext();
       }, onError: (Object e) => debugPrint('Request watch failed: $e'));
+    }
+    // Back from the first half of a change: go straight on with the second.
+    final Charger? changed = context
+        .read<OnboardingState>()
+        .takeChangedCharger();
+    if (changed != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openPhase2(changed);
+      });
     }
   }
 
@@ -209,17 +218,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  void _openDetails(Charger c) => Phase2Host.open(
+  /// The next step of a charger: its details the first time, or a change
+  /// once they were sent. Opening the sent details directly would edit what
+  /// drivers see while the host is still typing.
+  void _openDetails(Charger c) =>
+      c.isSubmitted ? _change(c) : _openPhase2(c);
+
+  void _openPhase2(Charger c) => Phase2Host.open(
     Navigator.of(context),
     data: phase1DataFor(c, _lastPhone),
-    registration: FirestoreRegistrationRepository(
-      powerbunkDb()
-          .collection('users')
-          .doc(_uid)
-          .collection('chargers')
-          .doc(c.id),
-    ),
+    registration: c.isSubmitted
+        ? ChargerChangeRepository(_repo, _uid, c.id)
+        : FirestoreRegistrationRepository(
+            powerbunkDb()
+                .collection('users')
+                .doc(_uid)
+                .collection('chargers')
+                .doc(c.id),
+          ),
   );
+
+  /// Changing a charger always runs both halves again: property, type and
+  /// location first, then Phase 2 (see [takeChangedCharger] in initState).
+  Future<void> _change(Charger c) async {
+    if (!c.canChange) {
+      _toast(c.statusHint);
+      return;
+    }
+    final ChangeChoice? choice = await showChangeChargerSheet(context, c);
+    if (!mounted) return;
+    switch (choice) {
+      case ChangeChoice.start:
+        context.read<OnboardingState>().startEditCharger(c);
+      case ChangeChoice.discard:
+        try {
+          await _repo.discardChange(_uid, c.id);
+          if (mounted) _toast('Your changes were thrown away.');
+        } catch (e) {
+          debugPrint('Discarding a change failed: $e');
+          if (mounted) _toast("Couldn't do that. Check your connection.");
+        }
+      case null:
+        break;
+    }
+  }
 
   /// Support is a normal page now, not a tab. Opened from Profile and from
   /// the PB logo on Charge.
@@ -333,8 +375,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
     if (!mounted) return;
     if (result == 'edit') {
-      // Re-runs property > facility > location, filled in with this charger.
-      context.read<OnboardingState>().startEditCharger(c);
+      _change(c);
     } else if (result == 'manage') {
       _manage(c);
     } else if (result == 'deleted') {
@@ -359,16 +400,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         uid: _uid,
       ),
     );
-    if (!mounted || r != 'details') return;
-    final bool ok = await showPbConfirm(
-      context,
-      title: 'Change charger details?',
-      message:
-          'When you submit, your charger goes back to In review. '
-          'Drivers will not see it until the team verifies it again.',
-      confirmLabel: 'Continue',
-    );
-    if (ok && mounted) _openDetails(c);
+    if (mounted && r == 'details') _change(c);
   }
 
   void _toast(String text) {
@@ -378,13 +410,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.brand,
-          // On the Host tab, float above the + button. (H5)
-          margin: EdgeInsets.fromLTRB(
-            24,
-            0,
-            24,
-            context.read<OnboardingState>().tab == HomeTab.host ? 96 : 24,
-          ),
+          margin: const EdgeInsets.all(24),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),

@@ -6,7 +6,8 @@ import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/widgets/charger_status_badge.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-/// One charger: name, address, status, and two round actions.
+/// One charger: name, address, the status it has now with what that
+/// means, and the host's next step if there is one.
 class ChargerCard extends StatelessWidget {
   const ChargerCard({
     super.key,
@@ -25,115 +26,103 @@ class ChargerCard extends StatelessWidget {
   final VoidCallback onMap;
   final VoidCallback onDetails;
 
-  String? get _detailsLabel => switch (charger.stage) {
-    ChargerStage.addDetails => 'Add details to go live',
-    ChargerStage.detailsInProgress => 'Continue details',
-    _ => null,
+  /// The next step, when it is the host's turn.
+  String? get _nextStep => switch (charger.stage) {
+    ChargerStage.addDetails ||
+    ChargerStage.detailsInProgress => 'Finish adding it',
+    ChargerStage.changesNeeded => 'Fix it',
+    _ => charger.pendingChange != null && charger.canChange
+        ? 'Finish your changes'
+        : null,
   };
 
   @override
   Widget build(BuildContext context) {
-    final String? detailsLabel = _detailsLabel;
-    return Material(
-      color: PbColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PbRadii.card),
-        side: BorderSide(color: PbColors.line),
+    final String? nextStep = _nextStep;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(PbRadii.row),
+        boxShadow: PbColors.cardShadow,
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PbRadii.card),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+      child: Material(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(PbRadii.row),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(PbRadii.row),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: PbText.family,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                        letterSpacing: -0.3,
-                        color: PbColors.ink,
-                      ),
-                    ),
-                    if (address.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Row(
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(LucideIcons.mapPin300,
-                              size: 14, color: PbColors.muted),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
+                          Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: PbText.input.copyWith(
+                              height: 1.25,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          if (address.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
                               address,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: PbText.bodySmall,
                             ),
-                          ),
+                          ],
                         ],
                       ),
-                    ],
-                    const SizedBox(height: 10),
-                    if (ChargerStatusTrack.fits(charger))
-                      ChargerStatusTrack(charger: charger)
-                    else
-                      ChargerStatusBadge(charger: charger),
-                    if (detailsLabel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: PbPressable(
-                          onTap: onDetails,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: PbColors.brand,
-                              borderRadius:
-                              BorderRadius.circular(PbRadii.chip),
-                            ),
-                            child: Text(
-                              detailsLabel,
-                              style: TextStyle(
-                                fontFamily: PbText.family,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: PbColors.onBrand,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _RoundAction(
+                      icon: LucideIcons.mapPin300,
+                      label: 'Show on map',
+                      onTap: onMap,
+                    ),
+                    const SizedBox(width: 8),
+                    _RoundAction(
+                      icon: LucideIcons.pencil300,
+                      label: 'Edit charger',
+                      onTap: onTap,
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                children: [
-                  _RoundAction(
-                    icon: LucideIcons.mapPin300,
-                    label: 'Show on map',
-                    onTap: onMap,
-                    filled: true,
-                  ),
-                  const SizedBox(height: 8),
-                  _RoundAction(
-                    icon: LucideIcons.pencil300,
-                    label: 'Edit charger',
-                    onTap: onTap,
+                const SizedBox(height: 12),
+                ChargerStatusBadge(charger: charger),
+                const SizedBox(height: 8),
+                Text(charger.statusHint, style: PbText.bodySmall),
+                if (nextStep != null) ...[
+                  const SizedBox(height: 12),
+                  PbPressable(
+                    onTap: onDetails,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 13,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PbColors.brand,
+                        borderRadius: BorderRadius.circular(PbRadii.chip),
+                      ),
+                      child: Text(
+                        nextStep,
+                        style: PbText.button.copyWith(fontSize: 15),
+                      ),
+                    ),
                   ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -146,13 +135,11 @@ class _RoundAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.filled = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -162,17 +149,16 @@ class _RoundAction extends StatelessWidget {
       child: PbPressable(
         onTap: onTap,
         child: Container(
-          width: 36,
-          height: 36,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
-            color: filled ? PbColors.brand : PbColors.white,
+            color: PbColors.backdrop,
             shape: BoxShape.circle,
-            border: filled ? null : Border.all(color: PbColors.line),
           ),
           child: Icon(
             icon,
-            size: 16,
-            color: filled ? PbColors.onBrand : PbColors.ink,
+            size: 18,
+            color: PbColors.ink,
           ),
         ),
       ),

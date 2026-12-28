@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/charger_change.dart';
 import 'package:powerbunkhost/models/open_hours.dart';
 
 enum ChargerKind { homeSocket, acCharger, portable, dcFast, evCharger }
@@ -60,6 +61,7 @@ class Charger {
     this.gunCount = 0,
     this.gunPlugs = const [],
     this.hours,
+    this.pendingChange,
   });
 
   /// Values of the "status" field. Hosts can only move a charger to
@@ -116,6 +118,35 @@ class Charger {
   /// Opening hours from the Phase 2 details (null = not set / any time).
   final OpenHours? hours;
 
+  /// A change the host started but has not sent yet (the "draft" field).
+  /// Drivers keep seeing the current details until it is sent.
+  final ChargerBasics? pendingChange;
+
+  /// The Phase 2 details were sent at least once.
+  bool get isSubmitted => detailsVersion >= 2;
+
+  /// The team closed this charger: the rules let nobody but them reopen it.
+  bool get canChange =>
+      stage != ChargerStage.rejected && stage != ChargerStage.suspended;
+
+  /// This charger with other basics, e.g. to open Phase 2 for a change.
+  Charger withBasics(ChargerBasics b) => Charger(
+    id: id,
+    kind: b.kind,
+    property: b.property,
+    lat: b.lat,
+    lng: b.lng,
+    addressTitle: b.addressTitle,
+    addressSubtitle: b.addressSubtitle,
+    locality: b.locality,
+    seq: seq,
+    customName: customName,
+    createdAt: createdAt,
+    status: status,
+    detailsVersion: detailsVersion,
+    live: live,
+  );
+
   /// What drivers can plug in: the guns, or a guess from the type.
   List<String> get plugs {
     if (gunPlugs.isNotEmpty) return gunPlugs;
@@ -153,19 +184,40 @@ class Charger {
     return done ? ChargerStage.finalCheck : ChargerStage.review;
   }
 
-  /// Text shown on the badge. One ladder everywhere: Draft → In review →
-  /// Live, plus Needs changes / Paused. Display only: the stored status
+  /// Text shown on the badge: only where the charger is now, never the
+  /// whole ladder. [statusHint] says what happens next. Display only: the stored status
   /// values are unchanged, so old data and the admin panel keep working.
   /// (H3)
   String get statusLabel => switch (stage) {
-    ChargerStage.addDetails || ChargerStage.detailsInProgress => 'Draft',
+    ChargerStage.addDetails || ChargerStage.detailsInProgress =>
+      'Not finished',
     ChargerStage.review || ChargerStage.finalCheck => 'In review',
     ChargerStage.verified => 'Paused',
     ChargerStage.live => 'Live',
-    ChargerStage.changesNeeded => 'Needs changes',
+    ChargerStage.changesNeeded => 'Needs a fix',
     ChargerStage.rejected => 'Not approved',
     ChargerStage.suspended => 'Paused',
   };
+
+  /// One plain sentence under the badge: what it means for the host.
+  String get statusHint {
+    final String team = (note ?? '').trim();
+    return switch (stage) {
+      ChargerStage.addDetails || ChargerStage.detailsInProgress =>
+        'Add the rest of the details to go live.',
+      ChargerStage.review || ChargerStage.finalCheck =>
+        "We're checking your details. We'll tell you when it's live.",
+      ChargerStage.verified =>
+        "Drivers can't see it. Turn it on again when you're ready.",
+      ChargerStage.live => 'Drivers can find and request it.',
+      ChargerStage.changesNeeded =>
+        team.isEmpty ? 'Please check your details and send them again.' : team,
+      ChargerStage.rejected =>
+        team.isEmpty ? "We couldn't approve this charger." : team,
+      ChargerStage.suspended =>
+        team.isEmpty ? 'We paused this charger. Please contact support.' : team,
+    };
+  }
 
   /// "Adithiya's Home Socket 2 at Besant Nagar".
   /// [firstName] comes from the user's profile and may be empty.
@@ -240,6 +292,7 @@ class Charger {
       gunCount: rawGuns is List ? rawGuns.length : 0,
       gunPlugs: gunPlugs,
       hours: OpenHours.fromMap(dm['common']),
+      pendingChange: ChargerBasics.fromMap(d['draft']),
     );
   }
 

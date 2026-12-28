@@ -106,7 +106,13 @@ class _PbButtonState extends State<PbButton> {
                       Icon(widget.icon, size: 20, color: PbColors.onBrand),
                       const SizedBox(width: 8),
                     ],
-                    Text(widget.label, style: PbText.button),
+                    // Shrinks instead of spilling out with large text.
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(widget.label, style: PbText.button),
+                      ),
+                    ),
                   ],
                 ),
               ),

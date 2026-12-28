@@ -335,13 +335,27 @@ class Phase1Data {
   );
 }
 
-/// Vehicle type id → the label the host picked it by. Shared by the
-/// Property details step and Review, so both say the same words. (H14)
+/// Vehicle type id → the label the host picked it by. Shared by the first
+/// step and Review, so both say the same words. (H14)
 const Map<String, String> kVehicleTypeLabels = {
-  '2w': 'Two-wheelers',
-  '3w': 'Three-wheelers',
+  '2w': 'Bikes and scooters',
+  '3w': 'Autos',
   '4w': 'Cars',
-  'van': 'Delivery vans',
+  'van': 'Vans',
   'truck': 'Trucks',
   'bus': 'Buses',
+};
+
+/// Amenity id → its label. An id that isn't here was typed by the host.
+const Map<String, String> kAmenityLabels = {
+  'washroom': 'Toilet',
+  'snacks': 'Food and drinks',
+  'waiting': 'Place to sit',
+  'wifi': 'Wi-Fi',
+  'water': 'Drinking water',
+  'cctv': 'CCTV',
+  'covered': 'Covered parking',
+  'restaurant': 'Restaurant',
+  'wheelchair': 'Wheelchair access',
+  'outdoor': 'Outdoor seating',
 };

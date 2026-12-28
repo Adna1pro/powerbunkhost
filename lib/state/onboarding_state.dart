@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/models/charger_change.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
@@ -122,6 +123,18 @@ class OnboardingState extends ChangeNotifier {
   Charger? _editing;
   bool get isEditing => _editing != null;
 
+  /// The host picked another kind of place, or another charger, than this
+  /// charger has now: the rest of the questions start empty.
+  bool get propertyChanged =>
+      _editing != null &&
+      _property != null &&
+      _property!.name != _editing!.property;
+  bool get kindChanged =>
+      _editing != null &&
+      _facility != null &&
+      (_facility == FacilityType.socket || _charger != null) &&
+      _kindFromSelection() != _editing!.kind;
+
   HomeTab _tab = HomeTab.charge;
   HomeTab get tab => _tab;
 
@@ -155,6 +168,14 @@ class OnboardingState extends ChangeNotifier {
       debugPrint('Saving default tab failed: $e');
     }
   }
+
+  /// The Driver / Host switch in Profile: shows that side now, and opens the
+  /// app on it next time.
+  void switchTo(HomeTab t) {
+    setTab(t);
+    setDefaultTab(t);
+  }
+
   void setTab(HomeTab t) {
     if (t == _tab) return;
     _tab = t;
@@ -199,10 +220,15 @@ class OnboardingState extends ChangeNotifier {
     goTo(OnboardingStep.property, forward: true);
   }
 
-  /// "Change details" on a charger: the same three screens, already filled
-  /// in with that charger's property, type and location.
-  void startEditCharger(Charger c) {
-    _editing = c;
+  /// "Change" on a charger: the same three screens, already filled in with
+  /// that charger's property, type and location (or with the change the host
+  /// started earlier), then Phase 2.
+  void startEditCharger(Charger original) {
+    _editing = original;
+    final ChargerBasics? pending = original.pendingChange;
+    final Charger c = pending == null
+        ? original
+        : original.withBasics(pending);
     _addingAnother = false;
 
     _property = c.property == 'commercial'
@@ -352,14 +378,16 @@ class OnboardingState extends ChangeNotifier {
     }
   }
 
-  Charger? _newCharger;
+  Charger? _changedCharger;
 
-  /// The charger just added, handed out once so Phase 2 can open for it.
-  Charger? takeNewCharger() {
-    final c = _newCharger;
-    _newCharger = null;
+  /// The charger whose first half was just changed, handed out once so the
+  /// host home can go straight on with Phase 2.
+  Charger? takeChangedCharger() {
+    final c = _changedCharger;
+    _changedCharger = null;
     return c;
   }
+
   /// Saves the charger: a new one, or the changes to the one being edited.
   /// true = saved, false = failed (user can retry).
   Future<bool> listCharger() async {
@@ -383,19 +411,21 @@ class OnboardingState extends ChangeNotifier {
 
       final editing = _editing;
       if (editing != null) {
-        await chargers.updateCharger(
+        _changedCharger = await chargers.startChange(
           fb.uid,
           editing.id,
-          kind: _kindFromSelection(),
-          property: _property?.name ?? 'individual',
-          lat: _center.latitude,
-          lng: _center.longitude,
-          addressTitle: _locTitle,
-          addressSubtitle: _locSubtitle,
-          locality: locality,
+          ChargerBasics(
+            kind: _kindFromSelection(),
+            property: _property?.name ?? 'individual',
+            lat: _center.latitude,
+            lng: _center.longitude,
+            addressTitle: _locTitle,
+            addressSubtitle: _locSubtitle,
+            locality: locality,
+          ),
         );
       } else {
-        _newCharger = await chargers.addCharger(
+        await chargers.addCharger(
           fb.uid,
           kind: _kindFromSelection(),
           property: _property?.name ?? 'individual',

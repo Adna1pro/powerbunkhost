@@ -10,7 +10,6 @@ import 'screens/compat_screen.dart';
 import 'screens/price_screen.dart';
 import 'screens/availability_screen.dart';
 import 'screens/availability_days_screen.dart';
-import 'screens/flexible_screen.dart';
 import 'screens/amenities_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/done_screen.dart';
@@ -20,7 +19,8 @@ final fromReviewProvider = StateProvider<bool>((_) => false);
 void leave(BuildContext c, WidgetRef ref, String next) {
   if (ref.read(fromReviewProvider)) {
     ref.read(fromReviewProvider.notifier).state = false;
-    c.go('/review');
+    // Back to the review that is already open, so its Back still works.
+    Navigator.of(c).popUntil((r) => r.settings.name == '/review' || r.isFirst);
   } else { c.push(next); }
 }
 void goAfterPhotos(BuildContext c, WidgetRef ref) {
@@ -64,7 +64,12 @@ void goPrice(BuildContext c, WidgetRef ref, int from) {
   leave(c, ref, '/avail');
 }
 void goAvail(BuildContext c, WidgetRef ref) {
-  c.push(ref.read(regProvider).common.mode == AvMode.set ? '/availA' : '/availB');
+  // "When I'm free" has nothing more to choose.
+  if (ref.read(regProvider).common.mode == AvMode.set) {
+    c.push('/availA');
+  } else {
+    leave(c, ref, '/amen');
+  }
 }
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(initialLocation: '/prop', routes: [
@@ -76,7 +81,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     GoRoute(path: '/price/:i', builder: (_, s) => PriceScreen(index: int.parse(s.pathParameters['i']!))),
     GoRoute(path: '/avail', builder: (_, __) => const AvailabilityScreen()),
     GoRoute(path: '/availA', builder: (_, __) => const AvailabilityDaysScreen()),
-    GoRoute(path: '/availB', builder: (_, __) => const FlexibleScreen()),
     GoRoute(path: '/amen', builder: (_, __) => const AmenitiesScreen()),
     GoRoute(path: '/review', builder: (_, __) => const ReviewScreen()),
     GoRoute(path: '/done', builder: (_, __) => const DoneScreen()),

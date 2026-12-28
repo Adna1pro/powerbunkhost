@@ -11,7 +11,13 @@ import 'gun_actions.dart';
 bool pending(Charger c) => c.cat == null && c.idStatus == IdStatus.pending;
 
 bool connectorComplete(Charger c) => c.conn.isNotEmpty &&
-    (!c.conn.contains('other') || c.otherConnector.trim().isNotEmpty);
+    (!c.conn.contains('other') || c.otherConnector.trim().length >= 3);
+
+/// At least 3 characters and 2 letters, in any language, so "a" or "12"
+/// doesn't pass as a name.
+bool nameOk(String v) =>
+    v.trim().length >= 3 &&
+    RegExp(r'\p{L}', unicode: true).allMatches(v).length >= 2;
 
 bool gate(Charger c) {
   if (pending(c)) return !c.seen;
@@ -25,15 +31,59 @@ bool gate(Charger c) {
   return needsCat || (needsConn.contains(c.p1) && !connectorComplete(c));
 }
 
-bool ready(Registration r) {
-  bool photosOk(List<Photo> p) => p.isNotEmpty && p.length <= 3 && p.every((x) => x.state == PhotoState.ok);
-  return r.name.trim().isNotEmpty && r.vehicles.isNotEmpty && photosOk(r.parking) && r.chargers.isNotEmpty && r.common.valid && r.chargers.every((c) {
-    if (!photosOk(c.photos) || c.cat == null || c.price == null) return false;
+/// The first thing still needed before the answers can be sent, in words the
+/// host can act on. Null = nothing.
+String? missingFor(Registration r) {
+  if (!nameOk(r.name)) return 'Give your place a name, at least 3 characters.';
+  if (r.vehicles.isEmpty) return 'Pick what can park at your place.';
+  if (r.chargers.isEmpty) return 'Add a charger first.';
+  final photoSets = [r.parking, for (final c in r.chargers) c.photos];
+  if (photoSets.any((p) => p.isEmpty)) {
+    return 'Add at least 1 photo of your charger and 1 of the parking spot.';
+  }
+  if (photoSets.expand((p) => p).any((x) => x.state == PhotoState.uploading)) {
+    return 'Adding your photos. This takes a moment.';
+  }
+  if (photoSets.any(
+    (p) => p.length > 3 || p.any((x) => x.state != PhotoState.ok),
+  )) {
+    return "One of your photos didn't load. Tap Edit next to Photos.";
+  }
+  for (final c in r.chargers) {
+    if (c.cat == null) {
+      return switch (c.p1) {
+        Phase1Charger.socket =>
+          'Pick your socket to send this. Tap Edit next to Plug.',
+        Phase1Charger.unknown =>
+          'We need to know your charger type to go on. Write to us from '
+              'Support and we will help.',
+        _ => 'Pick how powerful your charger is. Tap Edit next to Plug.',
+      };
+    }
+    final socket =
+        c.cat == ChargerCat.socket6a || c.cat == ChargerCat.socket16a;
+    if (!socket && !connectorComplete(c)) {
+      return 'Pick your plug. Tap Edit next to Plug.';
+    }
+    final String? guns = gunsAndSerialMissing(c);
+    if (guns != null) return guns;
     final spec = ChargerConfig.of(c.cat!);
-    final socket = c.cat == ChargerCat.socket6a || c.cat == ChargerCat.socket16a;
-    return c.price! >= spec.min && c.price! <= spec.max && (socket || connectorComplete(c)) && gunsAndSerialOk(c) && (c.override == null || c.override!.valid);
-  });
+    if (c.price == null || c.price! < spec.min || c.price! > spec.max) {
+      return 'Set your price. Tap Edit next to Price.';
+    }
+    if (!(c.override?.valid ?? true)) return 'Check your days and hours.';
+  }
+  if (!r.common.valid) return 'Choose when drivers can come.';
+  return null;
 }
+
+bool ready(Registration r) => missingFor(r) == null;
+
+/// Not sent yet, or sent back to the host.
+bool canSubmit(Registration r) =>
+    r.status == RegStatus.draft ||
+    r.status == RegStatus.corrections ||
+    r.status == RegStatus.p1Approved;
 
 // ---------- providers ----------
 final offlineProvider = StateProvider<bool>((_) => false);
@@ -112,11 +162,7 @@ class RegistrationController extends Notifier<Registration> {
 
   /// Submit for the team's final check. true = saved on the server.
   Future<bool> submitNow() async {
-    if (!ready(state) ||
-        !{RegStatus.draft, RegStatus.corrections, RegStatus.p1Approved}
-            .contains(state.status)) {
-      return false;
-    }
+    if (!ready(state) || !canSubmit(state)) return false;
     final Registration before = state;
     _adopt(state.copyWith(status: RegStatus.finalReview, clearCorrection: true));
     try {

@@ -7,6 +7,7 @@ import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/option_row.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
+import 'package:powerbunkhost/widgets/pb_tip.dart';
 import 'package:powerbunkhost/widgets/selection_card.dart';
 import 'package:provider/provider.dart';
 
@@ -110,6 +111,13 @@ class _FacilityScreenState extends State<FacilityScreen> {
             )
                 : const SizedBox(width: double.infinity),
           ),
+          if (s.kindChanged) ...[
+            const SizedBox(height: 16),
+            const PbTip(
+              "This is a different charger. We'll ask for the price, hours, "
+              'photos and place details again.',
+            ),
+          ],
         ],
       ),
     );
