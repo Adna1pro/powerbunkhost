@@ -9,6 +9,9 @@ const String kWebsite = 'https://powerbunk-website-sigma.vercel.app';
 const String kPrivacyUrl = '$kWebsite/privacy';
 const String kTermsUrl = '$kWebsite/terms';
 
+/// Shown in the Support footer. Also in LICENSE and AndroidManifest.xml.
+const String kCopyright = '© 2026 Adithiya Natarajan. All rights reserved.';
+
 const String kLogoMark = 'assets/brand/pb_monogram.png';
 const String kLogoWordWhite = 'assets/brand/pb_wordmark_white.png';
 
