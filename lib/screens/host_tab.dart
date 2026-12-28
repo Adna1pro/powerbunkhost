@@ -496,7 +496,7 @@ class _AcceptingSwitch extends StatelessWidget {
             value: live > 0 && on,
             onChanged: live == 0 ? null : onChanged,
             activeThumbColor: PbColors.white,
-            activeTrackColor: PbColors.ink,
+            activeTrackColor: PbColors.brand,
           ),
         ],
       ),
@@ -536,9 +536,9 @@ class _Banner extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: live > 0 ? PbColors.ink : Colors.transparent,
+                  color: live > 0 ? PbColors.brand : Colors.transparent,
                   shape: BoxShape.circle,
-                  border: Border.all(color: PbColors.ink, width: 1.5),
+                  border: Border.all(color: PbColors.brand, width: 1.5),
                 ),
               ),
               const SizedBox(width: 12),
@@ -583,7 +583,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? PbColors.white : PbColors.ink;
+    final Color fg = selected ? PbColors.onBrand : PbColors.ink;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -591,9 +591,9 @@ class _Chip extends StatelessWidget {
         duration: PbMotion.quick,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: selected ? PbColors.ink : PbColors.white,
+          color: selected ? PbColors.brand : PbColors.white,
           borderRadius: BorderRadius.circular(PbRadii.chip),
-          border: Border.all(color: selected ? PbColors.ink : PbColors.line),
+          border: Border.all(color: selected ? PbColors.brand : PbColors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -691,7 +691,7 @@ class _AddButton extends StatelessWidget {
           width: 58,
           height: 58,
           decoration: BoxDecoration(
-            color: PbColors.ink,
+            color: PbColors.brand,
             shape: BoxShape.circle,
             boxShadow: const [
               BoxShadow(
@@ -701,7 +701,7 @@ class _AddButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(LucideIcons.plus, size: 26, color: PbColors.white),
+          child: Icon(LucideIcons.plus, size: 26, color: PbColors.onBrand),
         ),
       ),
     );
@@ -726,10 +726,10 @@ class _Message extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: PbColors.ink,
+                color: PbColors.brand,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(LucideIcons.zap, size: 34, color: PbColors.white),
+              child: Icon(LucideIcons.zap, size: 34, color: PbColors.onBrand),
             ),
             const SizedBox(height: 20),
             Text(title, textAlign: TextAlign.center, style: PbText.cardTitle),

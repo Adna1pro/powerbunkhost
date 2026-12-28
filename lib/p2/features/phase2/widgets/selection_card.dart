@@ -18,7 +18,7 @@ class SelectTick extends StatelessWidget {
           color: selected ? Tk.primary : Colors.transparent,
           border: selected ? null : Border.all(color: Tk.inactive, width: 1.5),
         ),
-        child: selected ? Icon(Icons.check, size: 16, color: PbColors.white) : null,
+        child: selected ? Icon(Icons.check, size: 16, color: PbColors.onBrand) : null,
       );
 }
 

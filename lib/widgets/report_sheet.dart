@@ -76,7 +76,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               child: Icon(
                 LucideIcons.flag,
                 size: 24,
-                color: PbColors.white,
+                color: PbColors.onBrand,
               ),
             ),
             Text(

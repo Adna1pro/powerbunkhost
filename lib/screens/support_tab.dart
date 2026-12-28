@@ -230,8 +230,8 @@ class _Footer extends StatelessWidget {
   const _Footer();
   @override
   Widget build(BuildContext context) {
-    final TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
-        fontWeight: FontWeight.w600, color: PbColors.white.withAlpha(0xB3));
+    const TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
+        fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF));
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
       decoration: BoxDecoration(
@@ -316,7 +316,7 @@ class _IconTile extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(color: PbColors.yellow, borderRadius: BorderRadius.circular(14)),
-        child: Icon(icon, size: 22, color: PbColors.white),
+        child: Icon(icon, size: 22, color: PbColors.onBrand),
       );
 }
 

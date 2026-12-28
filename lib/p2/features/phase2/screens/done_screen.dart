@@ -15,7 +15,7 @@ class DoneScreen extends ConsumerWidget {
     return Scaffold(backgroundColor: PbColors.white, body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Center(child: Text('Powerbunk', style: avText(20, weight: FontWeight.w600)))),
       Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(children: [
-        Container(width: 120, height: 120, decoration: BoxDecoration(color: avTint, shape: BoxShape.circle), alignment: Alignment.center, child: CircleAvatar(radius: 43, backgroundColor: avPurple, child: Icon(submitted ? Icons.check_rounded : Icons.info_outline, color: PbColors.white, size: 48))),
+        Container(width: 120, height: 120, decoration: BoxDecoration(color: avTint, shape: BoxShape.circle), alignment: Alignment.center, child: CircleAvatar(radius: 43, backgroundColor: avPurple, child: Icon(submitted ? Icons.check_rounded : Icons.info_outline, color: PbColors.onBrand, size: 48))),
         const SizedBox(height: 28), Text(submitted ? 'You’re all set!' : 'Submission status', textAlign: TextAlign.center, style: avText(26, weight: FontWeight.w600)), const SizedBox(height: 10),
         Text(submitted ? 'Your registration has been marked for verification.' : 'Your registration is not currently pending verification.', textAlign: TextAlign.center, style: avText(14, color: avMuted)), const SizedBox(height: 28),
         if (submitted) Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Column(children: [

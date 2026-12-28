@@ -278,7 +278,7 @@ class ChargeSheet extends StatelessWidget {
                 color: PbColors.yellow,
                 shape: BoxShape.circle,
               ),
-              child: Icon(LucideIcons.zap, size: 28, color: PbColors.white),
+              child: Icon(LucideIcons.zap, size: 28, color: PbColors.onBrand),
             ),
           ),
           const SizedBox(height: 14),
@@ -426,7 +426,7 @@ class _PlaceHeader extends StatelessWidget {
         if (onStart != null) ...[
           const SizedBox(width: 10),
           Material(
-            color: PbColors.ink,
+            color: PbColors.brand,
             shape: const StadiumBorder(),
             child: InkWell(
               customBorder: const StadiumBorder(),
@@ -439,7 +439,7 @@ class _PlaceHeader extends StatelessWidget {
                     Icon(
                       LucideIcons.navigation,
                       size: 16,
-                      color: PbColors.white,
+                      color: PbColors.onBrand,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -448,7 +448,7 @@ class _PlaceHeader extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: PbColors.white,
+                        color: PbColors.onBrand,
                       ),
                     ),
                   ],
@@ -483,7 +483,7 @@ class _Tab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.backdrop,
+            color: on ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Text(
@@ -492,7 +492,7 @@ class _Tab extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
+              color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ),

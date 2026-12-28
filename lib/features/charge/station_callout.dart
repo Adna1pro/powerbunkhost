@@ -290,7 +290,7 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = dark ? PbColors.white : PbColors.ink;
+    final Color fg = dark ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -299,7 +299,7 @@ class _Action extends StatelessWidget {
         child: Container(
           height: 42,
           decoration: BoxDecoration(
-            color: dark ? PbColors.ink : PbColors.white,
+            color: dark ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
             border: dark ? null : Border.all(color: PbColors.line, width: 1.2),
           ),
@@ -354,14 +354,14 @@ class _Square extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             shape: BoxShape.circle,
             border: on ? null : Border.all(color: PbColors.line, width: 1.2),
           ),
           child: Icon(
             icon,
             size: 17,
-            color: on ? PbColors.white : PbColors.ink,
+            color: on ? PbColors.onBrand : PbColors.ink,
           ),
         ),
       ),

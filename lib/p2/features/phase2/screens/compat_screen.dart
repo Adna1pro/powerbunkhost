@@ -13,7 +13,7 @@ import '../widgets/charger_summary_card.dart';
 
 Color get _ink => Tk.text;
 Color get _muted => Tk.text2;
-Color get _purple => Tk.text;
+Color get _purple => Tk.primary;
 Color get _border => Tk.border;
 Color get _tint => Tk.surface2;
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
@@ -35,8 +35,8 @@ Widget _layout(BuildContext context, {required int step, required String title, 
       // A line under the grey button says what is missing. (H2)
       if (!enabled && missing != null) Padding(padding: const EdgeInsets.fromLTRB(18,10,18,0), child: Text(missing, textAlign: TextAlign.center, style: _type(12.5, color: _muted))),
       Padding(padding: const EdgeInsets.fromLTRB(18,10,18,16), child: Semantics(button: true, enabled: enabled, child: Container(height: 52,width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : PbColors.faint,gradient: enabled ? LinearGradient(colors: [PbColors.ink,PbColors.ink,PbColors.ink]) : null),
-          child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: PbColors.white)))))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : PbColors.faint,gradient: enabled ? PbColors.brandGradient : null),
+          child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: PbColors.onBrand)))))))),
     ])));
 Widget _summary(String title,String subtitle) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: Border.all(color: _border),borderRadius: BorderRadius.circular(12)),child: Row(children: [
   Container(width: 44,height: 44,decoration: BoxDecoration(color: _tint,borderRadius: BorderRadius.circular(10)),child: Icon(Icons.ev_station_outlined,color: _purple)),const SizedBox(width: 12),Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text(title,style: _type(15,weight: FontWeight.w600)),const SizedBox(height: 3),Text(subtitle,style: _type(12,color: _muted))]))]));

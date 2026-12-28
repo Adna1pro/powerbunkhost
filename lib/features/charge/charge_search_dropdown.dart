@@ -167,7 +167,7 @@ class ChargeSearchDropdown extends StatelessWidget {
         rows.add(
           _DropdownRow(
             icon: smart!.route ? LucideIcons.route : LucideIcons.search,
-            iconColor: PbColors.white,
+            iconColor: PbColors.onBrand,
             iconFill: true,
             title: smart!.title,
             subtitle: smart!.subtitle,
@@ -245,7 +245,7 @@ class _DropdownRow extends StatelessWidget {
     this.strong = false,
   });
 
-  /// Icon in a black circle (the "understood" row).
+  /// Icon in a brown circle (the "understood" row).
   final bool iconFill;
   final bool strong;
   final IconData icon;
@@ -274,7 +274,7 @@ class _DropdownRow extends StatelessWidget {
                 height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 14, color: iconColor),

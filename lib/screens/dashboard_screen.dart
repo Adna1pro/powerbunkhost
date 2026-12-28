@@ -377,7 +377,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           // On the Host tab, float above the + button. (H5)
           margin: EdgeInsets.fromLTRB(
             24,
@@ -394,7 +394,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.cream,
+              color: PbColors.onBrand,
             ),
           ),
         ),

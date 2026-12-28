@@ -357,7 +357,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -368,7 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.cream,
+              color: PbColors.onBrand,
             ),
           ),
         ),
@@ -451,7 +451,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     PbButton(
       label: 'Continue with phone',
       icon: LucideIcons.smartphone,
-      color: PbColors.ink,
+      color: PbColors.brand,
       onPressed: _accountBusy ? null : _signInPhone,
     ),
     const SizedBox(height: 12),
@@ -972,14 +972,14 @@ class _DefaultTabPicker extends StatelessWidget {
             duration: PbMotion.quick,
             height: 52,
             decoration: BoxDecoration(
-              color: on ? PbColors.ink : PbColors.white,
+              color: on ? PbColors.brand : PbColors.white,
               borderRadius: BorderRadius.circular(PbRadii.chip),
-              border: Border.all(color: on ? PbColors.ink : PbColors.line),
+              border: Border.all(color: on ? PbColors.brand : PbColors.line),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 18, color: on ? PbColors.white : PbColors.ink),
+                Icon(icon, size: 18, color: on ? PbColors.onBrand : PbColors.ink),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -987,7 +987,7 @@ class _DefaultTabPicker extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: on ? PbColors.white : PbColors.ink,
+                    color: on ? PbColors.onBrand : PbColors.ink,
                   ),
                 ),
               ],

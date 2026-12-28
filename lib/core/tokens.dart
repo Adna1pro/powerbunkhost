@@ -1,10 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens: black and white.
-/// Never hardcode colours, radii or spacing in screens: use these.
-///
-/// The old brand names (yellow, blue, indigo...) are kept so existing screens
-/// still compile, but they now hold black and grey values.
 /// Is the app showing its dark palette right now?
 ///
 /// [ThemeController] sets this before the app rebuilds. Every colour token
@@ -19,59 +14,73 @@ class PbPalette {
   static Color pick(Color light, Color dark) => isDark ? dark : light;
 }
 
-/// Design tokens: black and white, with a dark version of each.
+/// Design tokens: espresso brown and mint, with a dark version of each.
 /// Never hardcode colours, radii or spacing in screens: use these.
 ///
-/// In dark mode the palette flips: "ink" (text, buttons) turns near-white and
-/// "white" / "cream" (page, cards) turn near-black. Buttons that were black
-/// with white text become white with black text.
+/// Three jobs, three kinds of token:
+///  - [ink] is for text and icons that sit on the page or a card.
+///  - [brand] fills a button, selected chip or badge, and [onBrand] is the
+///    text or icon on top of it. Always use the two together.
+///  - [white] is a card, [cream] is the page behind it.
 ///
-/// The old brand names (yellow, blue, indigo...) are kept so existing screens
-/// still compile, but they now hold black and grey values.
+/// Light mode is brown with mint on it; dark mode swaps the pair, so buttons
+/// are mint with brown on them. Mint text on a white card is too faint to
+/// read (1.7:1), so in light mode mint is only a fill or sits on brown.
 class PbColors {
   PbColors._();
 
-  static const _black = Color(0xFF0A0A0A);
-  static const _white = Color(0xFFFFFFFF);
-  static const _darkPage = Color(0xFF0A0A0B);
-  static const _darkCard = Color(0xFF1A1A1D);
-  static const _darkInk = Color(0xFFF2F2F2);
+  /// The two brand colours. They never change with the theme. Use them
+  /// directly only for things drawn on the map; screens use [brand].
+  static const Color espresso = Color(0xFF382516);
+  static const Color mint = Color(0xFFA2D2C2);
 
-  static Color get cream => PbPalette.pick(_white, _darkPage); // page
+  static Color get cream =>
+      PbPalette.pick(const Color(0xFFFAFAFA), const Color(0xFF120E0B)); // page
   static Color get white =>
-      PbPalette.pick(_white, _darkCard); // cards, text on ink
-  static Color get ink => PbPalette.pick(_black, _darkInk); // main text
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF211A15)); // cards
+  static Color get ink => PbPalette.pick(
+    const Color(0xFF0A0A0A),
+    const Color(0xFFF5F1EC),
+  ); // main text
 
-  // Former brand colours, now black / grey.
-  static Color get yellow => ink;
-  static Color get blue => ink;
+  /// Filled buttons, selected chips, badges, switches that are on.
+  static Color get brand => PbPalette.pick(espresso, mint);
+
+  /// Text and icons on top of [brand].
+  static Color get onBrand => PbPalette.pick(mint, espresso);
+
+  /// Round map buttons and other soft accent fills. [ink] reads on it.
+  static Color get mintFill => PbPalette.pick(mint, const Color(0xFF4A3322));
+
+  // Older names for the accent. Headings use indigo, so it stays ink.
+  static Color get yellow => brand;
+  static Color get blue => brand;
   static Color get indigo => ink;
   static Color get burntOrange =>
-      PbPalette.pick(const Color(0xFF404040), const Color(0xFFBDBDBD));
+      PbPalette.pick(const Color(0xFF404040), const Color(0xFFC4BBB2));
 
   static Color get orangeTint =>
-      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF2A2A2F));
+      PbPalette.pick(const Color(0xFFF1F1F1), const Color(0xFF33291F));
   static Color get purpleTint => orangeTint;
 
   /// Kept so existing code compiles. Both ends are the same: no gradients.
   static LinearGradient get brandGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [ink, ink],
+    colors: [brand, brand],
   );
 
-  static Color get backdrop =>
-      PbPalette.pick(const Color(0xFFF4F4F4), const Color(0xFF2A2A2F));
+  static Color get backdrop => orangeTint;
 
   /// Panels that carry the white logo (support footer, About, logo button).
-  /// Black in light mode; a raised dark grey in dark mode so they still
-  /// stand out from the page.
+  /// Brown in both themes; a lighter brown in dark mode so they still stand
+  /// out from the page.
   static Color get brandBlock =>
-      PbPalette.pick(const Color(0xFF0A0A0A), const Color(0xFF26262B));
+      PbPalette.pick(espresso, const Color(0xFF3A2A1D));
 
   /// Light grey for disabled or placeholder bits.
   static Color get faint =>
-      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF6A6A70));
+      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF75695F));
 
   /// Soft green panels on the Green impact page.
   static Color get greenTint =>
@@ -190,12 +199,12 @@ class PbText {
     color: PbColors.muted,
   );
 
-  /// Buttons: 17sp w700, white text on a black button
+  /// Buttons: 17sp w700, mint text on a brown button
   static TextStyle get button => TextStyle(
     fontFamily: family,
     fontSize: 17,
     fontWeight: FontWeight.w700,
-    color: PbColors.cream,
+    color: PbColors.onBrand,
   );
 
   static TextStyle get input => TextStyle(

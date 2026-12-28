@@ -10,12 +10,12 @@ ThemeData buildPbTheme() {
   final bool dark = PbPalette.isDark;
   final scheme = ColorScheme(
     brightness: dark ? Brightness.dark : Brightness.light,
-    primary: PbColors.indigo,
-    onPrimary: PbColors.white,
-    secondary: PbColors.yellow,
-    onSecondary: PbColors.white,
-    tertiary: PbColors.blue,
-    onTertiary: PbColors.white,
+    primary: PbColors.brand,
+    onPrimary: PbColors.onBrand,
+    secondary: PbColors.brand,
+    onSecondary: PbColors.onBrand,
+    tertiary: PbColors.brand,
+    onTertiary: PbColors.onBrand,
     error: PbColors.error,
     onError: PbColors.white,
     surface: PbColors.cream,
@@ -76,7 +76,7 @@ ThemeData buildPbTheme() {
     ),
 
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: PbColors.indigo,
+      backgroundColor: PbColors.brand,
       behavior: SnackBarBehavior.floating,
       contentTextStyle: PbText.button.copyWith(fontSize: 15),
       shape: RoundedRectangleBorder(

@@ -1064,7 +1064,7 @@ class _ChargeTabState extends State<ChargeTab> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           // Float above the drawer so the message never covers the list.
           // (M10)
           margin: EdgeInsets.fromLTRB(
@@ -1082,14 +1082,14 @@ class _ChargeTabState extends State<ChargeTab> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.white,
+              color: PbColors.onBrand,
             ),
           ),
           action: label == null
               ? null
               : SnackBarAction(
                   label: label,
-                  textColor: PbColors.orangeTint,
+                  textColor: PbColors.onBrand,
                   onPressed: onTap ?? () {},
                 ),
         ),

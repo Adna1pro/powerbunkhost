@@ -308,7 +308,7 @@ class _ActionPill extends StatelessWidget {
   final VoidCallback onTap;
   final bool active;
 
-  /// Filled black: the main action (Directions).
+  /// Filled brown: the main action (Directions).
   final bool primary;
 
   @override
@@ -324,11 +324,11 @@ class _ActionPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: primary
-                ? PbColors.ink
+                ? PbColors.brand
                 : (active ? PbColors.backdrop : PbColors.white),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: primary || active ? PbColors.ink : PbColors.line,
+              color: primary || active ? PbColors.brand : PbColors.line,
             ),
           ),
           child: Row(
@@ -337,7 +337,7 @@ class _ActionPill extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: primary ? PbColors.white : PbColors.ink,
+                color: primary ? PbColors.onBrand : PbColors.ink,
               ),
               const SizedBox(width: 6),
               // Sits in a horizontal list (unbounded width): cap, don't flex.
@@ -351,7 +351,7 @@ class _ActionPill extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: primary ? PbColors.white : PbColors.indigo,
+                    color: primary ? PbColors.onBrand : PbColors.indigo,
                   ),
                 ),
               ),

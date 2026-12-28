@@ -261,8 +261,8 @@ class _Dot extends StatelessWidget {
       height: 12,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: hollow ? PbColors.white : PbColors.ink,
-        border: Border.all(color: PbColors.ink, width: 2.5),
+        color: hollow ? PbColors.white : PbColors.brand,
+        border: Border.all(color: PbColors.brand, width: 2.5),
       ),
     );
   }
@@ -280,7 +280,7 @@ class _Num extends StatelessWidget {
       height: 16,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: PbColors.ink,
+        color: PbColors.brand,
         shape: BoxShape.circle,
       ),
       child: Text(
@@ -289,7 +289,7 @@ class _Num extends StatelessWidget {
           fontFamily: PbText.family,
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: PbColors.white,
+          color: PbColors.onBrand,
         ),
       ),
     );

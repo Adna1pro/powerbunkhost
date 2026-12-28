@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 
 /// Host / Charge bar. Flat white bar with a hairline on top, and a slim
-/// black indicator that slides under the active tab.
+/// brown indicator that slides under the active tab.
 class PbNavBar extends StatelessWidget {
   const PbNavBar({super.key, required this.index, required this.onChanged});
 
@@ -43,7 +43,7 @@ class PbNavBar extends StatelessWidget {
                     width: 32,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: PbColors.ink,
+                      color: PbColors.brand,
                       borderRadius:
                       const BorderRadius.vertical(bottom: Radius.circular(3)),
                     ),

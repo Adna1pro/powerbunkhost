@@ -403,7 +403,7 @@ class _LogSheetState extends State<_LogSheet> {
                 height: 54,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   borderRadius: BorderRadius.circular(PbRadii.button),
                 ),
                 child: Text(
@@ -412,7 +412,7 @@ class _LogSheetState extends State<_LogSheet> {
                     fontFamily: PbText.family,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: PbColors.white,
+                    color: PbColors.onBrand,
                   ),
                 ),
               ),
@@ -525,7 +525,7 @@ class _Segment extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : Colors.transparent,
+            color: on ? PbColors.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Text(
@@ -534,7 +534,7 @@ class _Segment extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
+              color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ),
@@ -1070,7 +1070,7 @@ class _Estimator extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: km == k ? PbColors.ink : PbColors.backdrop,
+                      color: km == k ? PbColors.brand : PbColors.backdrop,
                       borderRadius: BorderRadius.circular(PbRadii.chip),
                     ),
                     child: Text(
@@ -1079,7 +1079,7 @@ class _Estimator extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: km == k ? PbColors.white : PbColors.ink,
+                        color: km == k ? PbColors.onBrand : PbColors.ink,
                       ),
                     ),
                   ),

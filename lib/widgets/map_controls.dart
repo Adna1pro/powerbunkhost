@@ -5,7 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart' show MapType;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 
-/// 44px round white button for the right-hand map stack.
+/// 44px round mint button for the right-hand map stack.
 class MapControlButton extends StatelessWidget {
   const MapControlButton({
     super.key,
@@ -21,7 +21,7 @@ class MapControlButton extends StatelessWidget {
   final IconData? icon;
   final Widget? child;
 
-  /// Purple icon when a layer or traffic is switched on.
+  /// Brand-coloured icon when a layer or traffic is switched on.
   final bool active;
 
   @override
@@ -37,7 +37,7 @@ class MapControlButton extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PbColors.white,
+            color: PbColors.mintFill,
             shape: BoxShape.circle,
             boxShadow: const [
               BoxShadow(

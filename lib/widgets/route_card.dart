@@ -130,7 +130,7 @@ class RouteCard extends StatelessWidget {
                     height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: PbColors.ink,
+                      color: PbColors.brand,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
@@ -139,7 +139,7 @@ class RouteCard extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: PbColors.white,
+                        color: PbColors.onBrand,
                       ),
                     ),
                   ),
@@ -177,7 +177,7 @@ class RouteCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Material(
-                color: PbColors.ink,
+                color: PbColors.brand,
                 shape: const StadiumBorder(),
                 child: InkWell(
                   customBorder: const StadiumBorder(),
@@ -190,7 +190,7 @@ class RouteCard extends StatelessWidget {
                         Icon(
                           LucideIcons.navigation,
                           size: 18,
-                          color: PbColors.white,
+                          color: PbColors.onBrand,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -199,7 +199,7 @@ class RouteCard extends StatelessWidget {
                             fontFamily: PbText.family,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: PbColors.white,
+                            color: PbColors.onBrand,
                           ),
                         ),
                       ],

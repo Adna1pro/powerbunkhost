@@ -232,7 +232,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(PbRadii.field),
-                borderSide: BorderSide(color: PbColors.ink, width: 2),
+                borderSide: BorderSide(color: PbColors.brand, width: 2),
               ),
             ),
           ),
@@ -246,7 +246,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     const SizedBox(height: 24),
     PbButton(
       label: 'Send code',
-      color: PbColors.ink,
+      color: PbColors.brand,
       loading: _busy,
       onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
     ),

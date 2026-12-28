@@ -236,7 +236,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                       PbButton(
                         label: 'Send request',
                         icon: LucideIcons.send,
-                        color: PbColors.ink,
+                        color: PbColors.brand,
                         loading: _sending,
                         onPressed: open && !_sending ? () => _send(v) : null,
                       ),
@@ -437,7 +437,7 @@ class RequestStatusScreen extends StatelessWidget {
                             label: r.status == RequestStatus.done
                                 ? 'Done'
                                 : 'Find another charger',
-                            color: PbColors.ink,
+                            color: PbColors.brand,
                             onPressed: () => Navigator.of(context).maybePop(),
                           ),
                       ],
@@ -512,7 +512,7 @@ class _Steps extends StatelessWidget {
                 Container(
                   height: 4,
                   decoration: BoxDecoration(
-                    color: !failed && i <= step ? PbColors.ink : PbColors.line,
+                    color: !failed && i <= step ? PbColors.brand : PbColors.line,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -583,7 +583,7 @@ class MyRequestsScreen extends StatelessWidget {
                           PbButton(
                             label: 'Find a charger',
                             icon: LucideIcons.mapPin,
-                            color: PbColors.ink,
+                            color: PbColors.brand,
                             onPressed: () => Navigator.of(
                               context,
                             ).popUntil((r) => r.isFirst),
@@ -763,10 +763,10 @@ class _Pill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
             border: Border.all(
-              color: on ? PbColors.ink : PbColors.line,
+              color: on ? PbColors.brand : PbColors.line,
               width: 1.5,
             ),
           ),
@@ -776,7 +776,7 @@ class _Pill extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
+              color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ),
@@ -826,11 +826,11 @@ class _Outline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = filled ? PbColors.white : PbColors.ink;
+    final Color fg = filled ? PbColors.onBrand : PbColors.ink;
     return Material(
-      color: filled ? PbColors.ink : PbColors.white,
+      color: filled ? PbColors.brand : PbColors.white,
       shape: StadiumBorder(
-        side: BorderSide(color: PbColors.ink, width: 1.5),
+        side: BorderSide(color: PbColors.brand, width: 1.5),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),

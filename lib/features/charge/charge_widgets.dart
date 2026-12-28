@@ -183,7 +183,7 @@ class ChargeBarButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: filled ? PbColors.white : PbColors.indigo,
+            color: filled ? PbColors.onBrand : PbColors.indigo,
           ),
         ),
       ),
@@ -249,7 +249,7 @@ class ChargeRowCard extends StatelessWidget {
             color: selected ? PbColors.backdrop : PbColors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? PbColors.ink : PbColors.line,
+              color: selected ? PbColors.brand : PbColors.line,
               width: selected ? 1.5 : 1,
             ),
             boxShadow: const [
@@ -266,13 +266,13 @@ class ChargeRowCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: selected ? PbColors.ink : PbColors.backdrop,
+                  color: selected ? PbColors.brand : PbColors.backdrop,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   LucideIcons.zap,
                   size: 20,
-                  color: selected ? PbColors.white : PbColors.ink,
+                  color: selected ? PbColors.onBrand : PbColors.ink,
                 ),
               ),
               const SizedBox(width: 12),
@@ -372,9 +372,9 @@ class ChargeStopButton extends StatelessWidget {
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
-            border: Border.all(color: PbColors.ink, width: 1.5),
+            border: Border.all(color: PbColors.brand, width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -382,7 +382,7 @@ class ChargeStopButton extends StatelessWidget {
               Icon(
                 on ? LucideIcons.check : LucideIcons.plus,
                 size: 15,
-                color: on ? PbColors.white : PbColors.ink,
+                color: on ? PbColors.onBrand : PbColors.ink,
               ),
               const SizedBox(width: 4),
               Text(
@@ -391,7 +391,7 @@ class ChargeStopButton extends StatelessWidget {
                   fontFamily: PbText.family,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: on ? PbColors.white : PbColors.ink,
+                  color: on ? PbColors.onBrand : PbColors.ink,
                 ),
               ),
             ],
@@ -408,7 +408,7 @@ class ChargeTag extends StatelessWidget {
 
   final String text;
 
-  /// Black label (Powerbunk chargers) instead of grey outline.
+  /// Brown label (Powerbunk chargers) instead of grey outline.
   final bool strong;
 
   @override
@@ -416,9 +416,9 @@ class ChargeTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: strong ? PbColors.ink : null,
+        color: strong ? PbColors.brand : null,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: strong ? PbColors.ink : PbColors.line),
+        border: Border.all(color: strong ? PbColors.brand : PbColors.line),
       ),
       child: Text(
         text,
@@ -426,7 +426,7 @@ class ChargeTag extends StatelessWidget {
           fontFamily: PbText.family,
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: strong ? PbColors.white : PbColors.muted,
+          color: strong ? PbColors.onBrand : PbColors.muted,
         ),
       ),
     );
@@ -565,9 +565,9 @@ class ChargeRequestBanner extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: ok ? PbColors.ink : PbColors.white,
+            color: ok ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
-            border: Border.all(color: PbColors.ink),
+            border: Border.all(color: PbColors.brand),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1A0A0A0A),
@@ -582,7 +582,7 @@ class ChargeRequestBanner extends StatelessWidget {
               Icon(
                 ok ? LucideIcons.circleCheck : LucideIcons.clock,
                 size: 16,
-                color: ok ? PbColors.white : PbColors.ink,
+                color: ok ? PbColors.onBrand : PbColors.ink,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -594,14 +594,14 @@ class ChargeRequestBanner extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: ok ? PbColors.white : PbColors.ink,
+                    color: ok ? PbColors.onBrand : PbColors.ink,
                   ),
                 ),
               ),
               Icon(
                 LucideIcons.chevronRight,
                 size: 16,
-                color: ok ? PbColors.white : PbColors.ink,
+                color: ok ? PbColors.onBrand : PbColors.ink,
               ),
             ],
           ),

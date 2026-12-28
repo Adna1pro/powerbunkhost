@@ -94,7 +94,7 @@ class ChargerCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
-                              color: PbColors.ink,
+                              color: PbColors.brand,
                               borderRadius:
                               BorderRadius.circular(PbRadii.chip),
                             ),
@@ -104,7 +104,7 @@ class ChargerCard extends StatelessWidget {
                                 fontFamily: PbText.family,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: PbColors.white,
+                                color: PbColors.onBrand,
                               ),
                             ),
                           ),
@@ -163,14 +163,14 @@ class _RoundAction extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: filled ? PbColors.ink : PbColors.white,
+            color: filled ? PbColors.brand : PbColors.white,
             shape: BoxShape.circle,
             border: filled ? null : Border.all(color: PbColors.line),
           ),
           child: Icon(
             icon,
             size: 16,
-            color: filled ? PbColors.white : PbColors.ink,
+            color: filled ? PbColors.onBrand : PbColors.ink,
           ),
         ),
       ),

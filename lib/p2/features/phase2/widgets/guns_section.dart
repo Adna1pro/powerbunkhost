@@ -9,7 +9,7 @@ import '../state/registration_controller.dart';
 
 Color get _ink => Tk.text;
 Color get _muted => Tk.text2;
-Color get _purple => Tk.text;
+Color get _purple => Tk.primary;
 Color get _border => Tk.border;
 Color get _tint => Tk.surface2;
 TextStyle _t(double s, {FontWeight w = FontWeight.w400, Color? c}) =>

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../models/models.dart';
 
-Color get _accent => Tk.text;
+Color get _accent => Tk.primary;
 TextStyle _font(double size, {Color color = const Color(0xFF0A0A0A), FontWeight weight = FontWeight.w400}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, color: color, fontWeight: weight);
 
 

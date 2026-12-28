@@ -149,7 +149,7 @@ class _LocationMapState extends State<LocationMap> {
                           shape: BoxShape.circle,
                         ),
                         child: Icon(LucideIcons.mapPinOff,
-                            size: 24, color: PbColors.white),
+                            size: 24, color: PbColors.onBrand),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -274,7 +274,7 @@ class _LocationMapState extends State<LocationMap> {
   }
 }
 
-/// The classic map pin: a black teardrop with a white centre dot (44 x 54).
+/// The classic map pin: a brown teardrop with a mint centre dot (44 x 54).
 /// Fixed colours, so it reads the same on the map in both themes.
 class _PinPainter extends CustomPainter {
   const _PinPainter();
@@ -289,9 +289,9 @@ class _PinPainter extends CustomPainter {
       ..cubicTo(41, 34, 22, 52, 22, 52)
       ..close();
     canvas.drawShadow(p, Colors.black, 4, true);
-    canvas.drawPath(p, Paint()..color = const Color(0xFF0A0A0A));
+    canvas.drawPath(p, Paint()..color = PbColors.espresso);
     canvas.drawCircle(
-        const Offset(22, 20), 7, Paint()..color = const Color(0xFFFFFFFF));
+        const Offset(22, 20), 7, Paint()..color = PbColors.mint);
   }
 
   @override

@@ -31,9 +31,9 @@ class ThemePicker extends StatelessWidget {
               curve: PbMotion.curve,
               height: 52,
               decoration: BoxDecoration(
-                color: on ? PbColors.ink : PbColors.white,
+                color: on ? PbColors.brand : PbColors.white,
                 borderRadius: BorderRadius.circular(PbRadii.chip),
-                border: Border.all(color: on ? PbColors.ink : PbColors.line),
+                border: Border.all(color: on ? PbColors.brand : PbColors.line),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -41,7 +41,7 @@ class ThemePicker extends StatelessWidget {
                   Icon(
                     icon,
                     size: 17,
-                    color: on ? PbColors.white : PbColors.ink,
+                    color: on ? PbColors.onBrand : PbColors.ink,
                   ),
                   const SizedBox(width: 7),
                   Text(
@@ -50,7 +50,7 @@ class ThemePicker extends StatelessWidget {
                       fontFamily: PbText.family,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: on ? PbColors.white : PbColors.ink,
+                      color: on ? PbColors.onBrand : PbColors.ink,
                     ),
                   ),
                 ],

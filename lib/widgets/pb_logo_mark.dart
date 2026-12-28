@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 
-/// White PB logo inside a black circle. Tappable when [onTap] is set.
+/// White PB logo inside a brown circle. Tappable when [onTap] is set.
 class PbLogoMark extends StatelessWidget {
   const PbLogoMark({super.key, this.size = 40, this.onTap});
 

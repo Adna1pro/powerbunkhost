@@ -46,7 +46,7 @@ class PrimaryButton extends StatelessWidget {
               Text(label, style: Ts.cta),
               if (showArrow) ...[
                 const SizedBox(width: 8),
-                Icon(Icons.arrow_forward, color: PbColors.white, size: 20),
+                Icon(Icons.arrow_forward, color: PbColors.onBrand, size: 20),
               ],
             ]),
           ),

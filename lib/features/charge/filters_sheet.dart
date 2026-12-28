@@ -851,7 +851,7 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = on ? PbColors.white : PbColors.ink;
+    final Color fg = on ? PbColors.onBrand : PbColors.ink;
     final bool empty = count == 0;
     return Semantics(
       button: true,
@@ -863,7 +863,7 @@ class _PresetChip extends StatelessWidget {
           duration: PbMotion.quick,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.backdrop,
+            color: on ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Opacity(
@@ -927,7 +927,7 @@ class _JumpTab extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: current ? PbColors.ink : Colors.transparent,
+              color: current ? PbColors.brand : Colors.transparent,
               width: 2,
             ),
           ),
@@ -950,7 +950,7 @@ class _JumpTab extends StatelessWidget {
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -980,7 +980,7 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = on ? PbColors.white : PbColors.ink;
+    final Color fg = on ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
       selected: on,
@@ -992,7 +992,7 @@ class _Choice extends StatelessWidget {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.backdrop,
+            color: on ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Opacity(
@@ -1021,7 +1021,7 @@ class _Choice extends StatelessWidget {
                       fontFamily: PbText.family,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
+                      color: on ? PbColors.onBrand.withAlpha(0xB3) : PbColors.muted,
                     ),
                   ),
                 ],
@@ -1079,7 +1079,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = on ? PbColors.white : PbColors.ink;
+    final Color fg = on ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
       selected: on,
@@ -1092,9 +1092,9 @@ class _Tile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 96),
           padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: on ? PbColors.ink : PbColors.line),
+            border: Border.all(color: on ? PbColors.brand : PbColors.line),
           ),
           child: Opacity(
             opacity: count == 0 && !on ? 0.38 : 1,
@@ -1129,7 +1129,7 @@ class _Tile extends StatelessWidget {
                           fontFamily: PbText.family,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
+                          color: on ? PbColors.onBrand.withAlpha(0xB3) : PbColors.muted,
                         ),
                       ),
                   ],
@@ -1144,7 +1144,7 @@ class _Tile extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: on ? PbColors.white.withAlpha(0xB3) : PbColors.muted,
+                        color: on ? PbColors.onBrand.withAlpha(0xB3) : PbColors.muted,
                       ),
                     ),
                   ),
@@ -1175,9 +1175,9 @@ class _Monogram extends StatelessWidget {
         ? '?'
         : words.take(2).map((w) => w[0].toUpperCase()).join();
     final Color bg = on
-        ? PbColors.white
-        : (pb ? PbColors.ink : PbColors.backdrop);
-    final Color fg = on ? PbColors.ink : (pb ? PbColors.white : PbColors.ink);
+        ? PbColors.onBrand
+        : (pb ? PbColors.brand : PbColors.backdrop);
+    final Color fg = on ? PbColors.brand : (pb ? PbColors.onBrand : PbColors.ink);
     return Container(
       width: 32,
       height: 32,
@@ -1276,7 +1276,7 @@ class _Switch extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       alignment: value ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: value ? PbColors.ink : PbColors.ink.withAlpha(0x29),
+        color: value ? PbColors.brand : PbColors.ink.withAlpha(0x29),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Container(
@@ -1311,7 +1311,7 @@ class _Pill extends StatelessWidget {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: dark ? PbColors.ink : PbColors.white,
+            color: dark ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.button),
             border: dark ? null : Border.all(color: PbColors.line, width: 1.5),
           ),
@@ -1322,7 +1322,7 @@ class _Pill extends StatelessWidget {
               fontSize: 15.5,
               fontWeight: FontWeight.w800,
               color: dark
-                  ? PbColors.white
+                  ? PbColors.onBrand
                   : (off ? PbColors.muted : PbColors.ink),
             ),
           ),

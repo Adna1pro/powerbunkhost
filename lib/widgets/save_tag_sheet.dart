@@ -86,7 +86,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(LucideIcons.bookmark,
-                  size: 24, color: PbColors.white),
+                  size: 24, color: PbColors.onBrand),
             ),
             Text(
               widget.saved ? 'Saved charger' : 'Save this charger',
@@ -219,7 +219,7 @@ class _TagChip extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: selected ? PbColors.white : PbColors.indigo,
+              color: selected ? PbColors.onBrand : PbColors.indigo,
             ),
           ),
         ),

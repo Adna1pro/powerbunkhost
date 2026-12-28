@@ -648,7 +648,7 @@ class FiltersCapsule extends StatelessWidget {
             color: PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
             border: Border.all(
-              color: count > 0 ? PbColors.ink : PbColors.line,
+              color: count > 0 ? PbColors.brand : PbColors.line,
               width: count > 0 ? 1.5 : 1,
             ),
             boxShadow: flat
@@ -688,7 +688,7 @@ class FiltersCapsule extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: PbColors.ink,
+                    color: PbColors.brand,
                     borderRadius: const BorderRadius.all(Radius.circular(9)),
                   ),
                   child: Text(
@@ -697,7 +697,7 @@ class FiltersCapsule extends StatelessWidget {
                       fontFamily: PbText.family,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: PbColors.white,
+                      color: PbColors.onBrand,
                     ),
                   ),
                 ),
@@ -877,17 +877,17 @@ class _Option extends StatelessWidget {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.backdrop,
+            color: on ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: on ? PbColors.white : PbColors.ink),
+                Icon(icon, size: 16, color: on ? PbColors.onBrand : PbColors.ink),
                 const SizedBox(width: 6),
               ] else if (on) ...[
-                Icon(LucideIcons.check, size: 16, color: PbColors.white),
+                Icon(LucideIcons.check, size: 16, color: PbColors.onBrand),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -896,7 +896,7 @@ class _Option extends StatelessWidget {
                   fontFamily: PbText.family,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: on ? PbColors.white : PbColors.ink,
+                  color: on ? PbColors.onBrand : PbColors.ink,
                 ),
               ),
             ],
@@ -929,7 +929,7 @@ class _Capsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = on ? PbColors.white : PbColors.ink;
+    final Color fg = on ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
       selected: on,
@@ -946,10 +946,10 @@ class _Capsule extends StatelessWidget {
             0,
           ),
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
             border: Border.all(
-              color: on || open ? PbColors.ink : PbColors.line,
+              color: on || open ? PbColors.brand : PbColors.line,
               width: open && !on ? 1.5 : 1,
             ),
             boxShadow: flat

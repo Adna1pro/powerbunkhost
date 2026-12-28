@@ -247,7 +247,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 child: PbButton(
                   label: _verified ? 'Verified' : 'Verify and continue',
                   icon: _verified ? LucideIcons.check : null,
-                  color: _verified ? PbColors.blue : PbColors.indigo,
+                  color: _verified ? PbColors.blue : PbColors.brand,
                   loading: s.verifying,
                   onPressed: _verified
                       ? () {}

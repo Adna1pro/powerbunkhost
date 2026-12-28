@@ -31,7 +31,7 @@ class HostRequestTile extends StatelessWidget {
         color: PbColors.white,
         borderRadius: BorderRadius.circular(PbRadii.field),
         border: Border.all(
-          color: pending ? PbColors.ink : PbColors.line,
+          color: pending ? PbColors.brand : PbColors.line,
           width: pending ? 2 : 1,
         ),
       ),
@@ -131,11 +131,11 @@ class _Btn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = filled ? PbColors.white : PbColors.ink;
+    final Color fg = filled ? PbColors.onBrand : PbColors.ink;
     return Material(
-      color: filled ? PbColors.ink : PbColors.white,
+      color: filled ? PbColors.brand : PbColors.white,
       shape: StadiumBorder(
-        side: BorderSide(color: PbColors.ink, width: 1.5),
+        side: BorderSide(color: PbColors.brand, width: 1.5),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),

@@ -243,7 +243,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 padding: PbSpace.footer,
                 child: PbButton(
                   label: 'Save vehicle',
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   loading: _saving,
                   onPressed: _canSave ? _save : null,
                 ),
@@ -538,7 +538,7 @@ class _TypeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? PbColors.white : PbColors.ink;
+    final Color fg = selected ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
       selected: selected,
@@ -549,9 +549,9 @@ class _TypeTile extends StatelessWidget {
           duration: PbMotion.quick,
           width: 79, // all four fit a 390 pt screen
           decoration: BoxDecoration(
-            color: selected ? PbColors.ink : PbColors.white,
+            color: selected ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? PbColors.ink : PbColors.line),
+            border: Border.all(color: selected ? PbColors.brand : PbColors.line),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -646,13 +646,13 @@ class _IconTile extends StatelessWidget {
             width: 54,
             height: 54,
             decoration: BoxDecoration(
-              color: selected ? PbColors.ink : PbColors.backdrop,
+              color: selected ? PbColors.brand : PbColors.backdrop,
               shape: BoxShape.circle,
             ),
             child: Icon(
               icon,
               size: 22,
-              color: selected ? PbColors.white : PbColors.ink,
+              color: selected ? PbColors.onBrand : PbColors.ink,
             ),
           ),
           const SizedBox(height: 6),
@@ -686,8 +686,8 @@ class _ModelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final EvModel m = model;
-    final Color fg = selected ? PbColors.white : PbColors.ink;
-    final Color sub = selected ? PbColors.white.withAlpha(0xB3) : PbColors.muted;
+    final Color fg = selected ? PbColors.onBrand : PbColors.ink;
+    final Color sub = selected ? PbColors.onBrand.withAlpha(0xB3) : PbColors.muted;
     final String spec = [
       if (m.batteries.isNotEmpty) m.batteryLabel,
       if (m.rangeKm != null) '${m.rangeKm} km',
@@ -701,9 +701,9 @@ class _ModelCard extends StatelessWidget {
         width: wide ? null : 136,
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         decoration: BoxDecoration(
-          color: selected ? PbColors.ink : PbColors.white,
+          color: selected ? PbColors.brand : PbColors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? PbColors.ink : PbColors.line),
+          border: Border.all(color: selected ? PbColors.brand : PbColors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -769,7 +769,7 @@ class _OtherModelCard extends StatelessWidget {
     return Container(
       width: 104,
       decoration: BoxDecoration(
-        color: selected ? PbColors.ink : PbColors.backdrop,
+        color: selected ? PbColors.brand : PbColors.backdrop,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -778,7 +778,7 @@ class _OtherModelCard extends StatelessWidget {
           Icon(
             LucideIcons.plus,
             size: 22,
-            color: selected ? PbColors.white : PbColors.ink,
+            color: selected ? PbColors.onBrand : PbColors.ink,
           ),
           const SizedBox(height: 6),
           Text(
@@ -787,7 +787,7 @@ class _OtherModelCard extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? PbColors.white : PbColors.ink,
+              color: selected ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ],
@@ -1158,7 +1158,7 @@ class _TextBox extends StatelessWidget {
           vertical: 18,
         ),
         enabledBorder: border(PbColors.line),
-        focusedBorder: border(PbColors.ink, 2),
+        focusedBorder: border(PbColors.brand, 2),
       ),
     );
   }
@@ -1244,12 +1244,12 @@ class _PlugSheetState extends State<_PlugSheet> {
                     labelStyle: TextStyle(
                       fontFamily: PbText.family,
                       fontWeight: FontWeight.w700,
-                      color: _on.contains(p) ? PbColors.white : PbColors.ink,
+                      color: _on.contains(p) ? PbColors.onBrand : PbColors.ink,
                     ),
-                    selectedColor: PbColors.ink,
+                    selectedColor: PbColors.brand,
                     backgroundColor: PbColors.white,
                     side: BorderSide(
-                      color: _on.contains(p) ? PbColors.ink : PbColors.line,
+                      color: _on.contains(p) ? PbColors.brand : PbColors.line,
                     ),
                     shape: const StadiumBorder(),
                     onSelected: (v) => setState(() {
@@ -1261,7 +1261,7 @@ class _PlugSheetState extends State<_PlugSheet> {
             const SizedBox(height: 20),
             PbButton(
               label: 'Done',
-              color: PbColors.ink,
+              color: PbColors.brand,
               onPressed: _on.isEmpty
                   ? null
                   : () => Navigator.of(context).pop([

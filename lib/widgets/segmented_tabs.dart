@@ -40,7 +40,7 @@ class SegmentedTabs extends StatelessWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: PbColors.indigo,
+                    color: PbColors.brand,
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
@@ -61,7 +61,7 @@ class SegmentedTabs extends StatelessWidget {
                         child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 250),
                           style: PbText.tab.copyWith(
-                            color: on ? PbColors.cream : PbColors.muted,
+                            color: on ? PbColors.onBrand : PbColors.muted,
                           ),
                           child: Text(labels[i]),
                         ),

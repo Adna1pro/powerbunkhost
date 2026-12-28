@@ -73,7 +73,7 @@ class _Chip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: selected ? PbColors.white : PbColors.blue,
+                color: selected ? PbColors.onBrand : PbColors.blue,
               ),
               const SizedBox(width: 6),
               Text(
@@ -82,7 +82,7 @@ class _Chip extends StatelessWidget {
                   fontFamily: PbText.family,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: selected ? PbColors.white : PbColors.blue,
+                  color: selected ? PbColors.onBrand : PbColors.blue,
                 ),
               ),
             ],
