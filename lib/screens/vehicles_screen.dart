@@ -110,7 +110,7 @@ class VehiclesScreen extends StatelessWidget {
               padding: PbSpace.footer,
               child: PbButton(
                 label: 'Add a vehicle',
-                icon: LucideIcons.plus,
+                icon: LucideIcons.plus300,
                 color: PbColors.brand,
                 onPressed: () => openAddVehicle(context),
               ),
@@ -249,7 +249,7 @@ class _VehicleCard extends StatelessWidget {
                 tooltip: 'Remove ${v.name}',
                 onPressed: onRemove,
                 icon: Icon(
-                  LucideIcons.trash2,
+                  LucideIcons.trash2300,
                   size: 18,
                   color: PbColors.muted,
                 ),

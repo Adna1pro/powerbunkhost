@@ -139,7 +139,7 @@ class _ChargerList extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: PbColors.indigo,
             ),
           ),

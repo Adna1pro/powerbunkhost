@@ -111,7 +111,7 @@ class _Content extends StatelessWidget {
                 color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(LucideIcons.mapPin,
+              child: Icon(LucideIcons.mapPin300,
                   size: 20, color: PbColors.indigo),
             ),
             const SizedBox(width: 12),
@@ -124,7 +124,7 @@ class _Content extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.blue,
                     ),
                   ),
@@ -133,7 +133,7 @@ class _Content extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.3,
                       color: PbColors.indigo,
                     ),
@@ -182,7 +182,7 @@ class _NeedsSearch extends StatelessWidget {
                 color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(LucideIcons.search,
+              child: Icon(LucideIcons.search300,
                   size: 20, color: PbColors.indigo),
             ),
             const SizedBox(width: 12),
@@ -195,7 +195,7 @@ class _NeedsSearch extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.3,
                       color: PbColors.indigo,
                     ),
@@ -227,7 +227,7 @@ class _NeedsSearch extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: PbColors.onBrand,
                 ),
               ),
@@ -270,14 +270,14 @@ class _UseButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? PbColors.blue : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: accent, width: 1.5),
+            border: Border.all(color: accent, width: 1),
           ),
           alignment: Alignment.center,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selected) ...[
-                Icon(LucideIcons.check, size: 18, color: fg),
+                Icon(LucideIcons.check300, size: 18, color: fg),
                 const SizedBox(width: 7),
               ],
               AnimatedDefaultTextStyle(
@@ -285,7 +285,7 @@ class _UseButton extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: fg,
                 ),
                 child: Text(selected ? 'Location selected' : 'Use this location'),

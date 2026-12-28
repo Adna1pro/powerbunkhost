@@ -123,7 +123,7 @@ class BrandBadge extends StatelessWidget {
           style: TextStyle(
             fontFamily: PbText.family,
             fontSize: size * (brandInitials(brand).length > 2 ? 0.26 : 0.32),
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
             color: PbColors.ink,
           ),

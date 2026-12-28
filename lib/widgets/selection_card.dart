@@ -135,7 +135,7 @@ class PbCheckCircle extends StatelessWidget {
       child: AnimatedOpacity(
         duration: PbMotion.card,
         opacity: selected ? 1 : 0,
-        child: Icon(LucideIcons.check, size: 16, color: PbColors.onBrand),
+        child: Icon(LucideIcons.check300, size: 16, color: PbColors.onBrand),
       ),
     );
   }

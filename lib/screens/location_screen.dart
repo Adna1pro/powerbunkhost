@@ -301,7 +301,7 @@ class _SearchFieldState extends State<_SearchField> {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.search, size: 19, color: PbColors.indigo),
+            Icon(LucideIcons.search300, size: 19, color: PbColors.indigo),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
@@ -371,7 +371,7 @@ class _Results extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    LucideIcons.mapPin,
+                    LucideIcons.mapPin300,
                     size: 17,
                     color: PbColors.indigo,
                   ),

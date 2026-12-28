@@ -9,6 +9,9 @@ class PbWordmark extends StatelessWidget {
   final double height;
   final Color? color;
 
+  /// The logo at the top left of a screen: the same size everywhere.
+  static const double barHeight = 26;
+
   static const String asset = 'assets/brand/pb_logo_white.png';
 
   @override

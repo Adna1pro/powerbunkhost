@@ -16,7 +16,7 @@ class SelectTick extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: selected ? Tk.primary : Colors.transparent,
-          border: selected ? null : Border.all(color: Tk.inactive, width: 1.5),
+          border: selected ? null : Border.all(color: Tk.inactive, width: 1),
         ),
         child: selected ? Icon(Icons.check, size: 16, color: PbColors.onBrand) : null,
       );
@@ -25,7 +25,7 @@ class SelectTick extends StatelessWidget {
 BoxDecoration selectionDecoration(bool selected) => BoxDecoration(
       color: selected ? Tk.primary.withValues(alpha: 0.045) : Tk.surface,
       borderRadius: BorderRadius.circular(Tk.rCard),
-      border: Border.all(color: selected ? Tk.primary : Tk.border, width: 1.5),
+      border: Border.all(color: selected ? Tk.primary : Tk.border, width: 1),
     );
 
 class SelectionCard extends StatelessWidget {

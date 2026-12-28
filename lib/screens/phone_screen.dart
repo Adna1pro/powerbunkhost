@@ -157,7 +157,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                                 padding: const EdgeInsets.only(top: 14),
                                 child: Row(
                                   children: [
-                                    Icon(LucideIcons.shield,
+                                    Icon(LucideIcons.shield300,
                                         size: 16, color: PbColors.muted),
                                     const SizedBox(width: 7),
                                     Text(
@@ -232,7 +232,7 @@ class _CountryCode extends StatelessWidget {
         padding: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
           border: Border(
-            right: BorderSide(color: PbColors.line, width: 1.5),
+            right: BorderSide(color: PbColors.line, width: 1),
           ),
         ),
         child: Row(
@@ -240,7 +240,7 @@ class _CountryCode extends StatelessWidget {
           children: [
             Text(value, style: PbText.input),
             const SizedBox(width: 4),
-            Icon(LucideIcons.chevronDown,
+            Icon(LucideIcons.chevronDown300,
                 size: 16, color: PbColors.muted),
           ],
         ),

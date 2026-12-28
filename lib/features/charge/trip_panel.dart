@@ -63,7 +63,7 @@ class TripPanel extends StatelessWidget {
                     height: 42,
                     child: Center(
                       child: _Round(
-                        icon: LucideIcons.arrowLeft,
+                        icon: LucideIcons.arrowLeft300,
                         label: 'Back',
                         onTap: onBack,
                       ),
@@ -72,7 +72,7 @@ class TripPanel extends StatelessWidget {
                   Expanded(
                     child: Center(
                       child: _Round(
-                        icon: LucideIcons.plus,
+                        icon: LucideIcons.plus300,
                         label: 'Add stop',
                         onTap: onAddStop,
                         outlined: true,
@@ -101,7 +101,7 @@ class TripPanel extends StatelessWidget {
                     ),
                   _Field(
                     marker: Icon(
-                      LucideIcons.mapPin,
+                      LucideIcons.mapPin300,
                       size: 16,
                       color: PbColors.ink,
                     ),
@@ -116,7 +116,7 @@ class TripPanel extends StatelessWidget {
               width: 44,
               child: Center(
                 child: _Round(
-                  icon: LucideIcons.arrowUpDown,
+                  icon: LucideIcons.arrowUpDown300,
                   label: 'Swap start and destination',
                   onTap: onSwap,
                 ),
@@ -185,7 +185,7 @@ class _Field extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Icon(
-                        LucideIcons.x,
+                        LucideIcons.x300,
                         size: 16,
                         color: PbColors.muted,
                       ),
@@ -260,7 +260,7 @@ class _Dot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: hollow ? PbColors.white : PbColors.brand,
-        border: Border.all(color: PbColors.brand, width: 2.5),
+        border: Border.all(color: PbColors.brand, width: 1),
       ),
     );
   }
@@ -286,7 +286,7 @@ class _Num extends StatelessWidget {
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 10,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: PbColors.onBrand,
         ),
       ),

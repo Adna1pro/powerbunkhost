@@ -19,7 +19,7 @@ ThemeData buildTheme() {
   );
   OutlineInputBorder b(Color c) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(Tk.rInput),
-    borderSide: BorderSide(color: c, width: 1.5),
+    borderSide: BorderSide(color: c, width: 1),
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: Tk.text, displayColor: Tk.text),

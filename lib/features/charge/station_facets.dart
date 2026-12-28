@@ -49,10 +49,10 @@ String accessLabel(String a) => switch (a) {
 String accessOf(Station s) => s.access ?? 'public';
 
 const List<FacetOption> kVehicleKinds = [
-  FacetOption('bike', 'Bikes & scooters', LucideIcons.bike),
-  FacetOption('three', '3-wheelers', LucideIcons.carTaxiFront),
-  FacetOption('car', 'Cars & SUVs', LucideIcons.car),
-  FacetOption('bus', 'Buses & trucks', LucideIcons.bus),
+  FacetOption('bike', 'Bikes & scooters', LucideIcons.bike300),
+  FacetOption('three', '3-wheelers', LucideIcons.carTaxiFront300),
+  FacetOption('car', 'Cars & SUVs', LucideIcons.car300),
+  FacetOption('bus', 'Buses & trucks', LucideIcons.bus300),
 ];
 
 const Set<String> _carPlugs = {
@@ -82,16 +82,16 @@ Set<String> vehiclesOf(Station s) {
 }
 
 const List<FacetOption> kPlaceKinds = [
-  FacetOption('mall', 'Mall', LucideIcons.shoppingBag),
-  FacetOption('hotel', 'Hotel', LucideIcons.bedDouble),
-  FacetOption('food', 'Food & café', LucideIcons.coffee),
-  FacetOption('fuel', 'Fuel station', LucideIcons.fuel),
-  FacetOption('office', 'Office & tech park', LucideIcons.building2),
-  FacetOption('hospital', 'Hospital', LucideIcons.hospital),
-  FacetOption('transit', 'Metro & rail', LucideIcons.trainFront),
-  FacetOption('airport', 'Airport', LucideIcons.plane),
-  FacetOption('parking', 'Parking', LucideIcons.squareParking),
-  FacetOption('highway', 'Highway', LucideIcons.route),
+  FacetOption('mall', 'Mall', LucideIcons.shoppingBag300),
+  FacetOption('hotel', 'Hotel', LucideIcons.bedDouble300),
+  FacetOption('food', 'Food & café', LucideIcons.coffee300),
+  FacetOption('fuel', 'Fuel station', LucideIcons.fuel300),
+  FacetOption('office', 'Office & tech park', LucideIcons.building2300),
+  FacetOption('hospital', 'Hospital', LucideIcons.hospital300),
+  FacetOption('transit', 'Metro & rail', LucideIcons.trainFront300),
+  FacetOption('airport', 'Airport', LucideIcons.plane300),
+  FacetOption('parking', 'Parking', LucideIcons.squareParking300),
+  FacetOption('highway', 'Highway', LucideIcons.route300),
 ];
 
 final Map<String, RegExp> _placeWords = {

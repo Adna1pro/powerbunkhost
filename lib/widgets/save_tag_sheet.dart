@@ -86,7 +86,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                 gradient: PbColors.brandGradient,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(LucideIcons.bookmark,
+              child: Icon(LucideIcons.bookmark300,
                   size: 24, color: PbColors.onBrand),
             ),
             Text(
@@ -94,7 +94,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 24,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.7,
                 color: PbColors.indigo,
               ),
@@ -150,7 +150,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: PbColors.error,
                         )),
                   ),
@@ -217,7 +217,7 @@ class _TagChip extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: selected ? PbColors.onBrand : PbColors.indigo,
             ),
           ),

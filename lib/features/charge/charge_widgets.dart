@@ -27,7 +27,7 @@ class ChargePill extends StatelessWidget {
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: PbColors.blue,
         ),
       ),
@@ -91,7 +91,7 @@ class ChargePlaceCard extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
                           color: PbColors.indigo,
                         ),
@@ -111,7 +111,11 @@ class ChargePlaceCard extends StatelessWidget {
                 onTap: onClose,
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+                  child: Icon(
+                    LucideIcons.x300,
+                    size: 18,
+                    color: PbColors.muted,
+                  ),
                 ),
               ),
             ],
@@ -121,7 +125,7 @@ class ChargePlaceCard extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: PbButton(
               label: 'Directions',
-              icon: LucideIcons.navigation,
+              icon: LucideIcons.navigation300,
               gradient: true,
               onPressed: onDirections,
             ),
@@ -139,10 +143,10 @@ class ChargeSheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 44,
-        height: 5,
+        width: 36,
+        height: 4,
         decoration: BoxDecoration(
-          color: PbColors.line,
+          color: PbColors.cardEdge,
           borderRadius: BorderRadius.circular(3),
         ),
       ),
@@ -193,9 +197,8 @@ class ChargeBarButton extends StatelessWidget {
 /// One charger in the nearby, saved and route lists: name first, then the
 /// specs a driver decides on (free now, distance, power, plugs).
 ///
-/// It is drawn as a button, not a list line: a thick lower edge, a mint icon
-/// tile and a filled arrow. While touched it sinks onto its edge, turns
-/// mint, and the arrow moves forward.
+/// It is drawn as a button, not a list line: its own card with an arrow.
+/// While touched it turns pale mint and the arrow moves forward.
 class ChargeRowCard extends StatelessWidget {
   const ChargeRowCard({
     super.key,
@@ -204,7 +207,8 @@ class ChargeRowCard extends StatelessWidget {
     required this.distance,
     required this.selected,
     required this.onTap,
-    this.icon = LucideIcons.zap,
+    this.icon = LucideIcons.zap300,
+    this.accent = false,
     this.tag,
     this.nameTag,
     this.arrow = true,
@@ -218,10 +222,13 @@ class ChargeRowCard extends StatelessWidget {
   final String name;
   final IconData icon;
 
+  /// Mint icon tile: a Powerbunk charger.
+  final bool accent;
+
   /// e.g. "50 kW · CCS2, Type 2 · 2 ports"
   final String meta;
 
-  /// Shown in bold before [meta]; empty hides it.
+  /// Shown before [meta]; empty hides it.
   final String distance;
   final bool selected;
   final VoidCallback onTap;
@@ -246,11 +253,11 @@ class ChargeRowCard extends StatelessWidget {
       child: PbTapCard(
         onTap: onTap,
         selected: selected,
-        padding: EdgeInsets.fromLTRB(12, 12, arrow ? 4 : 12, 12),
+        padding: EdgeInsets.fromLTRB(13, 13, arrow ? 4 : 13, 13),
         builder: (context, lit, pressed) => Row(
           children: [
-            PbIconTile(icon, lit: lit),
-            const SizedBox(width: 12),
+            PbIconTile(icon, accent: accent, lit: lit),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +272,7 @@ class ChargeRowCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: PbText.family,
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                             color: PbColors.ink,
                           ),
@@ -284,23 +291,31 @@ class ChargeRowCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  if (_stacked) ...[
-                    // Wraps instead of overflowing when the phone's text is large.
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 3,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [tag!, _line(distance, '')],
-                    ),
-                    const SizedBox(height: 4),
-                    _line('', meta),
-                  ] else
-                    Row(
+                  // The label keeps its size; the rest of the line is cut
+                  // short when there is no room.
+                  LayoutBuilder(
+                    builder: (context, box) => Row(
                       children: [
-                        if (tag != null) ...[tag!, const SizedBox(width: 7)],
-                        Flexible(child: _line(distance, meta)),
+                        if (tag != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: box.maxWidth),
+                            child: tag,
+                          ),
+                        Flexible(
+                          child: Text(
+                            [
+                              if (tag != null) '',
+                              if (distance.isNotEmpty) distance,
+                              if (meta.isNotEmpty) meta,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _small,
+                          ),
+                        ),
                       ],
                     ),
+                  ),
                 ],
               ),
             ),
@@ -312,31 +327,12 @@ class ChargeRowCard extends StatelessWidget {
     );
   }
 
-  /// A long spec line gets its own row under the label, so the plug type is
-  /// never cut off.
-  bool get _stacked => tag != null && meta.length > 12;
-
-  Widget _line(String bold, String rest) => Text.rich(
-    TextSpan(
-      children: [
-        if (bold.isNotEmpty)
-          TextSpan(
-            text: bold,
-            style: TextStyle(fontWeight: FontWeight.w700, color: PbColors.ink),
-          ),
-        if (bold.isNotEmpty && rest.isNotEmpty) const TextSpan(text: ' · '),
-        TextSpan(text: rest),
-      ],
-    ),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: PbText.bodySmall.copyWith(fontSize: 13),
-  );
+  static TextStyle get _small => PbText.bodySmall.copyWith(fontSize: 13);
 
   Widget _arrow(bool pressed) {
     final Widget button = Padding(
-      padding: const EdgeInsets.all(8),
-      child: PbArrow(pressed: pressed, filled: true),
+      padding: const EdgeInsets.all(13),
+      child: PbArrow(pressed: pressed),
     );
     if (onOpen == null) return button;
     return Semantics(
@@ -347,7 +343,7 @@ class ChargeRowCard extends StatelessWidget {
   }
 }
 
-/// "● 1 of 2 free" in mint, or "All in use" in grey.
+/// "● 1 of 2 free" in green, or "All in use" in grey. Plain text, no box.
 class ChargeLiveBadge extends StatelessWidget {
   const ChargeLiveBadge({super.key, required this.text, required this.free});
 
@@ -357,41 +353,34 @@ class ChargeLiveBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color fg = free ? PbColors.mintInk : PbColors.muted;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: free ? PbColors.mintTint : PbColors.backdrop,
-        borderRadius: BorderRadius.circular(PbRadii.chip),
-        border: Border.all(
-          color: free ? fg.withValues(alpha: 0.25) : Colors.transparent,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (free) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: PbText.family,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: fg,
-              ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (free) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: PbColors.freeDot,
+              shape: BoxShape.circle,
             ),
           ),
+          const SizedBox(width: 5),
         ],
-      ),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: PbText.family,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: fg,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -416,15 +405,14 @@ class ChargeStopButton extends StatelessWidget {
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: on ? PbColors.brand : PbColors.white,
+            color: on ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
-            border: Border.all(color: PbColors.brand, width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                on ? LucideIcons.check : LucideIcons.plus,
+                on ? LucideIcons.check300 : LucideIcons.plus300,
                 size: 15,
                 color: on ? PbColors.onBrand : PbColors.ink,
               ),
@@ -434,7 +422,7 @@ class ChargeStopButton extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: on ? PbColors.onBrand : PbColors.ink,
                 ),
               ),
@@ -452,7 +440,7 @@ class ChargeTag extends StatelessWidget {
 
   final String text;
 
-  /// Brown label (Powerbunk chargers) instead of grey outline.
+  /// Pale mint label instead of a grey outline.
   final bool strong;
 
   @override
@@ -460,17 +448,17 @@ class ChargeTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: strong ? PbColors.brand : null,
+        color: strong ? PbColors.mintTint : null,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: strong ? PbColors.brand : PbColors.line),
+        border: Border.all(color: strong ? PbColors.mintTint : PbColors.line),
       ),
       child: Text(
         text,
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: strong ? PbColors.onBrand : PbColors.muted,
+          fontWeight: FontWeight.w600,
+          color: strong ? PbColors.mintInk : PbColors.muted,
         ),
       ),
     );
@@ -497,14 +485,14 @@ class ChargeAddDashed extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.plus, size: 20, color: PbColors.blue),
+                Icon(LucideIcons.plus300, size: 20, color: PbColors.blue),
                 const SizedBox(width: 8),
                 Text(
                   'Add new charger',
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.blue,
                   ),
                 ),
@@ -558,7 +546,7 @@ class ChargeProfileButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final String? photo = FirebaseAuth.instance.currentUser?.photoURL;
     final Widget fallback = ChargeBarButton(
-      icon: LucideIcons.user,
+      icon: LucideIcons.user300,
       label: 'Profile',
       onTap: onTap,
       filled: true,
@@ -621,7 +609,7 @@ class ChargeRequestBanner extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                ok ? LucideIcons.circleCheck : LucideIcons.clock,
+                ok ? LucideIcons.circleCheck300 : LucideIcons.clock300,
                 size: 16,
                 color: ok ? PbColors.onBrand : PbColors.ink,
               ),
@@ -634,13 +622,13 @@ class ChargeRequestBanner extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: ok ? PbColors.onBrand : PbColors.ink,
                   ),
                 ),
               ),
               Icon(
-                LucideIcons.chevronRight,
+                LucideIcons.chevronRight300,
                 size: 16,
                 color: ok ? PbColors.onBrand : PbColors.ink,
               ),

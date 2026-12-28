@@ -70,7 +70,7 @@ class PbDialogButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color bg = danger
         ? PbColors.error
-        : (filled ? PbColors.brand : PbColors.white);
+        : (filled ? PbColors.brand : PbColors.backdrop);
     final Color fg = danger
         ? (PbPalette.isDark ? Colors.black : Colors.white)
         : (filled ? PbColors.onBrand : PbColors.ink);
@@ -85,10 +85,6 @@ class PbDialogButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(PbRadii.button),
-            border: Border.all(
-              color: danger || filled ? bg : PbColors.cardEdge,
-              width: 1.5,
-            ),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,

@@ -96,7 +96,7 @@ class _CompatState extends ConsumerState<CompatScreen> {
                   contentPadding: const EdgeInsets.all(14),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _border)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _purple, width: 1.5)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _purple, width: 1)),
                 ),
               ),
               Text('Enter the name mentioned on your charger, if available.', style: _type(11, color: _muted)),

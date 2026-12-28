@@ -78,7 +78,7 @@ class AmenitiesScreen extends ConsumerWidget {
   }
   Widget _tile(_A a, bool selected, VoidCallback tap) => Semantics(selected: selected, button: true,
       child: Material(color: selected ? avTint : PbColors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? avPurple : avBorder, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? avPurple : avBorder, width: 1)),
           child: InkWell(borderRadius: BorderRadius.circular(12), onTap: tap,
               child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
                 Align(alignment: Alignment.centerRight, child: Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, size: 20, color: selected ? avPurple : avMuted)),
@@ -178,7 +178,7 @@ class _MoreAmenitiesSheetState extends ConsumerState<_MoreAmenitiesSheet> {
                   errorText: _error, counterText: '',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: avBorder)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: avPurple, width: 1.5)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: avPurple, width: 1)),
                 ),
               )),
               const SizedBox(width: 8),

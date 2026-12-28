@@ -98,7 +98,7 @@ class RouteCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: PbText.family,
                             fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.5,
                             color: PbColors.indigo,
                           ),
@@ -114,7 +114,11 @@ class RouteCard extends StatelessWidget {
                   onTap: onClose,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+                    child: Icon(
+                      LucideIcons.x300,
+                      size: 18,
+                      color: PbColors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -138,7 +142,7 @@ class RouteCard extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: PbColors.onBrand,
                       ),
                     ),
@@ -162,7 +166,7 @@ class RouteCard extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
                       child: Icon(
-                        LucideIcons.x,
+                        LucideIcons.x300,
                         size: 16,
                         color: PbColors.muted,
                       ),
@@ -187,7 +191,7 @@ class RouteCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          LucideIcons.navigation,
+                          LucideIcons.navigation300,
                           size: 18,
                           color: PbColors.onBrand,
                         ),
@@ -197,7 +201,7 @@ class RouteCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: PbText.family,
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: PbColors.onBrand,
                           ),
                         ),

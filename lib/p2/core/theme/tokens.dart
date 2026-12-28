@@ -40,13 +40,13 @@ class Ts {
   static TextStyle get h1 => TextStyle(
       fontFamily: _f,
       fontSize: 29,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       letterSpacing: -0.6,
       color: Tk.text);
   static TextStyle get section => TextStyle(
       fontFamily: _f,
       fontSize: 18,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: Tk.text);
   static TextStyle get cardTitle => TextStyle(
       fontFamily: _f,

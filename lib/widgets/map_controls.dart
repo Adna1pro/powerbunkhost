@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-/// 46px round mint button for the right-hand map stack.
+/// 46px round button for the right-hand map stack.
 class MapControlButton extends StatelessWidget {
   const MapControlButton({
     super.key,
@@ -39,18 +39,7 @@ class MapControlButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: PbColors.mintFill,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: PbPalette.pick(Colors.white, PbColors.cardEdge),
-              width: 2,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4014101F),
-                blurRadius: 14,
-                offset: Offset(0, 6),
-                spreadRadius: -6,
-              ),
-            ],
+            boxShadow: PbColors.floatShadow,
           ),
           child: child ??
               Icon(
@@ -159,7 +148,7 @@ Future<void> showMapLayersSheet(
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 13,
-                        fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
                         color: on ? PbColors.blue : PbColors.indigo,
                       ),
                     ),
@@ -191,7 +180,7 @@ Future<void> showMapLayersSheet(
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.5,
                     color: PbColors.indigo,
                   ),
@@ -200,13 +189,13 @@ Future<void> showMapLayersSheet(
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    tile(MapType.normal, 'Default', LucideIcons.map),
+                    tile(MapType.normal, 'Default', LucideIcons.map300),
                     const SizedBox(width: 10),
-                    tile(MapType.satellite, 'Satellite', LucideIcons.satellite),
+                    tile(MapType.satellite, 'Satellite', LucideIcons.satellite300),
                     const SizedBox(width: 10),
-                    tile(MapType.terrain, 'Terrain', LucideIcons.mountain),
+                    tile(MapType.terrain, 'Terrain', LucideIcons.mountain300),
                     const SizedBox(width: 10),
-                    tile(MapType.hybrid, 'Hybrid', LucideIcons.layers),
+                    tile(MapType.hybrid, 'Hybrid', LucideIcons.layers300),
                   ],
                 ),
                 const SizedBox(height: 18),
@@ -220,7 +209,7 @@ Future<void> showMapLayersSheet(
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: PbColors.indigo,
                         ),
                       ),

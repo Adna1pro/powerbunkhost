@@ -148,7 +148,7 @@ class _LocationMapState extends State<LocationMap> {
                           color: PbColors.yellow,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(LucideIcons.mapPinOff,
+                        child: Icon(LucideIcons.mapPinOff300,
                             size: 24, color: PbColors.onBrand),
                       ),
                       const SizedBox(height: 12),
@@ -229,7 +229,7 @@ class _LocationMapState extends State<LocationMap> {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.indigo,
                     ),
                   ),
@@ -262,7 +262,7 @@ class _LocationMapState extends State<LocationMap> {
                       ),
                     ],
                   ),
-                  child: Icon(LucideIcons.locate,
+                  child: Icon(LucideIcons.locate300,
                       size: 20, color: PbColors.indigo),
                 ),
               ),
@@ -274,7 +274,7 @@ class _LocationMapState extends State<LocationMap> {
   }
 }
 
-/// The classic map pin: a brown teardrop with a mint centre dot (44 x 54).
+/// The classic map pin: a brown teardrop with a white centre dot (44 x 54).
 /// Fixed colours, so it reads the same on the map in both themes.
 class _PinPainter extends CustomPainter {
   const _PinPainter();
@@ -288,10 +288,9 @@ class _PinPainter extends CustomPainter {
           radius: const Radius.circular(19), clockwise: true)
       ..cubicTo(41, 34, 22, 52, 22, 52)
       ..close();
-    canvas.drawShadow(p, Colors.black, 4, true);
     canvas.drawPath(p, Paint()..color = PbColors.espresso);
     canvas.drawCircle(
-        const Offset(22, 20), 7, Paint()..color = PbColors.mint);
+        const Offset(22, 20), 6, Paint()..color = Colors.white);
   }
 
   @override

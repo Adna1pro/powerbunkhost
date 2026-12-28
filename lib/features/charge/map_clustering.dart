@@ -16,8 +16,8 @@ double clusterBubbleRadius(int count) {
   return 33;
 }
 
-/// A single station pin is about 40 points wide.
-const double _pinRadius = 20;
+/// A single station pin is about 26 points wide.
+const double _pinRadius = 14;
 
 /// Space kept between two bubbles so they never touch.
 const double _gap = 6;

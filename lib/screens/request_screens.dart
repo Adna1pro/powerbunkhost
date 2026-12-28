@@ -159,7 +159,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                       const _Heading('Your vehicle'),
                       if (v == null)
                         _RowAction(
-                          icon: LucideIcons.plus,
+                          icon: LucideIcons.plus300,
                           title: 'Add your EV',
                           subtitle:
                               'Optional. Helps the host get the '
@@ -239,7 +239,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                         ),
                       PbButton(
                         label: 'Send request',
-                        icon: LucideIcons.send,
+                        icon: LucideIcons.send300,
                         color: PbColors.brand,
                         loading: _sending,
                         onPressed: open && !_sending ? () => _send(v) : null,
@@ -390,7 +390,7 @@ class RequestStatusScreen extends StatelessWidget {
                           // Directions first: it is the next thing to do.
                           PbButton(
                             label: 'Directions',
-                            icon: LucideIcons.navigation,
+                            icon: LucideIcons.navigation300,
                             onPressed: () =>
                                 _launch(context, _mapsUrl(r.lat, r.lng)),
                           ),
@@ -400,7 +400,7 @@ class RequestStatusScreen extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: PbDialogButton(
-                                    icon: LucideIcons.phone,
+                                    icon: LucideIcons.phone300,
                                     label: 'Call',
                                     onTap: () =>
                                         _launch(context, 'tel:${r.hostPhone}'),
@@ -409,7 +409,7 @@ class RequestStatusScreen extends StatelessWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: PbDialogButton(
-                                    icon: LucideIcons.messageCircle,
+                                    icon: LucideIcons.messageCircle300,
                                     label: 'WhatsApp',
                                     onTap: () => _launch(
                                       context,
@@ -595,7 +595,7 @@ class MyRequestsScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                           PbButton(
                             label: 'Find a charger',
-                            icon: LucideIcons.mapPin,
+                            icon: LucideIcons.mapPin300,
                             color: PbColors.brand,
                             onPressed: () => Navigator.of(
                               context,
@@ -615,7 +615,7 @@ class MyRequestsScreen extends StatelessWidget {
                         key: ValueKey(r.id),
                         index: i,
                         child: PbMenuCard(
-                          icon: LucideIcons.plugZap,
+                          icon: LucideIcons.plugZap300,
                           label: r.chargerName,
                           detail: [
                             r.statusLabel,
@@ -673,7 +673,7 @@ class _Heading extends StatelessWidget {
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
           color: PbColors.muted,
         ),
@@ -738,7 +738,7 @@ class _RowAction extends StatelessWidget {
               ),
               if (onTap != null)
                 Icon(
-                  LucideIcons.chevronRight,
+                  LucideIcons.chevronRight300,
                   size: 18,
                   color: PbColors.muted,
                 ),
@@ -782,7 +782,7 @@ class _Pill extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),

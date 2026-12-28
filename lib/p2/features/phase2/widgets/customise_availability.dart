@@ -27,7 +27,7 @@ class CustomiseList extends ConsumerWidget {
           decoration: BoxDecoration(
             color: PbColors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: avBorder, width: 1.5),
+            border: Border.all(color: avBorder, width: 1),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Charger ${i + 1} · ${chargerTypeLabel(reg.chargers[i])}',

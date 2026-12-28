@@ -21,9 +21,9 @@ class ThemePicker extends StatelessWidget {
       index: modes.indexOf(theme.mode),
       onChanged: (i) => theme.setMode(modes[i]),
       tabs: const [
-        PbSlideTab('Light', icon: LucideIcons.sun),
-        PbSlideTab('Dark', icon: LucideIcons.moon),
-        PbSlideTab('System', icon: LucideIcons.smartphone),
+        PbSlideTab('Light', icon: LucideIcons.sun300),
+        PbSlideTab('Dark', icon: LucideIcons.moon300),
+        PbSlideTab('System', icon: LucideIcons.smartphone300),
       ],
     );
   }

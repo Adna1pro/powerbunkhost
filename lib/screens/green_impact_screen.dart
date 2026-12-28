@@ -203,13 +203,13 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: PbColors.ink,
                 ),
               ),
             ),
             _SmallPill(
-              icon: LucideIcons.plus,
+              icon: LucideIcons.plus300,
               label: 'Log a charge',
               onTap: () => showLogChargeSheet(context),
             ),
@@ -226,7 +226,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.sprout, size: 22, color: kLeafGreen),
+                Icon(LucideIcons.sprout300, size: 22, color: kLeafGreen),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -362,7 +362,7 @@ class _LogSheetState extends State<_LogSheet> {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: PbColors.ink,
               ),
             ),
@@ -413,7 +413,7 @@ class _LogSheetState extends State<_LogSheet> {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.onBrand,
                   ),
                 ),
@@ -462,7 +462,7 @@ class _Field extends StatelessWidget {
               ),
             ],
       textCapitalization: TextCapitalization.sentences,
-      style: PbText.input.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+      style: PbText.input.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: PbText.bodySmall.copyWith(fontSize: 15),
@@ -476,7 +476,7 @@ class _Field extends StatelessWidget {
                   prefix!,
                   style: PbText.input.copyWith(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -534,7 +534,7 @@ class _Segment extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
@@ -591,7 +591,7 @@ class _Hero extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  LucideIcons.leaf,
+                  LucideIcons.leaf300,
                   size: 18,
                   color: PbColors.mint,
                 ),
@@ -603,7 +603,7 @@ class _Hero extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.mint,
                   ),
                 ),
@@ -617,7 +617,7 @@ class _Hero extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 40,
               height: 1.05,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -1.2,
               color: Colors.white,
             ),
@@ -688,7 +688,7 @@ class _StatsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _Stat(
-                icon: LucideIcons.zap,
+                icon: LucideIcons.zap300,
                 value: num1(g.kwh),
                 unit: 'kWh',
                 label: 'Energy charged',
@@ -697,7 +697,7 @@ class _StatsGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _Stat(
-                icon: LucideIcons.cloudOff,
+                icon: LucideIcons.cloudOff300,
                 value: num1(math.max(0, g.co2Saved)),
                 unit: 'kg',
                 label: 'CO₂ avoided',
@@ -711,7 +711,7 @@ class _StatsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _Stat(
-                icon: LucideIcons.fuel,
+                icon: LucideIcons.fuel300,
                 value: num1(g.litres),
                 unit: 'L',
                 label: 'Petrol not burnt',
@@ -720,7 +720,7 @@ class _StatsGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _Stat(
-                icon: LucideIcons.treeDeciduous,
+                icon: LucideIcons.treeDeciduous300,
                 value: num1(math.max(0, g.trees)),
                 unit: num1(math.max(0, g.trees)) == '1' ? 'tree' : 'trees',
                 label: 'Growing for a year',
@@ -771,7 +771,7 @@ class _Stat extends StatelessWidget {
                   text: ' $unit',
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.muted,
                     letterSpacing: 0,
                   ),
@@ -783,7 +783,7 @@ class _Stat extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.5,
               color: PbColors.ink,
             ),
@@ -819,7 +819,7 @@ class _Compare extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: PbColors.ink,
             ),
           ),
@@ -887,7 +887,7 @@ class _BarPair extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: PbColors.ink,
               ),
             ),
@@ -903,7 +903,7 @@ class _BarPair extends StatelessWidget {
           style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: 0.6,
             color: PbColors.muted,
           ),
@@ -959,7 +959,7 @@ class _SessionRow extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                s.powerbunk ? LucideIcons.plugZap : LucideIcons.zap,
+                s.powerbunk ? LucideIcons.plugZap300 : LucideIcons.zap300,
                 size: 17,
                 color: PbColors.ink,
               ),
@@ -976,7 +976,7 @@ class _SessionRow extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.ink,
                     ),
                   ),
@@ -996,7 +996,7 @@ class _SessionRow extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: PbColors.ink,
               ),
             ),
@@ -1005,7 +1005,7 @@ class _SessionRow extends StatelessWidget {
                 onTap: onRemove,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
-                  child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
+                  child: Icon(LucideIcons.x300, size: 16, color: PbColors.muted),
                 ),
               ),
           ],
@@ -1048,7 +1048,7 @@ class _Estimator extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: PbColors.ink,
             ),
           ),
@@ -1080,7 +1080,7 @@ class _Estimator extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: km == k ? PbColors.onBrand : PbColors.ink,
                       ),
                     ),
@@ -1123,7 +1123,7 @@ class _Big extends StatelessWidget {
           style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.4,
             color: kLeafGreen,
           ),
@@ -1190,7 +1190,7 @@ class _SmallPill extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: PbColors.ink,
                 ),
               ),

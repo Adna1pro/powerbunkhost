@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-/// 44px white circle button with a thin border (back, bell, profile).
+/// 44px white circle button (back, bell, profile).
 class PbIconButton extends StatelessWidget {
   const PbIconButton({
     super.key,
@@ -31,7 +31,7 @@ class PbIconButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: PbColors.white,
             shape: BoxShape.circle,
-            border: Border.all(color: PbColors.line),
+            boxShadow: PbColors.cardShadow,
           ),
           child: Icon(icon, size: iconSize, color: PbColors.indigo),
         ),
@@ -58,7 +58,7 @@ class PbHeader extends StatelessWidget {
           onBack == null
               ? const SizedBox(width: 44, height: 44)
               : PbIconButton(
-            icon: LucideIcons.chevronLeft,
+            icon: LucideIcons.chevronLeft300,
             iconSize: 22,
             label: 'Back',
             onTap: onBack,

@@ -78,10 +78,10 @@ class _AboutSheet extends StatelessWidget {
                   'Charger data includes information from Open Charge Map contributors.',
                   style: PbText.body),
               const _H('Links'),
-              _Link(LucideIcons.globe, 'Website', () => openLink(kWebsite)),
-              _Link(LucideIcons.shieldCheck, 'Privacy Policy', () => openLink(kPrivacyUrl)),
-              _Link(LucideIcons.fileText, 'Terms of Service', () => openLink(kTermsUrl)),
-              _Link(LucideIcons.mail, kSupportEmail, () => emailSupport()),
+              _Link(LucideIcons.globe300, 'Website', () => openLink(kWebsite)),
+              _Link(LucideIcons.shieldCheck300, 'Privacy Policy', () => openLink(kPrivacyUrl)),
+              _Link(LucideIcons.fileText300, 'Terms of Service', () => openLink(kTermsUrl)),
+              _Link(LucideIcons.mail300, kSupportEmail, () => emailSupport()),
               const SizedBox(height: 18),
               Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
               TextButton(
@@ -89,7 +89,7 @@ class _AboutSheet extends StatelessWidget {
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
                 child: Text('Open-source licences',
                     style: TextStyle(fontFamily: PbText.family, color: PbColors.blue,
-                        fontWeight: FontWeight.w700)),
+                        fontWeight: FontWeight.w600)),
               ),
             ]),
           ),
@@ -106,7 +106,7 @@ class _H extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 10),
         child: Text(t, style: TextStyle(fontFamily: PbText.family, fontSize: 18,
-            fontWeight: FontWeight.w800, color: PbColors.indigo)),
+            fontWeight: FontWeight.w600, color: PbColors.indigo)),
       );
 }
 

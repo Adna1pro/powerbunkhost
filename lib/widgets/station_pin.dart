@@ -11,10 +11,21 @@ import 'package:powerbunkhost/features/charge/map_clustering.dart';
 /// Drawn at 3x so they stay sharp on high-density screens.
 const double _scale = 3;
 
-/// Pins stay brown with mint in both themes: with their white ring they read
-/// on light, dark and satellite maps alike.
-const Color _pinFill = PbColors.espresso;
-const Color _onPin = PbColors.mint;
+/// The pins of one theme: flat, soft colours that stay quiet on the map.
+/// They are drawn once into images, so the Charge tab draws them again when
+/// the theme changes.
+Color get _pinFill =>
+    PbPalette.pick(const Color(0xFF7C6859), const Color(0xFF6B5D53));
+Color get _pinFree =>
+    PbPalette.pick(const Color(0xFF4F9A82), const Color(0xFF5C9482));
+Color get _pinBusy =>
+    PbPalette.pick(const Color(0xFFC4BCB4), const Color(0xFF3F3A36));
+Color get _pinRing =>
+    PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF0D0C0C));
+
+/// Where the pin's tip is inside its image. The image has clear space
+/// around the small pin, so it stays easy to tap.
+const Offset kPinAnchor = Offset(0.5, 0.94);
 
 Future<BitmapDescriptor> _toIcon(
     ui.PictureRecorder rec, double w, double h) async {
@@ -28,28 +39,29 @@ Future<BitmapDescriptor> _toIcon(
   );
 }
 
-/// The charger pin: a brown map pin with a white ring (so it reads on
-/// light, dark and satellite maps), a bolt, and a shadow on the ground.
-/// [selected] is mint and a third bigger; [free] adds a green dot (a port is
-/// free now); [busy] fades it (all ports in use); [stop] puts the trip stop
-/// number in place of the bolt.
+/// The charger pin: a small flat map pin with a bolt and a hairline ring.
+/// Green = a port is free now, soft brown = a normal charger, pale = all
+/// ports in use ([busy]). [selected] is the brand colour and a little
+/// larger; [stop] puts the trip stop number in place of the bolt.
 Future<BitmapDescriptor> buildStationPinIcon({
   bool selected = false,
   bool free = false,
   bool busy = false,
   int? stop,
 }) async {
-  final double k = selected ? 1.5 : 1.12;
-  final Color fill = selected
-      ? PbColors.mint
-      : (busy ? const Color(0xFF94867B) : _pinFill);
-  final Color mark = selected
-      ? PbColors.espresso
-      : (busy ? Colors.white : _onPin);
-  final double w = 40 * k, h = 52 * k;
+  final double k = selected ? 1.0 : 0.72;
+  final Color fill = selected || stop != null
+      ? PbColors.brand
+      : (free ? _pinFree : (busy ? _pinBusy : _pinFill));
+  final Color mark = selected || stop != null
+      ? PbColors.onBrand
+      : const Color(0xFFFFFFFF);
+  final double w = math.max(44, 40 * k), h = math.max(44, 52 * k);
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)
     ..scale(_scale)
+    // The tip (20, 49) lands on kPinAnchor.
+    ..translate(w * kPinAnchor.dx - 20 * k, h * kPinAnchor.dy - 49 * k)
     ..scale(k);
 
   // The classic map pin (as in Google Maps): a round head whose sides run
@@ -71,34 +83,15 @@ Future<BitmapDescriptor> buildStationPinIcon({
     )
     ..close();
 
-  // Where the pin touches the ground.
-  c.drawOval(
-    Rect.fromCenter(center: tip, width: 15, height: 5),
-    Paint()
-      ..color = const Color(0x59140C06)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6),
-  );
-  c.drawShadow(pin, const Color(0xFF000000), 3, true);
   c.drawPath(
     pin,
     Paint()
-      ..color = Colors.white
+      ..color = _pinRing
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
+      ..strokeWidth = 2.4 / k
       ..strokeJoin = StrokeJoin.round,
   );
   c.drawPath(pin, Paint()..color = fill);
-  if (selected) {
-    // Mint on a light map needs a brown outline inside the white ring.
-    c.drawPath(
-      pin,
-      Paint()
-        ..color = PbColors.espresso
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
 
   if (stop != null) {
     final TextPainter tp = TextPainter(
@@ -107,7 +100,7 @@ Future<BitmapDescriptor> buildStationPinIcon({
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 17,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: mark,
         ),
       ),
@@ -117,42 +110,29 @@ Future<BitmapDescriptor> buildStationPinIcon({
   } else {
     // Lightning bolt, centred in the head.
     final Path bolt = Path()
-      ..moveTo(21.6, 9.5)
-      ..lineTo(13.4, 21)
-      ..lineTo(19, 21)
-      ..lineTo(17.8, 28.5)
-      ..lineTo(26.4, 16.6)
-      ..lineTo(20.6, 16.6)
+      ..moveTo(21.2, 11)
+      ..lineTo(14.8, 19.6)
+      ..lineTo(19.2, 19.6)
+      ..lineTo(18.4, 25)
+      ..lineTo(25, 16.4)
+      ..lineTo(20.5, 16.4)
       ..close();
-    c.drawPath(bolt.shift(const Offset(0, -1)), Paint()..color = mark);
-  }
-  if (free) {
-    const Offset dot = Offset(32, 7.5);
-    // A deeper mint than the brand one, so it shows on a light map.
-    c.drawCircle(dot, 6.4, Paint()..color = Colors.white);
-    c.drawCircle(dot, 4.6, Paint()..color = const Color(0xFF2FA37F));
+    c.drawPath(bolt, Paint()..color = mark);
   }
   return _toIcon(rec, w, h);
 }
 
-/// Brown circle with a mint number: [count] stations close together.
+/// Soft brown circle with a number: [count] stations close together.
 Future<BitmapDescriptor> buildClusterIcon(int count) async {
   // The bubble grows a little with the number, so the full count fits.
   final double r = clusterBubbleRadius(count);
-  final double s = 2 * r + 4; // room for the soft shadow
+  final double s = 2 * r + 4; // a little air around it
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)..scale(_scale);
   final Offset mid = Offset(s / 2, s / 2);
 
-  c.drawCircle(
-    mid + const Offset(0, 1),
-    r,
-    Paint()
-      ..color = Colors.black.withValues(alpha: 0.18)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-  );
-  c.drawCircle(mid, r, Paint()..color = Colors.white);
-  c.drawCircle(mid, r - 2.5, Paint()..color = _pinFill);
+  c.drawCircle(mid, r, Paint()..color = _pinRing);
+  c.drawCircle(mid, r - 1.5, Paint()..color = _pinFill);
 
   final String label = '$count';
   final double size = switch (label.length) {
@@ -167,9 +147,9 @@ Future<BitmapDescriptor> buildClusterIcon(int count) async {
       style: TextStyle(
         fontFamily: PbText.family,
         fontSize: size,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
-        color: _onPin,
+        color: const Color(0xFFFFFFFF),
       ),
     ),
     textDirection: TextDirection.ltr,

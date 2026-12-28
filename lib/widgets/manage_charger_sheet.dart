@@ -123,7 +123,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
   static TextStyle get _h => TextStyle(
     fontFamily: PbText.family,
     fontSize: 15,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w600,
     color: PbColors.indigo,
   );
 
@@ -252,7 +252,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                               style: TextStyle(
                                   fontFamily: PbText.family,
                                   fontSize: 22,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: PbColors.indigo)),
                           IconButton(
                             icon: const Icon(Icons.add_circle_outline),
