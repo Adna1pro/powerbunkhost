@@ -73,7 +73,7 @@ class PbBottomSheet extends StatelessWidget {
               gradient: PbColors.brandGradient,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Icon(icon, size: 26, color: PbColors.white),
+            child: Icon(icon, size: 26, color: PbColors.onBrand),
           ),
           Text(
             title,

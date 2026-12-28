@@ -236,9 +236,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          backgroundColor: PbColors.white,
+          backgroundColor: PbColors.sheet,
           appBar: AppBar(
-            backgroundColor: PbColors.white,
+            backgroundColor: PbColors.sheet,
             elevation: 0,
             scrolledUnderElevation: 0,
             leading: IconButton(
@@ -377,7 +377,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           // On the Host tab, float above the + button. (H5)
           margin: EdgeInsets.fromLTRB(
             24,
@@ -394,7 +394,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.cream,
+              color: PbColors.onBrand,
             ),
           ),
         ),

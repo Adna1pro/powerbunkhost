@@ -39,6 +39,7 @@ import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
 import 'package:powerbunkhost/services/search_intent.dart';
 import 'package:powerbunkhost/widgets/station_card.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -315,6 +316,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _sheetCtl.dispose();
     _camTick.dispose();
     _idleTimer?.cancel();
+    _drawTimer?.cancel();
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
     _debounce?.cancel();
@@ -749,11 +751,12 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
-  /// The charger pins: plain, free now, picked, and trip stops 1..3.
+  /// The charger pins: plain, free now, all in use, picked, and trip stops 1..3.
   Future<void> _loadPins() async {
     final Map<String, BitmapDescriptor> m = {
       'n': await buildStationPinIcon(),
       'f': await buildStationPinIcon(free: true),
+      'b': await buildStationPinIcon(busy: true),
       'sn': await buildStationPinIcon(selected: true),
       'sf': await buildStationPinIcon(selected: true, free: true),
       for (int i = 1; i <= _maxStops; i++) ...{
@@ -773,7 +776,9 @@ class _ChargeTabState extends State<ChargeTab> {
     final String sel = id == _pickedStation?.station.id ? 's' : '';
     final int stop = _via.indexWhere((v) => v.stationId == id);
     if (stop >= 0) return _pins['${sel}stop${stop + 1}'];
-    return _pins['$sel${(h.station.freeNow ?? 0) > 0 ? 'f' : 'n'}'];
+    final bool free = (h.station.freeNow ?? 0) > 0;
+    if (sel.isEmpty && !free && h.station.isFull) return _pins['b'];
+    return _pins['$sel${free ? 'f' : 'n'}'];
   }
 
   double get _padTop => _dest != null ? 150.0 + 50.0 * _via.length : 110;
@@ -795,13 +800,36 @@ class _ChargeTabState extends State<ChargeTab> {
   // The route line, built once per route instead of on every rebuild, so
   // the map plugin doesn't re-send the same polyline each frame. (N4)
   RouteResult? _linesFor;
+  double _linesDrawn = 1;
   Set<Polyline> _lines = const {};
   Set<Polyline> _routeLines() {
-    if (!identical(_linesFor, _route)) {
+    if (!identical(_linesFor, _route) || _linesDrawn != _drawn) {
       _linesFor = _route;
-      _lines = buildRoutePolylines(_route);
+      _linesDrawn = _drawn;
+      _lines = buildRoutePolylines(_route, drawn: _drawn);
     }
     return _lines;
+  }
+
+  // A new route draws itself from start to finish in a few steps (each step
+  // sends the line to the map again, so not on every frame).
+  double _drawn = 1;
+  Timer? _drawTimer;
+  static const int _drawSteps = 14;
+
+  void _drawRoute() {
+    _drawTimer?.cancel();
+    if (pbReduceMotion(context)) {
+      _drawn = 1;
+      return;
+    }
+    int step = 1;
+    _drawn = step / _drawSteps;
+    _drawTimer = Timer.periodic(const Duration(milliseconds: 50), (t) {
+      step++;
+      if (!mounted || step >= _drawSteps) t.cancel();
+      if (mounted) setState(() => _drawn = math.min(1, step / _drawSteps));
+    });
   }
 
   /// Highest the drawer may go: just under the search bar or trip panel,
@@ -878,6 +906,13 @@ class _ChargeTabState extends State<ChargeTab> {
     final bool isStop = _via.any((v) => v.stationId == s.id);
     return Stack(
       children: [
+        // A soft ring on the ground under the picked pin.
+        if (show)
+          Positioned(
+            left: p.dx - 38,
+            top: p.dy - 38,
+            child: const PbPulse(size: 76),
+          ),
         Positioned(
           left: at.left,
           width: w,
@@ -1064,7 +1099,7 @@ class _ChargeTabState extends State<ChargeTab> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           // Float above the drawer so the message never covers the list.
           // (M10)
           margin: EdgeInsets.fromLTRB(
@@ -1082,14 +1117,14 @@ class _ChargeTabState extends State<ChargeTab> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.white,
+              color: PbColors.onBrand,
             ),
           ),
           action: label == null
               ? null
               : SnackBarAction(
                   label: label,
-                  textColor: PbColors.orangeTint,
+                  textColor: PbColors.onBrand,
                   onPressed: onTap ?? () {},
                 ),
         ),
@@ -1330,6 +1365,7 @@ class _ChargeTabState extends State<ChargeTab> {
       setState(() {
         _route = r;
         _routeLoading = false;
+        _drawRoute();
       });
       if (fit || _placeTab == 1) _fitPoints(r.points);
     } catch (e) {
@@ -1706,7 +1742,7 @@ class _ChargeTabState extends State<ChargeTab> {
           onTap: () => _openSaved(s),
         ),
       );
-      rows.add(const SizedBox(height: 12));
+      rows.add(const SizedBox(height: 9));
     }
     return rows;
   }
@@ -2332,7 +2368,7 @@ class _ChargeTabState extends State<ChargeTab> {
                       e > 0.6 ||
                       (pin != null &&
                           pin.dy - kSelectedPinHeight >
-                              box.maxHeight * (1 - e) - 12 - 152);
+                              box.maxHeight * (1 - e) - 12 - 158);
                   return Positioned(
                     right: 16,
                     bottom: box.maxHeight * e + 12,
@@ -2412,8 +2448,8 @@ class _ChargeTabState extends State<ChargeTab> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.white.withValues(alpha: 0.85),
-                          Colors.white.withValues(alpha: 0),
+                          PbColors.cream.withValues(alpha: 0.85),
+                          PbColors.cream.withValues(alpha: 0),
                         ],
                       ),
                     ),

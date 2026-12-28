@@ -6,6 +6,7 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
 import 'package:powerbunkhost/widgets/pb_glows.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The first screen for anyone who is not logged in.
 ///
@@ -117,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           content: Text(
@@ -126,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.cream,
+              color: PbColors.onBrand,
             ),
           ),
         ),
@@ -304,8 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (!_signup)
                         Align(
                           alignment: Alignment.centerRight,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
+                          child: PbPressable(
                             onTap: busy ? null : _forgot,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -352,7 +352,7 @@ class _GoogleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: PbColors.indigo,
+      color: PbColors.brand,
       borderRadius: BorderRadius.circular(PbRadii.button),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.button),
@@ -366,7 +366,7 @@ class _GoogleButton extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: PbColors.white,
+                color: PbColors.onBrand,
               ),
             )
                 : Row(
@@ -396,7 +396,7 @@ class _GoogleButton extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   'Continue with Google',
-                  style: PbText.button.copyWith(color: PbColors.white),
+                  style: PbText.button.copyWith(color: PbColors.onBrand),
                 ),
               ],
             ),

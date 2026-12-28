@@ -60,7 +60,7 @@ class CustomiseList extends ConsumerWidget {
     if (allowed != null) start = start.copyWith(days: start.days.intersection(allowed));
 
     showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, backgroundColor: PbColors.white,
+      context: context, isScrollControlled: true, backgroundColor: PbColors.sheet,
       builder: (context) => SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text('Customise availability', style: avText(20, weight: FontWeight.w600)), const SizedBox(height: 20),
         _OverrideSheet(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Card for a public charging station: name, address, power, connectors,
 /// ports, operator, distance, Save / Share / Report, Directions, and the
@@ -115,8 +116,7 @@ class StationCard extends StatelessWidget {
               Semantics(
                 button: true,
                 label: 'Close',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: onClose,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -229,8 +229,7 @@ class StationCard extends StatelessWidget {
                 const Spacer(),
               Semantics(
                 button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: onReport,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
@@ -308,7 +307,7 @@ class _ActionPill extends StatelessWidget {
   final VoidCallback onTap;
   final bool active;
 
-  /// Filled black: the main action (Directions).
+  /// Filled brown: the main action (Directions).
   final bool primary;
 
   @override
@@ -316,19 +315,18 @@ class _ActionPill extends StatelessWidget {
     return Semantics(
       button: true,
       label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: primary
-                ? PbColors.ink
+                ? PbColors.brand
                 : (active ? PbColors.backdrop : PbColors.white),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: primary || active ? PbColors.ink : PbColors.line,
+              color: primary || active ? PbColors.brand : PbColors.line,
             ),
           ),
           child: Row(
@@ -337,7 +335,7 @@ class _ActionPill extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: primary ? PbColors.white : PbColors.ink,
+                color: primary ? PbColors.onBrand : PbColors.ink,
               ),
               const SizedBox(width: 6),
               // Sits in a horizontal list (unbounded width): cap, don't flex.
@@ -351,7 +349,7 @@ class _ActionPill extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: primary ? PbColors.white : PbColors.indigo,
+                    color: primary ? PbColors.onBrand : PbColors.indigo,
                   ),
                 ),
               ),

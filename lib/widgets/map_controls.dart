@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show MapType;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-/// 44px round white button for the right-hand map stack.
+/// 46px round mint button for the right-hand map stack.
 class MapControlButton extends StatelessWidget {
   const MapControlButton({
     super.key,
@@ -21,7 +22,7 @@ class MapControlButton extends StatelessWidget {
   final IconData? icon;
   final Widget? child;
 
-  /// Purple icon when a layer or traffic is switched on.
+  /// Brand-coloured icon when a layer or traffic is switched on.
   final bool active;
 
   @override
@@ -29,16 +30,19 @@ class MapControlButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
-          width: 44,
-          height: 44,
+          width: 46,
+          height: 46,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PbColors.white,
+            color: PbColors.mintFill,
             shape: BoxShape.circle,
+            border: Border.all(
+              color: PbPalette.pick(Colors.white, PbColors.cardEdge),
+              width: 2,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x4014101F),
@@ -112,7 +116,7 @@ Future<void> showMapLayersSheet(
     }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: PbColors.white,
+    backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius:
       BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
@@ -126,8 +130,7 @@ Future<void> showMapLayersSheet(
           Widget tile(MapType v, String name, IconData icon) {
             final bool on = t == v;
             return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: PbPressable(
                 onTap: () {
                   setLocal(() => t = v);
                   onType(v);

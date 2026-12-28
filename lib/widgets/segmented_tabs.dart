@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Two-option pill switch with a sliding ink thumb (User / Host).
 class SegmentedTabs extends StatelessWidget {
@@ -40,7 +41,7 @@ class SegmentedTabs extends StatelessWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: PbColors.indigo,
+                    color: PbColors.brand,
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
@@ -54,14 +55,13 @@ class SegmentedTabs extends StatelessWidget {
                     button: true,
                     selected: on,
                     label: labels[i],
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                    child: PbPressable(
                       onTap: () => onChanged(i),
                       child: Center(
                         child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 250),
                           style: PbText.tab.copyWith(
-                            color: on ? PbColors.cream : PbColors.muted,
+                            color: on ? PbColors.onBrand : PbColors.muted,
                           ),
                           child: Text(labels[i]),
                         ),

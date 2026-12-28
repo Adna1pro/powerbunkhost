@@ -7,6 +7,8 @@ import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/services/contact_launcher.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 /// Support tab: WhatsApp help (prefilled with host details), call, email,
 /// FAQs, profile shortcut and the website-style footer.
@@ -84,7 +86,7 @@ class SupportTab extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop))),
       builder: (sheet) => _HelpSheet(
@@ -126,9 +128,19 @@ class SupportTab extends StatelessWidget {
                     style: PbText.bodySmall),
               ),
               const SizedBox(height: 16),
-              const _Tap(LucideIcons.phone, 'Call us', kSupportPhone, callSupport),
+              const PbMenuCard(
+                icon: LucideIcons.phone,
+                label: 'Call us',
+                detail: kSupportPhone,
+                onTap: callSupport,
+              ),
               const SizedBox(height: 12),
-              _Tap(LucideIcons.mail, 'Email', kSupportEmail, () => emailSupport()),
+              PbMenuCard(
+                icon: LucideIcons.mail,
+                label: 'Email',
+                detail: kSupportEmail,
+                onTap: () => emailSupport(),
+              ),
               const SizedBox(height: 24),
               Text('Common questions',
                   style: TextStyle(fontFamily: PbText.family, fontSize: 18,
@@ -139,17 +151,10 @@ class SupportTab extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
               const SizedBox(height: 10),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              PbMenuCard(
+                icon: LucideIcons.user,
+                label: 'Profile and account',
                 onTap: onProfile,
-                child: _Card(
-                  child: Row(children: [
-                    const _IconTile(LucideIcons.user),
-                    const SizedBox(width: 14),
-                    Expanded(child: Text('Profile and account', style: PbText.cardTitle)),
-                    Icon(LucideIcons.chevronRight, size: 20, color: PbColors.muted),
-                  ]),
-                ),
               ),
               const SizedBox(height: 28),
             ]),
@@ -212,9 +217,8 @@ class _Row extends StatelessWidget {
   final String t;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+  Widget build(BuildContext context) => PbPressable(
+    onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: PbColors.line))),
@@ -230,8 +234,8 @@ class _Footer extends StatelessWidget {
   const _Footer();
   @override
   Widget build(BuildContext context) {
-    final TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
-        fontWeight: FontWeight.w600, color: PbColors.white.withAlpha(0xB3));
+    const TextStyle link = TextStyle(fontFamily: PbText.family, fontSize: 13.5,
+        fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF));
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
       decoration: BoxDecoration(
@@ -251,73 +255,22 @@ class _Footer extends StatelessWidget {
               fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF))),
         ]),
         const SizedBox(height: 18),
-        GestureDetector(onTap: () => openLink(kWebsite), child: Text('Visit our website', style: link)),
+        PbPressable(onTap: () => openLink(kWebsite), child: const Text('Visit our website', style: link)),
         const SizedBox(height: 10),
-        GestureDetector(onTap: () => emailSupport(), child: Text(kSupportEmail, style: link)),
+        PbPressable(onTap: () => emailSupport(), child: const Text(kSupportEmail, style: link)),
         const SizedBox(height: 18),
         const Divider(color: Color(0x33FFFFFF)),
         const SizedBox(height: 8),
-        Text('© 2026 Powerbunk. All rights reserved.', style: link),
+        const Text('© 2026 Powerbunk. All rights reserved.', style: link),
         const SizedBox(height: 10),
         Row(children: [
-          GestureDetector(onTap: () => openLink(kPrivacyUrl), child: Text('Privacy Policy', style: link)),
+          PbPressable(onTap: () => openLink(kPrivacyUrl), child: const Text('Privacy Policy', style: link)),
           const SizedBox(width: 20),
-          GestureDetector(onTap: () => openLink(kTermsUrl), child: Text('Terms of Service', style: link)),
+          PbPressable(onTap: () => openLink(kTermsUrl), child: const Text('Terms of Service', style: link)),
         ]),
       ]),
     );
   }
-}
-
-class _Tap extends StatelessWidget {
-  const _Tap(this.icon, this.title, this.sub, this.onTap);
-  final IconData icon;
-  final String title, sub;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: _Card(
-          child: Row(children: [
-            _IconTile(icon),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: PbText.cardTitle),
-              Text(sub, style: PbText.bodySmall),
-            ])),
-            Icon(LucideIcons.chevronRight, size: 20, color: PbColors.muted),
-          ]),
-        ),
-      );
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: PbColors.white,
-          borderRadius: BorderRadius.circular(PbRadii.card),
-          border: Border.all(color: PbColors.line),
-        ),
-        child: child,
-      );
-}
-
-class _IconTile extends StatelessWidget {
-  const _IconTile(this.icon);
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(color: PbColors.yellow, borderRadius: BorderRadius.circular(14)),
-        child: Icon(icon, size: 22, color: PbColors.white),
-      );
 }
 
 class _Faq extends StatelessWidget {

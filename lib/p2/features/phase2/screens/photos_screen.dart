@@ -28,7 +28,7 @@ class PhotosScreen extends ConsumerWidget {
     }
     final single = reg.chargers.length == 1;
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
@@ -58,8 +58,8 @@ class PhotosScreen extends ConsumerWidget {
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: canContinue, child: Container(
           height: 52, width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : PbColors.faint, gradient: canContinue ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
-          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: canContinue ? () => goAfterPhotos(context, ref) : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.white))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : PbColors.faint, gradient: canContinue ? PbColors.brandGradient : null),
+          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: canContinue ? () => goAfterPhotos(context, ref) : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.onBrand))))),
         ))),
       ])),
     );

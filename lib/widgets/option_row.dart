@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/selection_card.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Compact thumbnail row for charger types (Wallbox, Portable, Not sure).
 /// Pass [imageAsset] for a photo, or [thumb] for a custom tile.
@@ -34,8 +35,7 @@ class OptionRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$title. $description',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.card,

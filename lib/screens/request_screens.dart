@@ -15,6 +15,10 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_dialog.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 /// Phone first (the host needs to reach the driver), then the request form.
 Future<void> openRequestCharge(BuildContext context, Station charger) async {
@@ -236,7 +240,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                       PbButton(
                         label: 'Send request',
                         icon: LucideIcons.send,
-                        color: PbColors.ink,
+                        color: PbColors.brand,
                         loading: _sending,
                         onPressed: open && !_sending ? () => _send(v) : null,
                       ),
@@ -383,11 +387,19 @@ class RequestStatusScreen extends StatelessWidget {
                       children: [
                         if (r.status == RequestStatus.accepted &&
                             !r.isExpired) ...[
-                          Row(
-                            children: [
-                              if ((r.hostPhone ?? '').isNotEmpty) ...[
+                          // Directions first: it is the next thing to do.
+                          PbButton(
+                            label: 'Directions',
+                            icon: LucideIcons.navigation,
+                            onPressed: () =>
+                                _launch(context, _mapsUrl(r.lat, r.lng)),
+                          ),
+                          if ((r.hostPhone ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
                                 Expanded(
-                                  child: _Outline(
+                                  child: PbDialogButton(
                                     icon: LucideIcons.phone,
                                     label: 'Call',
                                     onTap: () =>
@@ -396,7 +408,7 @@ class RequestStatusScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _Outline(
+                                  child: PbDialogButton(
                                     icon: LucideIcons.messageCircle,
                                     label: 'WhatsApp',
                                     onTap: () => _launch(
@@ -406,19 +418,9 @@ class RequestStatusScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
                               ],
-                              Expanded(
-                                child: _Outline(
-                                  icon: LucideIcons.navigation,
-                                  label: 'Directions',
-                                  filled: true,
-                                  onTap: () =>
-                                      _launch(context, _mapsUrl(r.lat, r.lng)),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                         ],
                         if (r.isOpen)
@@ -437,7 +439,7 @@ class RequestStatusScreen extends StatelessWidget {
                             label: r.status == RequestStatus.done
                                 ? 'Done'
                                 : 'Find another charger',
-                            color: PbColors.ink,
+                            color: PbColors.brand,
                             onPressed: () => Navigator.of(context).maybePop(),
                           ),
                       ],
@@ -509,11 +511,22 @@ class _Steps extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: !failed && i <= step ? PbColors.ink : PbColors.line,
-                    borderRadius: BorderRadius.circular(2),
+                // Fills from left to right when the status moves on.
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: ColoredBox(
+                    color: PbColors.line,
+                    child: SizedBox(
+                      height: 5,
+                      width: double.infinity,
+                      child: AnimatedFractionallySizedBox(
+                        duration: PbMotion.sheet,
+                        curve: PbMotion.curve,
+                        alignment: Alignment.centerLeft,
+                        widthFactor: !failed && i <= step ? 1 : 0,
+                        child: ColoredBox(color: PbColors.brand),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -583,7 +596,7 @@ class MyRequestsScreen extends StatelessWidget {
                           PbButton(
                             label: 'Find a charger',
                             icon: LucideIcons.mapPin,
-                            color: PbColors.ink,
+                            color: PbColors.brand,
                             onPressed: () => Navigator.of(
                               context,
                             ).popUntil((r) => r.isFirst),
@@ -593,35 +606,22 @@ class MyRequestsScreen extends StatelessWidget {
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                     itemCount: list.length,
-                    separatorBuilder: (_, __) => Divider(
-                      height: 1,
-                      indent: 12,
-                      endIndent: 12,
-                      color: PbColors.line,
-                    ),
+                    separatorBuilder: (_, __) => const SizedBox(height: 9),
                     itemBuilder: (context, i) {
                       final ChargeRequest r = list[i];
-                      return ListTile(
-                        onTap: () => openRequestStatus(context, r.id),
-                        title: Text(
-                          r.chargerName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: PbText.input.copyWith(fontSize: 15.5),
-                        ),
-                        subtitle: Text(
-                          [
+                      return PbRise(
+                        key: ValueKey(r.id),
+                        index: i,
+                        child: PbMenuCard(
+                          icon: LucideIcons.plugZap,
+                          label: r.chargerName,
+                          detail: [
                             r.statusLabel,
                             if (r.createdAt != null) _date(r.createdAt!),
                           ].join(' · '),
-                          style: PbText.bodySmall,
-                        ),
-                        trailing: Icon(
-                          LucideIcons.chevronRight,
-                          size: 18,
-                          color: PbColors.muted,
+                          onTap: () => openRequestStatus(context, r.id),
                         ),
                       );
                     },
@@ -699,6 +699,14 @@ class _RowAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!warn) {
+      return PbMenuCard(
+        icon: icon,
+        label: title,
+        detail: subtitle,
+        onTap: onTap,
+      );
+    }
     return Material(
       color: PbColors.white,
       shape: RoundedRectangleBorder(
@@ -754,8 +762,7 @@ class _Pill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -763,10 +770,10 @@ class _Pill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.white,
+            color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
             border: Border.all(
-              color: on ? PbColors.ink : PbColors.line,
+              color: on ? PbColors.brand : PbColors.line,
               width: 1.5,
             ),
           ),
@@ -776,7 +783,7 @@ class _Pill extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
+              color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ),
@@ -806,46 +813,6 @@ class _Detail extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Outline extends StatelessWidget {
-  const _Outline({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color fg = filled ? PbColors.white : PbColors.ink;
-    return Material(
-      color: filled ? PbColors.ink : PbColors.white,
-      shape: StadiumBorder(
-        side: BorderSide(color: PbColors.ink, width: 1.5),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          height: 52,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: fg),
-              const SizedBox(width: 8),
-              Text(label, style: PbText.chip.copyWith(fontSize: 15, color: fg)),
-            ],
-          ),
-        ),
       ),
     );
   }

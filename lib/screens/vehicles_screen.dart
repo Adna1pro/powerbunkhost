@@ -111,7 +111,7 @@ class VehiclesScreen extends StatelessWidget {
               child: PbButton(
                 label: 'Add a vehicle',
                 icon: LucideIcons.plus,
-                color: PbColors.ink,
+                color: PbColors.brand,
                 onPressed: () => openAddVehicle(context),
               ),
             ),
@@ -142,7 +142,7 @@ class _VehicleCard extends StatelessWidget {
         color: PbColors.white,
         borderRadius: BorderRadius.circular(PbRadii.field),
         border: Border.all(
-          color: v.active ? PbColors.ink : PbColors.line,
+          color: v.active ? PbColors.brand : PbColors.line,
           width: v.active ? 2 : 1,
         ),
       ),

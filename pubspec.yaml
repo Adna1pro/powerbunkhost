@@ -76,11 +76,11 @@ flutter:
           weight: 800
 
 flutter_native_splash:
-  color: "#0A0A0A"
-  image: assets/brand/pb_logo_white.png
+  color: "#382516"
+  image: assets/brand/pb_logo_mint.png
   android: true
   ios: false
   web: false
   android_12:
-    color: "#0A0A0A"
-    image: assets/brand/app_icon_fg.png
+    color: "#382516"
+    image: assets/brand/splash_icon_mint.png

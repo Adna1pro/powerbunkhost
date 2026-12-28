@@ -20,6 +20,9 @@ import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
 import 'package:powerbunkhost/screens/green_impact_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_slide_tabs.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 /// Every account now has a Google or email login, so a host can log out and
 /// log back in on any phone and get the same account and chargers.
@@ -357,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PbColors.indigo,
+          backgroundColor: PbColors.brand,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -368,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: PbColors.cream,
+              color: PbColors.onBrand,
             ),
           ),
         ),
@@ -451,7 +454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     PbButton(
       label: 'Continue with phone',
       icon: LucideIcons.smartphone,
-      color: PbColors.ink,
+      color: PbColors.brand,
       onPressed: _accountBusy ? null : _signInPhone,
     ),
     const SizedBox(height: 12),
@@ -463,7 +466,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ),
     const SizedBox(height: 32),
     const _Section('Hosting'),
-    _RowButton(
+    PbMenuCard(
       icon: LucideIcons.plugZap,
       label: 'Become a host',
       detail: 'List your charger and earn',
@@ -475,9 +478,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const ThemePicker(),
     const SizedBox(height: 28),
     const _Section('Help'),
-    _SupportRow(onTap: () => SupportLauncher.open?.call()),
+    PbMenuCard(
+        icon: LucideIcons.phone,
+        label: 'Support',
+        onTap: () => SupportLauncher.open?.call(),
+      ),
     const SizedBox(height: 12),
-    _RowButton(
+    PbMenuCard(
       icon: LucideIcons.info,
       label: 'About Powerbunk',
       onTap: () => showAboutSheet(context),
@@ -538,7 +545,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _SaveStatus(status: _status),
       const SizedBox(height: 28),
       const _Section('Driving'),
-      _RowButton(
+      PbMenuCard(
         icon: LucideIcons.car,
         label: 'My vehicles',
         detail: 'The map shows chargers that fit',
@@ -547,7 +554,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ).push(MaterialPageRoute<void>(builder: (_) => const VehiclesScreen())),
       ),
       const SizedBox(height: 12),
-      _RowButton(
+      PbMenuCard(
         icon: LucideIcons.history,
         label: 'Charging requests',
         detail: 'Sent to Powerbunk hosts',
@@ -556,9 +563,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      _RowButton(
+      PbMenuCard(
         icon: LucideIcons.leaf,
-        iconColor: kLeafGreen,
         label: 'Green impact',
         detail: 'Money and CO₂ saved vs petrol',
         onTap: () => Navigator.of(context).push(
@@ -567,7 +573,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 28),
       const _Section('Hosting'),
-      _RowButton(
+      PbMenuCard(
         icon: LucideIcons.plugZap,
         label: 'Host dashboard',
         detail: 'Chargers, requests and earnings',
@@ -582,9 +588,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const _DefaultTabPicker(),
       const SizedBox(height: 28),
       const _Section('Help'),
-      _SupportRow(onTap: () => SupportLauncher.open?.call()),
+      PbMenuCard(
+        icon: LucideIcons.phone,
+        label: 'Support',
+        onTap: () => SupportLauncher.open?.call(),
+      ),
       const SizedBox(height: 12),
-      _RowButton(
+      PbMenuCard(
         icon: LucideIcons.info,
         label: 'About Powerbunk',
         onTap: () => showAboutSheet(context),
@@ -691,8 +701,7 @@ class _PhoneTile extends StatelessWidget {
           if (onEdit == null)
             Icon(LucideIcons.lock, size: 18, color: PbColors.muted)
           else
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            PbPressable(
               onTap: onEdit,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -952,7 +961,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   }
 }
 
-/// Two pills: which tab the app opens on.
+/// Which tab the app opens on.
 class _DefaultTabPicker extends StatelessWidget {
   const _DefaultTabPicker();
 
@@ -961,93 +970,15 @@ class _DefaultTabPicker extends StatelessWidget {
     final HomeTab current = context.select<OnboardingState, HomeTab>(
       (s) => s.defaultTab,
     );
-
-    Widget pill(HomeTab t, String label, IconData icon) {
-      final bool on = t == current;
-      return Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => context.read<OnboardingState>().setDefaultTab(t),
-          child: AnimatedContainer(
-            duration: PbMotion.quick,
-            height: 52,
-            decoration: BoxDecoration(
-              color: on ? PbColors.ink : PbColors.white,
-              borderRadius: BorderRadius.circular(PbRadii.chip),
-              border: Border.all(color: on ? PbColors.ink : PbColors.line),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 18, color: on ? PbColors.white : PbColors.ink),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: PbText.family,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: on ? PbColors.white : PbColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        pill(HomeTab.charge, 'Map', LucideIcons.map),
-        const SizedBox(width: 12),
-        pill(HomeTab.host, 'Host', LucideIcons.plugZap),
+    return PbSlideTabs(
+      index: current == HomeTab.charge ? 0 : 1,
+      onChanged: (i) => context.read<OnboardingState>().setDefaultTab(
+        i == 0 ? HomeTab.charge : HomeTab.host,
+      ),
+      tabs: const [
+        PbSlideTab('Map', icon: LucideIcons.map),
+        PbSlideTab('Host', icon: LucideIcons.plugZap),
       ],
-    );
-  }
-}
-
-/// "Support" row: same outline as the other rows, opens the Support page.
-class _SupportRow extends StatelessWidget {
-  const _SupportRow({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: PbColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PbRadii.field),
-        side: BorderSide(color: PbColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PbRadii.field),
-        onTap: onTap,
-        child: SizedBox(
-          height: PbSpace.inputHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Row(
-              children: [
-                Icon(LucideIcons.phone, size: 20, color: PbColors.ink),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Support',
-                    style: PbText.input.copyWith(color: PbColors.ink),
-                  ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 20,
-                  color: PbColors.muted,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1070,69 +1001,6 @@ class _Section extends StatelessWidget {
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
           color: PbColors.muted,
-        ),
-      ),
-    );
-  }
-}
-
-/// Outlined row with an icon, a label, an optional grey detail and a chevron.
-class _RowButton extends StatelessWidget {
-  const _RowButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.detail,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final Color? iconColor;
-  final String label;
-  final String? detail;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: PbColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PbRadii.field),
-        side: BorderSide(color: PbColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PbRadii.field),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: PbSpace.inputHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: iconColor ?? PbColors.ink),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: PbText.input.copyWith(color: PbColors.ink),
-                      ),
-                      if (detail != null)
-                        Text(detail!, style: PbText.bodySmall),
-                    ],
-                  ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 20,
-                  color: PbColors.muted,
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

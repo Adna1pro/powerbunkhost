@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Google Maps–style From / To box that replaces the search bar once a
 /// place is chosen. Every field is tappable (to change it), "+" on the left
@@ -152,8 +153,7 @@ class _Field extends StatelessWidget {
       child: Semantics(
         button: true,
         label: 'Change $text',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: PbPressable(
           onTap: onTap,
           child: Container(
             height: 42,
@@ -180,8 +180,7 @@ class _Field extends StatelessWidget {
                   ),
                 ),
                 if (onRemove != null)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  PbPressable(
                     onTap: onRemove,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -222,8 +221,7 @@ class _Round extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 36,
@@ -261,8 +259,8 @@ class _Dot extends StatelessWidget {
       height: 12,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: hollow ? PbColors.white : PbColors.ink,
-        border: Border.all(color: PbColors.ink, width: 2.5),
+        color: hollow ? PbColors.white : PbColors.brand,
+        border: Border.all(color: PbColors.brand, width: 2.5),
       ),
     );
   }
@@ -280,7 +278,7 @@ class _Num extends StatelessWidget {
       height: 16,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: PbColors.ink,
+        color: PbColors.brand,
         shape: BoxShape.circle,
       ),
       child: Text(
@@ -289,7 +287,7 @@ class _Num extends StatelessWidget {
           fontFamily: PbText.family,
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: PbColors.white,
+          color: PbColors.onBrand,
         ),
       ),
     );

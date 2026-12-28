@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
+import 'package:powerbunkhost/widgets/pb_slide_tabs.dart';
 
 /// "Nearby | Saved" switch at the top of the Chargers sheet.
 class SheetModeChips extends StatelessWidget {
@@ -17,80 +18,14 @@ class SheetModeChips extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _Chip(
-          icon: LucideIcons.zap,
-          text: 'Nearby',
-          selected: !showSaved,
-          onTap: () => onChanged(false),
-        ),
-        const SizedBox(width: 8),
-        _Chip(
-          icon: LucideIcons.bookmark,
-          text: savedCount > 0 ? 'Saved ($savedCount)' : 'Saved',
-          selected: showSaved,
-          onTap: () => onChanged(true),
-        ),
-      ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.icon,
-    required this.text,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String text;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: PbMotion.quick,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? PbColors.blue : PbColors.purpleTint,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? PbColors.white : PbColors.blue,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                text,
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? PbColors.white : PbColors.blue,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PbSlideTabs(
+    index: showSaved ? 1 : 0,
+    onChanged: (i) => onChanged(i == 1),
+    tabs: [
+      const PbSlideTab('Nearby', icon: LucideIcons.zap),
+      PbSlideTab('Saved', icon: LucideIcons.bookmark, count: savedCount),
+    ],
+  );
 }
 
 /// One saved charger in the Saved list.
@@ -109,60 +44,14 @@ class SavedRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final String line = [
-      if (saved.chipText.isNotEmpty) saved.chipText,
-      if (distance != null) distance!,
-    ].join(' · ');
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-        decoration: BoxDecoration(
-          color: PbColors.white,
-          borderRadius: BorderRadius.circular(PbRadii.row),
-          border: Border.all(color: PbColors.line),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    saved.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: PbText.family,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: PbColors.indigo,
-                    ),
-                  ),
-                  if (line.isNotEmpty)
-                    Text(
-                      line,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PbText.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Icon(
-                LucideIcons.chevronRight,
-                size: 20,
-                color: PbColors.muted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChargeRowCard(
+    name: saved.name,
+    icon: LucideIcons.bookmark,
+    distance: distance ?? '',
+    meta: saved.chipText.isNotEmpty
+        ? saved.chipText
+        : (distance == null ? 'Saved charger' : ''),
+    selected: false,
+    onTap: onTap,
+  );
 }

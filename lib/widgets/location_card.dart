@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Address card under the map: tag, title, subtitle and the "Use this location" button.
 /// While [loading] it shows a shimmer skeleton.
@@ -211,15 +212,14 @@ class _NeedsSearch extends StatelessWidget {
         ),
         if (actionLabel != null && onAction != null) ...[
           const SizedBox(height: 14),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          PbPressable(
             onTap: onAction,
             child: Container(
               height: 46,
               width: double.infinity,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: PbColors.indigo,
+                color: PbColors.brand,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
@@ -228,7 +228,7 @@ class _NeedsSearch extends StatelessWidget {
                   fontFamily: PbText.family,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: PbColors.white,
+                  color: PbColors.onBrand,
                 ),
               ),
             ),
@@ -254,15 +254,14 @@ class _UseButton extends StatelessWidget {
     final bool enabled = onTap != null;
     final Color accent = enabled ? PbColors.blue : PbColors.ink.withAlpha(0x33);
     final Color fg = selected
-        ? PbColors.white
+        ? PbColors.onBrand
         : (enabled ? PbColors.blue : PbColors.ink.withAlpha(0x66));
 
     return Semantics(
       button: true,
       enabled: enabled,
       selected: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.card,

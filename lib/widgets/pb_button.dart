@@ -71,7 +71,7 @@ class _PbButtonState extends State<PbButton> {
               height: PbSpace.buttonHeight,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: widget.gradient ? null : (widget.color ?? PbColors.indigo),
+                color: widget.gradient ? null : (widget.color ?? PbColors.brand),
                 gradient: widget.gradient ? PbColors.brandGradient : null,
                 borderRadius: BorderRadius.circular(PbRadii.button),
               ),
@@ -89,7 +89,7 @@ class _PbButtonState extends State<PbButton> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2.6,
                         valueColor:
-                        AlwaysStoppedAnimation<Color>(PbColors.cream),
+                        AlwaysStoppedAnimation<Color>(PbColors.onBrand),
                       ),
                     ),
                     if (widget.loadingLabel != null) ...[
@@ -103,7 +103,7 @@ class _PbButtonState extends State<PbButton> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (widget.icon != null) ...[
-                      Icon(widget.icon, size: 20, color: PbColors.cream),
+                      Icon(widget.icon, size: 20, color: PbColors.onBrand),
                       const SizedBox(width: 8),
                     ],
                     Text(widget.label, style: PbText.button),

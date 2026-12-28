@@ -10,6 +10,7 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_footer.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key});
@@ -247,7 +248,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 child: PbButton(
                   label: _verified ? 'Verified' : 'Verify and continue',
                   icon: _verified ? LucideIcons.check : null,
-                  color: _verified ? PbColors.blue : PbColors.indigo,
+                  color: _verified ? PbColors.blue : PbColors.brand,
                   loading: s.verifying,
                   onPressed: _verified
                       ? () {}
@@ -289,8 +290,7 @@ class _ResendRow extends StatelessWidget {
         style: muted,
       );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PbPressable(
       onTap: onResend,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

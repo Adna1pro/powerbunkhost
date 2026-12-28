@@ -93,7 +93,7 @@ class AmenitiesScreen extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -211,7 +211,7 @@ class _AmenitiesLayout extends StatelessWidget {
   final VoidCallback next;
   const _AmenitiesLayout({required this.title, required this.desc, required this.child, required this.next}) : enabled = true;
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.white,
+  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),

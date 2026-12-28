@@ -15,6 +15,9 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_footer.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
 
 /// Host tab: a one-line status banner, charger chips and a small dashboard.
 class HostTab extends StatefulWidget {
@@ -496,7 +499,7 @@ class _AcceptingSwitch extends StatelessWidget {
             value: live > 0 && on,
             onChanged: live == 0 ? null : onChanged,
             activeThumbColor: PbColors.white,
-            activeTrackColor: PbColors.ink,
+            activeTrackColor: PbColors.brand,
           ),
         ],
       ),
@@ -519,47 +522,37 @@ class _Banner extends StatelessWidget {
         : (live == total
               ? 'All $total chargers live'
               : '$live of $total chargers live');
-    return Material(
-      color: PbColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PbRadii.row),
-        side: BorderSide(color: PbColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PbRadii.row),
+    return Semantics(
+      button: true,
+      child: PbTapCard(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          child: Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: live > 0 ? PbColors.ink : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: PbColors.ink, width: 1.5),
+        radius: PbRadii.row,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        builder: (context, lit, pressed) => Row(
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: live > 0 ? PbColors.brand : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(color: PbColors.brand, width: 1.5),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: PbColors.ink,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontFamily: PbText.family,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: PbColors.ink,
-                  ),
-                ),
-              ),
-              Icon(
-                LucideIcons.chevronRight,
-                size: 20,
-                color: PbColors.muted,
-              ),
-            ],
-          ),
+            ),
+            PbArrow(pressed: pressed),
+          ],
         ),
       ),
     );
@@ -583,17 +576,16 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? PbColors.white : PbColors.ink;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final Color fg = selected ? PbColors.onBrand : PbColors.ink;
+    return PbPressable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: PbMotion.quick,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: selected ? PbColors.ink : PbColors.white,
+          color: selected ? PbColors.brand : PbColors.white,
           borderRadius: BorderRadius.circular(PbRadii.chip),
-          border: Border.all(color: selected ? PbColors.ink : PbColors.line),
+          border: Border.all(color: selected ? PbColors.brand : PbColors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -646,7 +638,7 @@ class _Stat extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: PbCountText(
               value,
               style: TextStyle(
                 fontFamily: PbText.family,
@@ -685,13 +677,13 @@ class _AddButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Add a charger',
-      child: GestureDetector(
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 58,
           height: 58,
           decoration: BoxDecoration(
-            color: PbColors.ink,
+            color: PbColors.brand,
             shape: BoxShape.circle,
             boxShadow: const [
               BoxShadow(
@@ -701,7 +693,7 @@ class _AddButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(LucideIcons.plus, size: 26, color: PbColors.white),
+          child: Icon(LucideIcons.plus, size: 26, color: PbColors.onBrand),
         ),
       ),
     );
@@ -726,10 +718,10 @@ class _Message extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: PbColors.ink,
+                color: PbColors.brand,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(LucideIcons.zap, size: 34, color: PbColors.white),
+              child: Icon(LucideIcons.zap, size: 34, color: PbColors.onBrand),
             ),
             const SizedBox(height: 20),
             Text(title, textAlign: TextAlign.center, style: PbText.cardTitle),

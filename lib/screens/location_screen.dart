@@ -12,6 +12,7 @@ import 'package:powerbunkhost/widgets/location_map.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 class LocationScreen extends StatefulWidget {
   const LocationScreen({super.key});
@@ -357,8 +358,7 @@ class _Results extends StatelessWidget {
         children: List.generate(matches.length, (n) {
           final PlaceSuggestion l = matches[n];
           final bool last = n == matches.length - 1;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          return PbPressable(
             onTap: () => onPick(l),
             child: Container(
               width: double.infinity,

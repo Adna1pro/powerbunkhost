@@ -290,7 +290,7 @@ class _SuccessScreenState extends State<SuccessScreen>
               child: Icon(
                 LucideIcons.check,
                 size: 24,
-                color: PbColors.white,
+                color: PbColors.onBrand,
               ),
             ),
           ),
@@ -339,7 +339,7 @@ class _BatteryPainter extends CustomPainter {
         inner.bottom,
         const Radius.circular(22),
       );
-      canvas.drawRRect(fillR, Paint()..color = PbColors.yellow);
+      canvas.drawRRect(fillR, Paint()..color = PbColors.mintFill);
 
       // Shimmer: a slanted light band sliding left to right inside the fill.
       if (fill < 1) {
@@ -380,7 +380,7 @@ class _BatteryPainter extends CustomPainter {
     );
     canvas.drawRRect(
       nub,
-      Paint()..color = Color.lerp(PbColors.indigo, PbColors.yellow, full)!,
+      Paint()..color = Color.lerp(PbColors.indigo, PbColors.mintFill, full)!,
     );
   }
 

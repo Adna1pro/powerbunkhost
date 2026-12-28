@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Large image card (Individual / Commercial, Home Socket / EV Charger).
 /// Controlled widget: the parent owns [selected].
@@ -34,8 +35,7 @@ class SelectionCard extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$title. $description',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.card,
@@ -135,7 +135,7 @@ class PbCheckCircle extends StatelessWidget {
       child: AnimatedOpacity(
         duration: PbMotion.card,
         opacity: selected ? 1 : 0,
-        child: Icon(LucideIcons.check, size: 16, color: PbColors.white),
+        child: Icon(LucideIcons.check, size: 16, color: PbColors.onBrand),
       ),
     );
   }

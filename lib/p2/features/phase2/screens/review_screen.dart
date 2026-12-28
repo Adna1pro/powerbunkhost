@@ -39,7 +39,7 @@ class ReviewScreen extends ConsumerWidget {
       }
     }
 
-    return Scaffold(backgroundColor: PbColors.white, body: SafeArea(child: Column(children: [
+    return Scaffold(backgroundColor: PbColors.sheet, body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [Text('Powerbunk', style: avText(20, weight: FontWeight.w600)), Align(alignment: Alignment.centerLeft, child: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back), onPressed: () { if (context.canPop()) context.pop(); }))])),
       Divider(height: 1, color: avBorder),
       Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

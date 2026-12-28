@@ -208,7 +208,7 @@ class _DayPill extends StatelessWidget {
             style: TextStyle(fontFamily: 'PlusJakartaSans', 
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: selected ? PbColors.white : avInk,
+              color: selected ? PbColors.onBrand : avInk,
             )),
       ),
     ),
@@ -235,7 +235,7 @@ class _Seg extends StatelessWidget {
       child: Text(label,
           style: avText(14).copyWith(
             fontWeight: FontWeight.w600,
-            color: selected ? PbColors.white : avMuted,
+            color: selected ? PbColors.onBrand : avMuted,
           )),
     ),
   );
@@ -270,7 +270,7 @@ class _TimeField extends StatelessWidget {
 
 Color get avInk => Tk.text;
 Color get avMuted => Tk.text2;
-Color get avPurple => Tk.text;
+Color get avPurple => Tk.primary;
 Color get avBorder => Tk.border;
 Color get avTint => Tk.surface2;
 TextStyle avText(double size, {FontWeight weight = FontWeight.w400, Color? color}) =>
@@ -286,10 +286,10 @@ class AvailabilityAction extends StatelessWidget {
       child: Container(height: 52, width: double.infinity,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
               color: enabled ? null : PbColors.faint,
-              gradient: enabled ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
+              gradient: enabled ? PbColors.brandGradient : null),
           child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias,
               child: InkWell(onTap: enabled ? onPressed : null,
-                  child: Center(child: Text(label, style: avText(16, weight: FontWeight.w500, color: PbColors.white)))))));
+                  child: Center(child: Text(label, style: avText(16, weight: FontWeight.w500, color: PbColors.onBrand)))))));
 }
 
 class AvailabilityLayout extends StatelessWidget {
@@ -299,7 +299,7 @@ class AvailabilityLayout extends StatelessWidget {
   final VoidCallback next;
   const AvailabilityLayout({super.key, required this.title, required this.desc, required this.child, this.enabled = true, required this.next});
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.white,
+  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),

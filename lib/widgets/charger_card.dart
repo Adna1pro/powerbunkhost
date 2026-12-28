@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/widgets/charger_status_badge.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// One charger: name, address, status, and two round actions.
 class ChargerCard extends StatelessWidget {
@@ -83,18 +84,20 @@ class ChargerCard extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    ChargerStatusBadge(charger: charger),
+                    if (ChargerStatusTrack.fits(charger))
+                      ChargerStatusTrack(charger: charger)
+                    else
+                      ChargerStatusBadge(charger: charger),
                     if (detailsLabel != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
+                        child: PbPressable(
                           onTap: onDetails,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
-                              color: PbColors.ink,
+                              color: PbColors.brand,
                               borderRadius:
                               BorderRadius.circular(PbRadii.chip),
                             ),
@@ -104,7 +107,7 @@ class ChargerCard extends StatelessWidget {
                                 fontFamily: PbText.family,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: PbColors.white,
+                                color: PbColors.onBrand,
                               ),
                             ),
                           ),
@@ -156,21 +159,20 @@ class _RoundAction extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: filled ? PbColors.ink : PbColors.white,
+            color: filled ? PbColors.brand : PbColors.white,
             shape: BoxShape.circle,
             border: filled ? null : Border.all(color: PbColors.line),
           ),
           child: Icon(
             icon,
             size: 16,
-            color: filled ? PbColors.white : PbColors.ink,
+            color: filled ? PbColors.onBrand : PbColors.ink,
           ),
         ),
       ),

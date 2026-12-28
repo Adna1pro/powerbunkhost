@@ -4,6 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The reasons a host can pick: (code stored in Firestore, text shown).
 /// The Firestore rules accept only these codes.
@@ -76,7 +77,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               child: Icon(
                 LucideIcons.flag,
                 size: 24,
-                color: PbColors.white,
+                color: PbColors.onBrand,
               ),
             ),
             Text(
@@ -183,8 +184,7 @@ class _ReasonRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,

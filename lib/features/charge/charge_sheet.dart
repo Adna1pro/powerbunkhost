@@ -9,6 +9,9 @@ import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/widgets/charger_status_badge.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_slide_tabs.dart';
 import 'package:powerbunkhost/widgets/saved_widgets.dart';
 
 /// The "Chargers nearby" sheet: Saved toggle, loading / error / empty
@@ -133,19 +136,15 @@ class ChargeSheet extends StatelessWidget {
       );
       children.add(const SizedBox(height: 12));
       children.add(
-        Row(
-          children: [
-            _Tab(
-              label: 'Near ${place.length > 16 ? 'there' : place} · $nearCount',
-              on: placeTab == 0,
-              onTap: () => onPlaceTab?.call(0),
+        PbSlideTabs(
+          index: placeTab,
+          onChanged: (i) => onPlaceTab?.call(i),
+          tabs: [
+            PbSlideTab(
+              'Near ${place.length > 10 ? 'there' : place}',
+              count: nearCount,
             ),
-            const SizedBox(width: 8),
-            _Tab(
-              label: 'On the way · $wayCount',
-              on: placeTab == 1,
-              onTap: () => onPlaceTab?.call(1),
-            ),
+            PbSlideTab('On the way', count: wayCount),
           ],
         ),
       );
@@ -162,27 +161,26 @@ class ChargeSheet extends StatelessWidget {
     }
 
     if (showSaved && place == null) {
-      children.addAll(savedRows);
+      for (int i = 0; i < savedRows.length; i++) {
+        children.add(
+          PbRise(key: ValueKey('saved_$i'), index: i, child: savedRows[i]),
+        );
+      }
     } else if (!hasOrigin || (stationsLoading && items.isEmpty)) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 24),
-          child: Column(
-            children: [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: PbColors.blue,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text('Finding chargers near you…', style: PbText.body),
-            ],
+      children.addAll([
+        Text(
+          'Finding chargers…',
+          style: TextStyle(
+            fontFamily: PbText.family,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: PbColors.ink,
           ),
         ),
-      );
+        const SizedBox(height: 12),
+        const PbSkeletonRows(),
+      ]);
     } else if (stationsError && items.isEmpty) {
       children.addAll([
         const SizedBox(height: 16),
@@ -233,13 +231,12 @@ class ChargeSheet extends StatelessWidget {
                   ),
                 )
               else
-                Text(
+                _CountChip(
                   // Public chargers only, the same count the filter chips
                   // show. (M6)
                   stationCount > listLimit
                       ? 'Nearest $listLimit in view'
                       : '${items.where((i) => i.hit != null).length} in view',
-                  style: PbText.bodySmall,
                 ),
             ],
           ),
@@ -278,7 +275,7 @@ class ChargeSheet extends StatelessWidget {
                 color: PbColors.yellow,
                 shape: BoxShape.circle,
               ),
-              child: Icon(LucideIcons.zap, size: 28, color: PbColors.white),
+              child: Icon(LucideIcons.zap, size: 28, color: PbColors.onBrand),
             ),
           ),
           const SizedBox(height: 14),
@@ -299,12 +296,30 @@ class ChargeSheet extends StatelessWidget {
           if (!filtered) ChargeAddDashed(onTap: onAdd),
         ]);
       } else {
+        final Set<String> seen = {};
+        void row(int i, String id, Widget card) => children.add(
+          PbRise(
+            // One key per charger, so a row keeps its place (and doesn't rise
+            // again) when the list is refreshed.
+            key: ValueKey(
+              '${_route ? 'route' : 'near'}_$id${seen.add(id) ? '' : '_$i'}',
+            ),
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: card,
+            ),
+          ),
+        );
         for (int i = 0; i < items.length; i++) {
           final NearItem it = items[i];
           final Charger? c = it.charger;
           if (c != null) {
-            children.add(
+            row(
+              i,
+              c.id,
               ChargeRowCard(
+                icon: LucideIcons.house,
                 name: c.displayName(data.firstName),
                 meta: c.locality.isNotEmpty ? c.locality : 'Your charger',
                 distance: fmtKm(it.km),
@@ -317,22 +332,27 @@ class ChargeSheet extends StatelessWidget {
           } else {
             final StationHit h = it.hit!;
             final Station s = h.station;
+            final String? live = s.liveStatus;
             final String specs = [
-              if (s.liveStatus != null) s.liveStatus!,
               if (s.price != null) '₹${s.price}/kWh',
               if (s.powerLabel != null) s.powerLabel!,
               if (s.connectors.isNotEmpty) s.connectorsLabel,
               if (s.ports > 0 && !s.isPowerbunk)
                 '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
             ].join(' · ');
-            children.add(
+            row(
+              i,
+              s.id,
               ChargeRowCard(
                 name: s.name,
                 meta: specs.isEmpty ? 'Specs not listed' : specs,
                 // On the route list, km = how far along the route, so say
                 // so, plus the detour; never a bare "0 m". (T1)
                 distance: _route ? _alongLabel(it) : fmtKm(it.km),
-                tag: s.isPowerbunk
+                tag: live == null
+                    ? null
+                    : ChargeLiveBadge(text: live, free: s.isFreeNow),
+                nameTag: s.isPowerbunk
                     ? const ChargeTag('Powerbunk', strong: true)
                     : isUnverifiedStation(s) && specs.isNotEmpty
                     ? const ChargeTag('Unverified')
@@ -345,21 +365,18 @@ class ChargeSheet extends StatelessWidget {
                     : null,
                 selected: s.id == selectedId,
                 onTap: () => onPickStation(h),
-                // Same row style for every charger: a chevron that opens
-                // its card (the route list shows "+ Stop" instead). (M9)
-                onOpen: _route ? null : () => onPickStation(h),
+                // The route list shows "+ Stop" instead of the arrow. (M9)
+                arrow: !_route,
               ),
             );
           }
-          // Space between cards instead of divider lines.
-          if (i < items.length - 1) children.add(const SizedBox(height: 8));
         }
       }
     }
 
     return Container(
       decoration: BoxDecoration(
-        color: PbColors.white,
+        color: PbColors.sheet,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
         ),
@@ -425,21 +442,26 @@ class _PlaceHeader extends StatelessWidget {
         ),
         if (onStart != null) ...[
           const SizedBox(width: 10),
-          Material(
-            color: PbColors.ink,
-            shape: const StadiumBorder(),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
+          Semantics(
+            button: true,
+            child: PbPressable(
               onTap: onStart,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: PbColors.brand,
+                  borderRadius: BorderRadius.circular(PbRadii.chip),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       LucideIcons.navigation,
                       size: 16,
-                      color: PbColors.white,
+                      color: PbColors.onBrand,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -448,7 +470,7 @@ class _PlaceHeader extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: PbColors.white,
+                        color: PbColors.onBrand,
                       ),
                     ),
                   ],
@@ -462,41 +484,19 @@ class _PlaceHeader extends StatelessWidget {
   }
 }
 
-class _Tab extends StatelessWidget {
-  const _Tab({required this.label, required this.on, required this.onTap});
+/// "20 in view" beside the list title.
+class _CountChip extends StatelessWidget {
+  const _CountChip(this.text);
 
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: PbMotion.quick,
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? PbColors.ink : PbColors.backdrop,
-            borderRadius: BorderRadius.circular(PbRadii.chip),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: PbText.family,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: PbColors.backdrop,
+      borderRadius: BorderRadius.circular(PbRadii.chip),
+    ),
+    child: Text(text, style: PbText.chip.copyWith(fontSize: 12)),
+  );
 }

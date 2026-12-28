@@ -1,6 +1,6 @@
 // lib/p2/core/theme/app_theme.dart
 import 'package:flutter/material.dart';
-import 'package:powerbunkhost/core/tokens.dart' show PbPalette;
+import 'package:powerbunkhost/core/tokens.dart' show PbColors, PbPalette;
 import 'tokens.dart';
 
 ThemeData buildTheme() {
@@ -9,13 +9,13 @@ ThemeData buildTheme() {
     fontFamily: 'PlusJakartaSans',
     colorScheme: (PbPalette.isDark ? ColorScheme.dark : ColorScheme.light)(
       primary: Tk.primary,
-      onPrimary: Tk.surface,
+      onPrimary: PbColors.onBrand,
       secondary: Tk.secondary,
       surface: Tk.surface,
       onSurface: Tk.text,
       surfaceTint: Colors.transparent,
     ),
-    scaffoldBackgroundColor: Tk.surface,
+    scaffoldBackgroundColor: PbColors.sheet,
   );
   OutlineInputBorder b(Color c) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(Tk.rInput),

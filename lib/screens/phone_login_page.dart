@@ -157,9 +157,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       appBar: AppBar(
-        backgroundColor: PbColors.white,
+        backgroundColor: PbColors.sheet,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -197,6 +197,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
+            color: PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.field),
             border: Border.all(color: PbColors.line),
           ),
@@ -232,7 +233,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(PbRadii.field),
-                borderSide: BorderSide(color: PbColors.ink, width: 2),
+                borderSide: BorderSide(color: PbColors.brand, width: 2),
               ),
             ),
           ),
@@ -246,7 +247,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     const SizedBox(height: 24),
     PbButton(
       label: 'Send code',
-      color: PbColors.ink,
+      color: PbColors.brand,
       loading: _busy,
       onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
     ),

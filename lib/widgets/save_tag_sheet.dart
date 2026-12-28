@@ -4,6 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// What the host chose in the Save sheet.
 class SaveChoice {
@@ -86,7 +87,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(LucideIcons.bookmark,
-                  size: 24, color: PbColors.white),
+                  size: 24, color: PbColors.onBrand),
             ),
             Text(
               widget.saved ? 'Saved charger' : 'Save this charger',
@@ -140,8 +141,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
             if (widget.saved)
               Align(
                 alignment: Alignment.center,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: () =>
                       Navigator.of(context).pop(const SaveChoice.remove()),
                   child: Padding(
@@ -200,8 +200,7 @@ class _TagChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -219,7 +218,7 @@ class _TagChip extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: selected ? PbColors.white : PbColors.indigo,
+              color: selected ? PbColors.onBrand : PbColors.indigo,
             ),
           ),
         ),

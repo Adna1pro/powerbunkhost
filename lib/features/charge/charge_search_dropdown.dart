@@ -4,6 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/models/station.dart' show stripPlusCode;
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The list under the search bar: recent searches, or matching chargers
 /// and places. It only draws things. The Charge tab decides what to pass in.
@@ -119,8 +120,7 @@ class ChargeSearchDropdown extends StatelessWidget {
                     ),
                   ),
                 ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                PbPressable(
                   onTap: onClearRecents,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -139,8 +139,7 @@ class ChargeSearchDropdown extends StatelessWidget {
             iconColor: PbColors.muted,
             title: r,
             onTap: () => onUseRecent(r),
-            trailing: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            trailing: PbPressable(
               onTap: () => onRemoveRecent(r),
               child: Padding(
                 padding: const EdgeInsets.all(6),
@@ -167,7 +166,7 @@ class ChargeSearchDropdown extends StatelessWidget {
         rows.add(
           _DropdownRow(
             icon: smart!.route ? LucideIcons.route : LucideIcons.search,
-            iconColor: PbColors.white,
+            iconColor: PbColors.onBrand,
             iconFill: true,
             title: smart!.title,
             subtitle: smart!.subtitle,
@@ -245,7 +244,7 @@ class _DropdownRow extends StatelessWidget {
     this.strong = false,
   });
 
-  /// Icon in a black circle (the "understood" row).
+  /// Icon in a brown circle (the "understood" row).
   final bool iconFill;
   final bool strong;
   final IconData icon;
@@ -257,8 +256,7 @@ class _DropdownRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PbPressable(
       onTap: onTap,
       child: Container(
         width: double.infinity,
@@ -274,7 +272,7 @@ class _DropdownRow extends StatelessWidget {
                 height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 14, color: iconColor),

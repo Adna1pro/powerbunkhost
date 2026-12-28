@@ -154,7 +154,7 @@ class BrandBadge extends StatelessWidget {
         foregroundDecoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: selected ? PbColors.ink : PbColors.line,
+            color: selected ? PbColors.brand : PbColors.line,
             width: selected ? 2 : 1,
           ),
         ),

@@ -24,7 +24,7 @@ final _vehicles = [
 Color get _ink => Tk.text;
 Color get _muted => Tk.text2;
 Color get _border => Tk.border;
-Color get _purple => Tk.text;
+Color get _purple => Tk.primary;
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) =>
     TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
 
@@ -59,7 +59,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
     final ok = reg.name.trim().isNotEmpty && reg.vehicles.isNotEmpty;
     final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: _border));
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
@@ -99,8 +99,8 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: ok, child: Container(
           height: 52, width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: ok ? null : PbColors.faint, gradient: ok ? LinearGradient(colors: [PbColors.ink, PbColors.ink, PbColors.ink]) : null),
-          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: ok ? () { ctrl.markDraft(); leave(context, ref, '/photos'); } : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.white))))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: ok ? null : PbColors.faint, gradient: ok ? PbColors.brandGradient : null),
+          child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: ok ? () { ctrl.markDraft(); leave(context, ref, '/photos'); } : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: PbColors.onBrand))))),
         ))),
       ])),
     );

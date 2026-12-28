@@ -6,6 +6,7 @@ import 'package:powerbunkhost/p2/features/phase2/models/gun.dart';
 import 'package:powerbunkhost/p2/features/phase2/models/models.dart' as p2;
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Quick changes for a live charger. Pops 'details' when the host wants
 /// the bigger change (reopen Phase 2).
@@ -284,8 +285,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
               ],
               const SizedBox(height: 4),
               Center(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: () => Navigator.of(context).pop('details'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

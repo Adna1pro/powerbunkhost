@@ -14,9 +14,11 @@ import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The one accent on this screen: green, for the planet.
-const Color kLeafGreen = Color(0xFF15803D);
+Color get kLeafGreen =>
+    PbPalette.pick(const Color(0xFF15803D), const Color(0xFF5CCB85));
 final Color _greenTint = PbColors.greenTint;
 final Color _greenSoft = PbColors.greenLine;
 
@@ -103,7 +105,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(
         child: Column(
           children: [
@@ -224,7 +226,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.sprout, size: 22, color: kLeafGreen),
+                Icon(LucideIcons.sprout, size: 22, color: kLeafGreen),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -337,7 +339,7 @@ class _LogSheetState extends State<_LogSheet> {
       child: Container(
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + (kb > 0 ? 0 : pad)),
         decoration: BoxDecoration(
-          color: PbColors.white,
+          color: PbColors.sheet,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
@@ -397,13 +399,13 @@ class _LogSheetState extends State<_LogSheet> {
               ),
             ],
             const SizedBox(height: 16),
-            GestureDetector(
+            PbPressable(
               onTap: _busy ? null : _save,
               child: Container(
                 height: 54,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.ink,
+                  color: PbColors.brand,
                   borderRadius: BorderRadius.circular(PbRadii.button),
                 ),
                 child: Text(
@@ -412,7 +414,7 @@ class _LogSheetState extends State<_LogSheet> {
                     fontFamily: PbText.family,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: PbColors.white,
+                    color: PbColors.onBrand,
                   ),
                 ),
               ),
@@ -516,8 +518,7 @@ class _Segment extends StatelessWidget {
     Widget half(String t, bool on, bool value) => Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: () => onChanged(value),
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -525,7 +526,7 @@ class _Segment extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? PbColors.ink : Colors.transparent,
+            color: on ? PbColors.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(PbRadii.chip),
           ),
           child: Text(
@@ -534,7 +535,7 @@ class _Segment extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: on ? PbColors.white : PbColors.ink,
+              color: on ? PbColors.onBrand : PbColors.ink,
             ),
           ),
         ),
@@ -573,7 +574,7 @@ class _Hero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       decoration: BoxDecoration(
-        color: _greenTint,
+        color: PbColors.brandBlock,
         borderRadius: BorderRadius.circular(PbRadii.card),
       ),
       child: Column(
@@ -586,13 +587,13 @@ class _Hero extends StatelessWidget {
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PbColors.white,
+                  color: PbColors.mint.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   LucideIcons.leaf,
                   size: 18,
-                  color: kLeafGreen,
+                  color: PbColors.mint,
                 ),
               ),
               const SizedBox(width: 10),
@@ -603,7 +604,7 @@ class _Hero extends StatelessWidget {
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: kLeafGreen,
+                    color: PbColors.mint,
                   ),
                 ),
               ),
@@ -612,13 +613,13 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             loading ? '…' : inr(math.max(0, g.saved)),
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: PbText.family,
               fontSize: 40,
               height: 1.05,
               fontWeight: FontWeight.w800,
               letterSpacing: -1.2,
-              color: PbColors.ink,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 6),
@@ -627,7 +628,10 @@ class _Hero extends StatelessWidget {
                 ? 'Your savings show here after your first charge.'
                 : 'You paid ${inr(g.paid)} for ${num1(g.kwh)} kWh. Petrol '
                       'for the same ${g.km.round()} km: ${inr(g.petrolCost)}.',
-            style: PbText.bodySmall.copyWith(fontSize: 13.5),
+            style: PbText.bodySmall.copyWith(
+              fontSize: 13.5,
+              color: const Color(0xCCFFFFFF),
+            ),
           ),
           if (!empty && g.petrolCost > 0) ...[
             const SizedBox(height: 14),
@@ -638,12 +642,12 @@ class _Hero extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, c) => Stack(
                     children: [
-                      Container(color: _greenSoft),
+                      Container(color: const Color(0x33FFFFFF)),
                       Container(
                         width:
                             c.maxWidth *
                             (g.paid / g.petrolCost).clamp(0.0, 1.0),
-                        color: kLeafGreen,
+                        color: PbColors.mint,
                       ),
                     ],
                   ),
@@ -660,7 +664,7 @@ class _Hero extends StatelessWidget {
                 fontFamily: PbText.family,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: kLeafGreen,
+                color: PbColors.mint,
               ),
             ),
           ],
@@ -997,8 +1001,7 @@ class _SessionRow extends StatelessWidget {
               ),
             ),
             if (onRemove != null)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              PbPressable(
                 onTap: onRemove,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
@@ -1060,8 +1063,7 @@ class _Estimator extends StatelessWidget {
             spacing: 8,
             children: [
               for (final double k in _options)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                PbPressable(
                   onTap: () => onKm(k),
                   child: AnimatedContainer(
                     duration: PbMotion.quick,
@@ -1070,7 +1072,7 @@ class _Estimator extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: km == k ? PbColors.ink : PbColors.backdrop,
+                      color: km == k ? PbColors.brand : PbColors.backdrop,
                       borderRadius: BorderRadius.circular(PbRadii.chip),
                     ),
                     child: Text(
@@ -1079,7 +1081,7 @@ class _Estimator extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: km == k ? PbColors.white : PbColors.ink,
+                        color: km == k ? PbColors.onBrand : PbColors.ink,
                       ),
                     ),
                   ),
@@ -1118,7 +1120,7 @@ class _Big extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 22,
             fontWeight: FontWeight.w800,
@@ -1169,8 +1171,7 @@ class _SmallPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           height: 36,
