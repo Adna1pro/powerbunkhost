@@ -125,7 +125,7 @@ class UnsureThumb extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 34,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: PbColors.indigo,
               height: 1.1,
             ),
@@ -153,7 +153,7 @@ class DcFastThumb extends StatelessWidget {
             color: PbColors.orangeTint,
             shape: BoxShape.circle,
           ),
-          child: Icon(LucideIcons.zap, size: 30, color: PbColors.indigo),
+          child: Icon(LucideIcons.zap300, size: 30, color: PbColors.indigo),
         ),
       ),
     );

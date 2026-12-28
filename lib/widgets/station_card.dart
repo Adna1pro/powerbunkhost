@@ -93,7 +93,7 @@ class StationCard extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
                           color: PbColors.indigo,
                         ),
@@ -120,7 +120,11 @@ class StationCard extends StatelessWidget {
                   onTap: onClose,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+                    child: Icon(
+                      LucideIcons.x300,
+                      size: 18,
+                      color: PbColors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -137,7 +141,7 @@ class StationCard extends StatelessWidget {
               children: [
                 if (onRequest != null) ...[
                   _ActionPill(
-                    icon: LucideIcons.zap,
+                    icon: LucideIcons.zap300,
                     text: 'Request to charge',
                     primary: true,
                     onTap: onRequest!,
@@ -145,20 +149,20 @@ class StationCard extends StatelessWidget {
                 ],
                 if (onAddStop != null) ...[
                   _ActionPill(
-                    icon: LucideIcons.plus,
+                    icon: LucideIcons.plus300,
                     text: 'Add stop',
                     primary: onRequest == null,
                     onTap: onAddStop!,
                   ),
                 ],
                 _ActionPill(
-                  icon: LucideIcons.navigation,
+                  icon: LucideIcons.navigation300,
                   text: 'Directions',
                   primary: onRequest == null && onAddStop == null,
                   onTap: onDirections,
                 ),
                 _ActionPill(
-                  icon: LucideIcons.bookmark,
+                  icon: LucideIcons.bookmark300,
                   text: saved
                       ? (savedText.isEmpty ? 'Saved' : 'Saved · $savedText')
                       : 'Save',
@@ -166,7 +170,7 @@ class StationCard extends StatelessWidget {
                   onTap: onSave,
                 ),
                 _ActionPill(
-                  icon: LucideIcons.share2,
+                  icon: LucideIcons.share2300,
                   text: 'Share',
                   onTap: onShare,
                 ),
@@ -183,27 +187,27 @@ class StationCard extends StatelessWidget {
                 children: [
                   if (s.isUnverified)
                     const _Chip(
-                      icon: LucideIcons.circleAlert,
+                      icon: LucideIcons.circleAlert300,
                       text: 'PB unverified station',
                     ),
                   if (s.liveStatus != null)
-                    _Chip(icon: LucideIcons.circleDot, text: s.liveStatus!),
+                    _Chip(icon: LucideIcons.circleDot300, text: s.liveStatus!),
                   // No "Price not listed": most stations don't share a
                   // price, so the line only added noise. (M7)
                   if (s.price != null)
                     _Chip(
-                      icon: LucideIcons.indianRupee,
+                      icon: LucideIcons.indianRupee300,
                       text: '${s.price}/kWh',
                     ),
                   if (s.hours?.label(DateTime.now()) case final String h)
-                    _Chip(icon: LucideIcons.clock, text: h),
+                    _Chip(icon: LucideIcons.clock300, text: h),
                   if (s.powerLabel != null)
-                    _Chip(icon: LucideIcons.zap, text: s.powerLabel!),
+                    _Chip(icon: LucideIcons.zap300, text: s.powerLabel!),
                   if (s.connectors.isNotEmpty)
-                    _Chip(icon: LucideIcons.plug, text: s.connectorsLabel),
+                    _Chip(icon: LucideIcons.plug300, text: s.connectorsLabel),
                   if (s.ports > 0 && !s.isPowerbunk)
                     _Chip(
-                      icon: LucideIcons.layoutGrid,
+                      icon: LucideIcons.layoutGrid300,
                       text: '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
                     ),
                 ],
@@ -281,7 +285,7 @@ class _Chip extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: PbColors.indigo,
               ),
             ),
@@ -348,7 +352,7 @@ class _ActionPill extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: primary ? PbColors.onBrand : PbColors.indigo,
                   ),
                 ),

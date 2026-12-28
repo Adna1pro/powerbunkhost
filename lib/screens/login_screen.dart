@@ -283,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           'Password (at least 6 characters)',
                           suffix: IconButton(
                             icon: Icon(
-                              _showPw ? LucideIcons.eyeOff : LucideIcons.eye,
+                              _showPw ? LucideIcons.eyeOff300 : LucideIcons.eye300,
                               size: 20,
                               color: PbColors.muted,
                             ),
@@ -387,7 +387,7 @@ class _GoogleButton extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.blue,
                       height: 1.1,
                     ),

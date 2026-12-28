@@ -129,7 +129,7 @@ class GunsSection extends ConsumerWidget {
               borderSide: BorderSide(color: _border)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _purple, width: 1.5)),
+              borderSide: BorderSide(color: _purple, width: 1)),
         ),
       ),
     ]);

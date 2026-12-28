@@ -59,7 +59,7 @@ class ChargerCard extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         height: 1.25,
                         letterSpacing: -0.3,
                         color: PbColors.ink,
@@ -69,7 +69,7 @@ class ChargerCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Icon(LucideIcons.mapPin,
+                          Icon(LucideIcons.mapPin300,
                               size: 14, color: PbColors.muted),
                           const SizedBox(width: 4),
                           Expanded(
@@ -106,7 +106,7 @@ class ChargerCard extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: PbText.family,
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: PbColors.onBrand,
                               ),
                             ),
@@ -120,14 +120,14 @@ class ChargerCard extends StatelessWidget {
               Column(
                 children: [
                   _RoundAction(
-                    icon: LucideIcons.mapPin,
+                    icon: LucideIcons.mapPin300,
                     label: 'Show on map',
                     onTap: onMap,
                     filled: true,
                   ),
                   const SizedBox(height: 8),
                   _RoundAction(
-                    icon: LucideIcons.pencil,
+                    icon: LucideIcons.pencil300,
                     label: 'Edit charger',
                     onTap: onTap,
                   ),

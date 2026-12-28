@@ -75,7 +75,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
-                LucideIcons.flag,
+                LucideIcons.flag300,
                 size: 24,
                 color: PbColors.onBrand,
               ),
@@ -85,7 +85,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 24,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.7,
                 color: PbColors.indigo,
               ),
@@ -133,7 +133,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(PbRadii.field),
-                  borderSide: BorderSide(color: PbColors.blue, width: 2),
+                  borderSide: BorderSide(color: PbColors.blue, width: 1.5),
                 ),
               ),
             ),

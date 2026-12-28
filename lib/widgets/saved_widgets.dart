@@ -22,8 +22,8 @@ class SheetModeChips extends StatelessWidget {
     index: showSaved ? 1 : 0,
     onChanged: (i) => onChanged(i == 1),
     tabs: [
-      const PbSlideTab('Nearby', icon: LucideIcons.zap),
-      PbSlideTab('Saved', icon: LucideIcons.bookmark, count: savedCount),
+      const PbSlideTab('Nearby'),
+      PbSlideTab('Saved', count: savedCount),
     ],
   );
 }
@@ -46,7 +46,7 @@ class SavedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChargeRowCard(
     name: saved.name,
-    icon: LucideIcons.bookmark,
+    icon: LucideIcons.bookmark300,
     distance: distance ?? '',
     meta: saved.chipText.isNotEmpty
         ? saved.chipText

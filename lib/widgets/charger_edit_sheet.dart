@@ -169,7 +169,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
                     borderSide:
-                        BorderSide(color: PbColors.blue, width: 2),
+                        BorderSide(color: PbColors.blue, width: 1.5),
                   ),
                 ),
               ),
@@ -199,7 +199,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                             style: TextStyle(
                               fontFamily: PbText.family,
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: PbColors.indigo,
                             ),
                           ),
@@ -234,7 +234,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                   c.stage == ChargerStage.verified) ...[
                 PbButton(
                   label: 'Manage live settings',
-                  icon: LucideIcons.settings,
+                  icon: LucideIcons.settings300,
                   gradient: true,
                   onPressed: _deleting ? null : _manage,
                 ),
@@ -258,14 +258,14 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                             color: PbColors.error,
                           ),
                         )
-                      : Icon(LucideIcons.trash2,
+                      : Icon(LucideIcons.trash2300,
                           size: 17, color: PbColors.error),
                   label: Text(
                     'Delete charger',
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.error,
                     ),
                   ),

@@ -9,7 +9,7 @@ class Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800);
+    final s = GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w600);
     return Text.rich(TextSpan(children: [
       TextSpan(text: 'Power', style: s.copyWith(color: Tk.primary)),
       TextSpan(text: 'Bunk', style: s.copyWith(color: Tk.purple)),

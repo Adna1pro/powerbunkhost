@@ -5,6 +5,7 @@ import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/routes_service.dart';
+import 'package:powerbunkhost/widgets/station_pin.dart' show kPinAnchor;
 
 /// A charger with no real position (0, 0) is not drawn.
 bool isValidCharger(Charger c) => !(c.lat == 0 && c.lng == 0);
@@ -54,8 +55,7 @@ Set<Marker> buildChargeMarkers({
           markerId: MarkerId('st_${h.station.id}'),
           position: LatLng(h.station.lat, h.station.lng),
           icon: icon,
-          // The pin's tip, not the bottom of its shadow.
-          anchor: const Offset(0.5, 0.94),
+          anchor: kPinAnchor,
           zIndexInt: h.station.id == selectedStationId ? 10 : 1,
           // We move the camera ourselves (to make room for the card).
           consumeTapEvents: true,
@@ -92,7 +92,7 @@ Set<Marker> buildChargeMarkers({
   };
 }
 
-/// The route line: a white outline under a coloured line, so it stays
+/// The route line: a thin outline under a coloured line, so it stays
 /// visible on every map type.
 /// [drawn] is how much of it to show, 0 to 1 (it grows when it appears).
 Set<Polyline> buildRoutePolylines(RouteResult? r, {double drawn = 1}) {
@@ -104,8 +104,8 @@ Set<Polyline> buildRoutePolylines(RouteResult? r, {double drawn = 1}) {
     Polyline(
       polylineId: const PolylineId('route_outline'),
       points: points,
-      color: Colors.white,
-      width: 10,
+      color: PbPalette.pick(Colors.white, const Color(0xFF0D0C0C)),
+      width: 8,
       jointType: JointType.round,
       startCap: Cap.roundCap,
       endCap: Cap.roundCap,
@@ -114,7 +114,7 @@ Set<Polyline> buildRoutePolylines(RouteResult? r, {double drawn = 1}) {
       polylineId: const PolylineId('route'),
       points: points,
       color: PbColors.blue,
-      width: 6,
+      width: 5,
       jointType: JointType.round,
       startCap: Cap.roundCap,
       endCap: Cap.roundCap,

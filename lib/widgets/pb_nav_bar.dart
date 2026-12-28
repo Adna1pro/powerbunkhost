@@ -13,8 +13,8 @@ class PbNavBar extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   static const List<(IconData, String)> _items = [
-    (LucideIcons.house, 'Host'),
-    (LucideIcons.mapPin, 'Charge'),
+    (LucideIcons.house300, 'Host'),
+    (LucideIcons.mapPin300, 'Charge'),
   ];
 
   @override
@@ -79,7 +79,7 @@ class PbNavBar extends StatelessWidget {
                                 fontFamily: PbText.family,
                                 fontSize: 12,
                                 fontWeight:
-                                on ? FontWeight.w800 : FontWeight.w600,
+                                on ? FontWeight.w600 : FontWeight.w500,
                                 color: c,
                               ),
                             ),

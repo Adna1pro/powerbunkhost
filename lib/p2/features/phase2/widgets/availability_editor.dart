@@ -112,7 +112,7 @@ class AvailabilityEditor extends StatelessWidget {
                     ? avPurple.withValues(alpha: 0.10)
                     : PbColors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: avBorder, width: 1.5),
+                border: Border.all(color: avBorder, width: 1),
               ),
               child: Text(e.key, style: avText(12, color: avMuted).copyWith(color: avInk, fontWeight: FontWeight.w600)),
             ),
@@ -201,7 +201,7 @@ class _DayPill extends StatelessWidget {
 
           color: selected ? avPurple : PbColors.white,
           borderRadius: BorderRadius.circular(24),
-          border: selected ? null : Border.all(color: avBorder, width: 1.5),
+          border: selected ? null : Border.all(color: avBorder, width: 1),
         ),
         child: Text(label,
             maxLines: 1,
@@ -254,7 +254,7 @@ class _TimeField extends StatelessWidget {
       decoration: BoxDecoration(
         color: PbColors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: avBorder, width: 1.5),
+        border: Border.all(color: avBorder, width: 1),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: avText(12, color: avMuted)),

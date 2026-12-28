@@ -135,14 +135,7 @@ class _PulsePainter extends CustomPainter {
     );
     canvas.drawOval(
       r,
-      Paint()..color = PbColors.mint.withValues(alpha: 0.45 * (1 - v)),
-    );
-    canvas.drawOval(
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = PbColors.espresso.withValues(alpha: 0.55 * (1 - v)),
+      Paint()..color = PbColors.mint.withValues(alpha: 0.4 * (1 - v)),
     );
   }
 

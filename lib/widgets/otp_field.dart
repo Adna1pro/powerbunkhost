@@ -246,7 +246,7 @@ class OtpFieldState extends State<OtpField>
         decoration: BoxDecoration(
           color: widget.hasError ? PbColors.errorTint : PbColors.white,
           borderRadius: BorderRadius.circular(PbRadii.otpBox),
-          border: Border.all(color: border, width: 1.5),
+          border: Border.all(color: border, width: 1),
           boxShadow: focused && !widget.hasError
               ? [BoxShadow(color: PbColors.focusRing, spreadRadius: 4)]
               : const [],

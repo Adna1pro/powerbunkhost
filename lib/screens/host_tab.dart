@@ -180,7 +180,7 @@ class _HostTabState extends State<HostTab> {
                 PbFooter(
                   child: PbButton(
                     label: 'List my charging space',
-                    icon: LucideIcons.plus,
+                    icon: LucideIcons.plus300,
                     gradient: true,
                     onPressed: data.loading || data.hasError
                         ? null
@@ -212,13 +212,13 @@ class _HostTabState extends State<HostTab> {
               children: [
                 if (widget.onMap != null) ...[
                   PbIconButton(
-                    icon: LucideIcons.map,
+                    icon: LucideIcons.map300,
                     label: 'Back to map',
                     onTap: widget.onMap,
                   ),
                   const SizedBox(width: 10),
                 ],
-                PbWordmark(height: 38, color: PbColors.ink),
+                PbWordmark(height: PbWordmark.barHeight, color: PbColors.ink),
               ],
             ),
             Row(
@@ -226,7 +226,7 @@ class _HostTabState extends State<HostTab> {
                 PbBadged(
                   label: data.bellLabel,
                   child: PbIconButton(
-                    icon: LucideIcons.bell,
+                    icon: LucideIcons.bell300,
                     label: 'Notifications',
                     onTap: widget.onBell,
                   ),
@@ -235,7 +235,7 @@ class _HostTabState extends State<HostTab> {
                 PbBadged(
                   label: data.profileIncomplete ? '!' : null,
                   child: PbIconButton(
-                    icon: LucideIcons.user,
+                    icon: LucideIcons.user300,
                     label: 'Profile',
                     onTap: widget.onProfile,
                   ),
@@ -342,7 +342,7 @@ class _HostTabState extends State<HostTab> {
           style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: PbColors.muted,
           ),
         ),
@@ -465,8 +465,9 @@ class _AcceptingSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
       decoration: BoxDecoration(
-        color: PbColors.backdrop,
+        color: PbColors.white,
         borderRadius: BorderRadius.circular(PbRadii.row),
+        boxShadow: PbColors.cardShadow,
       ),
       child: Row(
         children: [
@@ -479,7 +480,7 @@ class _AcceptingSwitch extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.ink,
                   ),
                 ),
@@ -498,8 +499,17 @@ class _AcceptingSwitch extends StatelessWidget {
           Switch(
             value: live > 0 && on,
             onChanged: live == 0 ? null : onChanged,
-            activeThumbColor: PbColors.white,
-            activeTrackColor: PbColors.brand,
+            thumbColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? PbColors.onBrand
+                  : (PbPalette.isDark ? PbColors.muted : PbColors.white),
+            ),
+            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+            trackColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? PbColors.brand
+                  : PbColors.cardEdge,
+            ),
           ),
         ],
       ),
@@ -534,9 +544,8 @@ class _Banner extends StatelessWidget {
               width: 9,
               height: 9,
               decoration: BoxDecoration(
-                color: live > 0 ? PbColors.brand : Colors.transparent,
+                color: live > 0 ? PbColors.freeDot : PbColors.faint,
                 shape: BoxShape.circle,
-                border: Border.all(color: PbColors.brand, width: 1.5),
               ),
             ),
             const SizedBox(width: 12),
@@ -546,7 +555,7 @@ class _Banner extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: PbColors.ink,
                 ),
               ),
@@ -607,7 +616,7 @@ class _Chip extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 13.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),
@@ -629,8 +638,9 @@ class _Stat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: PbColors.backdrop,
+        color: PbColors.white,
         borderRadius: BorderRadius.circular(PbRadii.row),
+        boxShadow: PbColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -643,7 +653,7 @@ class _Stat extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 26,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 height: 1.1,
                 color: PbColors.ink,
               ),
@@ -657,7 +667,7 @@ class _Stat extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: PbColors.muted,
             ),
           ),
@@ -693,7 +703,7 @@ class _AddButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(LucideIcons.plus, size: 26, color: PbColors.onBrand),
+          child: Icon(LucideIcons.plus300, size: 26, color: PbColors.onBrand),
         ),
       ),
     );
@@ -721,7 +731,11 @@ class _Message extends StatelessWidget {
                 color: PbColors.brand,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(LucideIcons.zap, size: 34, color: PbColors.onBrand),
+              child: Icon(
+                LucideIcons.zap300,
+                size: 34,
+                color: PbColors.onBrand,
+              ),
             ),
             const SizedBox(height: 20),
             Text(title, textAlign: TextAlign.center, style: PbText.cardTitle),

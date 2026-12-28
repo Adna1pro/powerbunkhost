@@ -82,7 +82,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
             Text('Property Name *', style: _type(15, weight: FontWeight.w500)),
             const SizedBox(height: 8),
             TextField(controller: _ctl, focusNode: _focus, onSubmitted: (_) => _finishName(), onChanged: ctrl.setName, textInputAction: TextInputAction.done, textCapitalization: TextCapitalization.words, style: _type(14), decoration: InputDecoration(
-              hintText: 'Enter your property name', hintStyle: _type(14, color: _muted), filled: true, fillColor: PbColors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15), border: outline, enabledBorder: outline, focusedBorder: outline.copyWith(borderSide: BorderSide(color: _ink, width: 1.5)),
+              hintText: 'Enter your property name', hintStyle: _type(14, color: _muted), filled: true, fillColor: PbColors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15), border: outline, enabledBorder: outline, focusedBorder: outline.copyWith(borderSide: BorderSide(color: _ink, width: 1)),
             )),
             const SizedBox(height: 28),
             Text('Which vehicles can park here?', key: _vehicleKey, style: _type(16, weight: FontWeight.w500)),

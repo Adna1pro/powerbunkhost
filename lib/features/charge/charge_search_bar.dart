@@ -46,23 +46,16 @@ class ChargeSearchBar extends StatelessWidget {
     final bool showMic = listening || controller.text.isEmpty;
     return Container(
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.fromLTRB(18, 0, 8, 0),
       decoration: BoxDecoration(
         color: PbColors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2614101F),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
+        boxShadow: PbColors.floatShadow,
       ),
       child: Row(
         children: [
-          PbLogoMark(size: 40, onTap: onLogoTap),
-          const SizedBox(width: 10),
+          PbLogoMark(onTap: onLogoTap),
+          const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
@@ -80,14 +73,12 @@ class ChargeSearchBar extends StatelessWidget {
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
-                hintText: listening
-                    ? 'Listening…'
-                    : 'Search chargers or places',
+                hintText: listening ? 'Listening…' : 'Search chargers',
                 hintMaxLines: 1,
                 hintStyle: TextStyle(
                   fontFamily: PbText.family,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
                   color: PbColors.muted,
                 ),
               ),
@@ -95,14 +86,14 @@ class ChargeSearchBar extends StatelessWidget {
           ),
           if (showMic)
             ChargeBarButton(
-              icon: LucideIcons.mic,
+              icon: LucideIcons.mic300,
               label: listening ? 'Stop voice search' : 'Voice search',
               filled: listening,
               onTap: onVoice,
             )
           else
             ChargeBarButton(
-              icon: LucideIcons.x,
+              icon: LucideIcons.x300,
               label: 'Clear search',
               onTap: onClear,
             ),
@@ -113,7 +104,7 @@ class ChargeSearchBar extends StatelessWidget {
             PbBadged(
               label: data.bellLabel,
               child: ChargeBarButton(
-                icon: LucideIcons.bell,
+                icon: LucideIcons.bell300,
                 label: 'Notifications',
                 onTap: onBell,
               ),

@@ -165,7 +165,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         leading: IconButton(
           tooltip: _codeStep ? 'Change number' : 'Close',
           icon: Icon(
-            _codeStep ? LucideIcons.chevronLeft : LucideIcons.x,
+            _codeStep ? LucideIcons.chevronLeft300 : LucideIcons.x300,
             color: PbColors.ink,
           ),
           onPressed: _codeStep
@@ -233,7 +233,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(PbRadii.field),
-                borderSide: BorderSide(color: PbColors.brand, width: 2),
+                borderSide: BorderSide(color: PbColors.brand, width: 1.5),
               ),
             ),
           ),

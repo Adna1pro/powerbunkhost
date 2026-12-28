@@ -95,7 +95,7 @@ class HostRequestTile extends StatelessWidget {
                         child: PbDialogButton(
                           height: 46,
                           label: 'Call',
-                          icon: LucideIcons.phone,
+                          icon: LucideIcons.phone300,
                           onTap: () => launchUrl(
                             Uri.parse('tel:${r.driverPhone}'),
                             mode: LaunchMode.externalApplication,

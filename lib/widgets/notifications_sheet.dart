@@ -136,14 +136,14 @@ class _Tile extends StatelessWidget {
   IconData get _icon {
     switch (n.type) {
       case NotifType.completeProfile:
-        return LucideIcons.user;
+        return LucideIcons.user300;
       case NotifType.chargerAdded:
       case NotifType.chargerApproved:
       case NotifType.chargerLive:
       case NotifType.changesNeeded:
-        return LucideIcons.zap;
+        return LucideIcons.zap300;
       case NotifType.info:
-        return LucideIcons.bell;
+        return LucideIcons.bell300;
     }
   }
 
@@ -167,7 +167,7 @@ class _Tile extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         height: 1.3,
                         letterSpacing: -0.2,
                         color: PbColors.indigo,
@@ -217,7 +217,7 @@ class _SwipeBg extends StatelessWidget {
         color: PbColors.errorTint,
         borderRadius: BorderRadius.circular(PbRadii.row),
       ),
-      child: Icon(LucideIcons.x, size: 22, color: PbColors.error),
+      child: Icon(LucideIcons.x300, size: 22, color: PbColors.error),
     );
   }
 }
@@ -239,7 +239,7 @@ class _Empty extends StatelessWidget {
               color: PbColors.orangeTint,
               borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(LucideIcons.bell, size: 30, color: PbColors.indigo),
+            child: Icon(LucideIcons.bell300, size: 30, color: PbColors.indigo),
           ),
           const SizedBox(height: 18),
           Text("You're all caught up",

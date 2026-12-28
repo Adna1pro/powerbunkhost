@@ -49,7 +49,7 @@ class ChargerSummaryCard extends StatelessWidget {
     final box = BoxDecoration(
       color: Tk.surface,
       borderRadius: BorderRadius.circular(Tk.rCard),
-      border: Border.all(color: Tk.border, width: 1.5),
+      border: Border.all(color: Tk.border, width: 1),
     );
 
     if (chip != null) {

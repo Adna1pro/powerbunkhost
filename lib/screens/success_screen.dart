@@ -288,7 +288,7 @@ class _SuccessScreenState extends State<SuccessScreen>
                 border: Border.all(color: PbColors.cream, width: 4),
               ),
               child: Icon(
-                LucideIcons.check,
+                LucideIcons.check300,
                 size: 24,
                 color: PbColors.onBrand,
               ),

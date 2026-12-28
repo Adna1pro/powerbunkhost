@@ -289,7 +289,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: PbText.input.copyWith(
                           fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
@@ -371,12 +371,12 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             if (allBrands.length > _rowBrands)
               _Tap(
                 onTap: _allBrands,
-                child: const _IconTile(icon: LucideIcons.grid2X2, label: 'All'),
+                child: const _IconTile(icon: LucideIcons.grid2X2300, label: 'All'),
               ),
             _Tap(
               onTap: () => _pickBrand(_other),
               child: _IconTile(
-                icon: LucideIcons.plus,
+                icon: LucideIcons.plus300,
                 label: _other,
                 selected: _brand == _other,
               ),
@@ -476,7 +476,7 @@ class _Head extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.8,
                 color: PbColors.muted,
               ),
@@ -494,12 +494,12 @@ class _Head extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: PbColors.ink,
                       ),
                     ),
                     Icon(
-                      LucideIcons.chevronRight,
+                      LucideIcons.chevronRight300,
                       size: 16,
                       color: PbColors.ink,
                     ),
@@ -569,7 +569,7 @@ class _TypeTile extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: fg,
                     ),
                   ),
@@ -613,7 +613,7 @@ class _BrandTile extends StatelessWidget {
               fontFamily: PbText.family,
               fontSize: 12,
               height: 1.2,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: PbColors.ink,
             ),
           ),
@@ -718,7 +718,7 @@ class _ModelCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: sub,
                     ),
                   ),
@@ -733,7 +733,7 @@ class _ModelCard extends StatelessWidget {
                 fontFamily: PbText.family,
                 fontSize: 14,
                 height: 1.2,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),
@@ -775,7 +775,7 @@ class _OtherModelCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            LucideIcons.plus,
+            LucideIcons.plus300,
             size: 22,
             color: selected ? PbColors.onBrand : PbColors.ink,
           ),
@@ -785,7 +785,7 @@ class _OtherModelCard extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: selected ? PbColors.onBrand : PbColors.ink,
             ),
           ),
@@ -856,7 +856,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 21,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.ink,
                     ),
                   ),
@@ -864,7 +864,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
                 IconButton(
                   tooltip: 'Close',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(LucideIcons.x, size: 20),
+                  icon: const Icon(LucideIcons.x300, size: 20),
                 ),
               ],
             ),
@@ -878,7 +878,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
                 decoration: InputDecoration(
                   hintText: 'Filter',
                   hintStyle: PbText.bodySmall.copyWith(fontSize: 15),
-                  prefixIcon: const Icon(LucideIcons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search300, size: 18),
                   filled: true,
                   fillColor: PbColors.backdrop,
                   isDense: true,
@@ -916,10 +916,10 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
 }
 
 IconData vehicleIcon(VehicleType t) => switch (t) {
-  VehicleType.twoWheeler => LucideIcons.scooter,
-  VehicleType.threeWheeler => LucideIcons.carTaxiFront,
-  VehicleType.car => LucideIcons.car,
-  VehicleType.commercial => LucideIcons.truck,
+  VehicleType.twoWheeler => LucideIcons.scooter300,
+  VehicleType.threeWheeler => LucideIcons.carTaxiFront300,
+  VehicleType.car => LucideIcons.car300,
+  VehicleType.commercial => LucideIcons.truck300,
 };
 
 /// "₹14.54 lakh", "₹1.2 crore", "₹72,000".
@@ -955,24 +955,24 @@ class EvSpecCard extends StatelessWidget {
     final bool car = m.type == VehicleType.car;
     final List<(IconData, String, String)> facts = [
       if (m.batteries.isNotEmpty)
-        (LucideIcons.batteryCharging, 'Battery', m.batteryLabel),
+        (LucideIcons.batteryCharging300, 'Battery', m.batteryLabel),
       if (m.rangeKm != null)
-        (LucideIcons.route, 'Range', 'Up to ${m.rangeKm} km'),
+        (LucideIcons.route300, 'Range', 'Up to ${m.rangeKm} km'),
       if (m.dcKw != null)
-        (LucideIcons.zap, 'Fast charge', 'DC up to ${_kw(m.dcKw!)}')
+        (LucideIcons.zap300, 'Fast charge', 'DC up to ${_kw(m.dcKw!)}')
       else if (car && !m.plugs.contains(kCcs2))
-        (LucideIcons.zap, 'Fast charge', 'AC only'),
+        (LucideIcons.zap300, 'Fast charge', 'AC only'),
       if (m.acKw != null)
         (
-          LucideIcons.plug,
+          LucideIcons.plug300,
           car ? 'AC charging' : 'Home charger',
           'Up to ${_kw(m.acKw!)}',
         ),
       if (m.topKmh != null)
-        (LucideIcons.gauge, 'Top speed', '${m.topKmh} km/h'),
-      if (m.year != null) (LucideIcons.calendar, 'Latest version', '${m.year}'),
+        (LucideIcons.gauge300, 'Top speed', '${m.topKmh} km/h'),
+      if (m.year != null) (LucideIcons.calendar300, 'Latest version', '${m.year}'),
       if (m.priceFrom != null)
-        (LucideIcons.indianRupee, 'Price from', priceLabel(m.priceFrom!)),
+        (LucideIcons.indianRupee300, 'Price from', priceLabel(m.priceFrom!)),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -991,7 +991,7 @@ class EvSpecCard extends StatelessWidget {
                   m.name,
                   style: PbText.input.copyWith(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -1010,7 +1010,7 @@ class EvSpecCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.muted,
                     ),
                   ),
@@ -1051,7 +1051,7 @@ class EvSpecCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: PbText.family,
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     color: PbColors.ink,
                                   ),
                                 ),
@@ -1097,12 +1097,12 @@ class _SearchField extends StatelessWidget {
           color: PbColors.muted,
           fontWeight: FontWeight.w500,
         ),
-        prefixIcon: const Icon(LucideIcons.search, size: 20),
+        prefixIcon: const Icon(LucideIcons.search300, size: 20),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear',
-                icon: const Icon(LucideIcons.x, size: 20),
+                icon: const Icon(LucideIcons.x300, size: 20),
                 onPressed: () {
                   controller.clear();
                   onChanged('');
@@ -1180,7 +1180,7 @@ class _PlugsBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.plug, size: 20, color: PbColors.ink),
+          Icon(LucideIcons.plug300, size: 20, color: PbColors.ink),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1242,7 +1242,7 @@ class _PlugSheetState extends State<_PlugSheet> {
                     showCheckmark: false,
                     labelStyle: TextStyle(
                       fontFamily: PbText.family,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: _on.contains(p) ? PbColors.onBrand : PbColors.ink,
                     ),
                     selectedColor: PbColors.brand,

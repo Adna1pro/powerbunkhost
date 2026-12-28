@@ -14,7 +14,7 @@ class PbSlideTab {
   final int count;
 }
 
-/// One full-width switch: a brown thumb slides under the tab you tap.
+/// One full-width switch: a soft thumb slides under the tab you tap.
 /// The whole half is tappable, and it lights up while touched.
 class PbSlideTabs extends StatelessWidget {
   const PbSlideTabs({
@@ -33,12 +33,11 @@ class PbSlideTabs extends StatelessWidget {
     final int n = tabs.length;
     final double x = n <= 1 ? 0 : -1 + 2 * index / (n - 1);
     return Container(
-      height: 54,
+      height: 50,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: PbColors.track,
         borderRadius: BorderRadius.circular(PbRadii.chip),
-        border: Border.all(color: PbColors.line),
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -54,15 +53,9 @@ class PbSlideTabs extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: PbColors.brand,
+                  color: PbColors.thumb,
                   borderRadius: BorderRadius.circular(PbRadii.chip),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x40382516),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
+                  boxShadow: PbColors.cardShadow,
                 ),
               ),
             ),
@@ -79,7 +72,7 @@ class PbSlideTabs extends StatelessWidget {
   }
 
   Widget _side(PbSlideTab t, bool on, int i) {
-    final Color fg = on ? PbColors.onBrand : PbColors.ink;
+    final Color fg = on ? PbColors.ink : PbColors.muted;
     return Semantics(
       button: true,
       selected: on,
@@ -113,7 +106,7 @@ class PbSlideTabs extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: fg,
                     ),
                     child: Text(
@@ -125,24 +118,13 @@ class PbSlideTabs extends StatelessWidget {
                 ),
                 if (t.count > 0) ...[
                   const SizedBox(width: 7),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 21),
-                    height: 21,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: on ? PbColors.onBrand : PbColors.countBadge,
-                      borderRadius: BorderRadius.circular(PbRadii.chip),
-                    ),
-                    child: Text(
-                      '${t.count}',
-                      style: TextStyle(
-                        fontFamily: PbText.family,
-                        fontSize: 11.5,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        color: on ? PbColors.brand : PbColors.ink,
-                      ),
+                  Text(
+                    '${t.count}',
+                    style: TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: PbColors.muted,
                     ),
                   ),
                 ],

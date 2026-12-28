@@ -68,7 +68,7 @@ class ChargeSearchDropdown extends StatelessWidget {
     if (query.isEmpty && onMyLocation != null) {
       rows.add(
         _DropdownRow(
-          icon: LucideIcons.locateFixed,
+          icon: LucideIcons.locateFixed300,
           iconColor: PbColors.ink,
           title: 'Your location',
           onTap: onMyLocation!,
@@ -85,7 +85,7 @@ class ChargeSearchDropdown extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: PbColors.muted,
               ),
             ),
@@ -94,7 +94,7 @@ class ChargeSearchDropdown extends StatelessWidget {
         for (final SavedCharger s in saved.take(3)) {
           rows.add(
             _DropdownRow(
-              icon: LucideIcons.bookmark,
+              icon: LucideIcons.bookmark300,
               iconColor: PbColors.ink,
               title: s.name,
               subtitle: stripPlusCode(s.address),
@@ -115,7 +115,7 @@ class ChargeSearchDropdown extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.muted,
                     ),
                   ),
@@ -135,7 +135,7 @@ class ChargeSearchDropdown extends StatelessWidget {
       for (final String r in recents) {
         rows.add(
           _DropdownRow(
-            icon: LucideIcons.history,
+            icon: LucideIcons.history300,
             iconColor: PbColors.muted,
             title: r,
             onTap: () => onUseRecent(r),
@@ -143,7 +143,7 @@ class ChargeSearchDropdown extends StatelessWidget {
               onTap: () => onRemoveRecent(r),
               child: Padding(
                 padding: const EdgeInsets.all(6),
-                child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
+                child: Icon(LucideIcons.x300, size: 16, color: PbColors.muted),
               ),
             ),
           ),
@@ -165,7 +165,7 @@ class ChargeSearchDropdown extends StatelessWidget {
       if (smart != null) {
         rows.add(
           _DropdownRow(
-            icon: smart!.route ? LucideIcons.route : LucideIcons.search,
+            icon: smart!.route ? LucideIcons.route300 : LucideIcons.search300,
             iconColor: PbColors.onBrand,
             iconFill: true,
             title: smart!.title,
@@ -179,7 +179,7 @@ class ChargeSearchDropdown extends StatelessWidget {
         final bool charger = h.charger != null || h.station != null;
         rows.add(
           _DropdownRow(
-            icon: charger ? LucideIcons.zap : LucideIcons.mapPin,
+            icon: charger ? LucideIcons.zap300 : LucideIcons.mapPin300,
             iconColor: PbColors.ink,
             title: h.title,
             subtitle: h.subtitle,
@@ -291,7 +291,7 @@ class _DropdownRow extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: strong ? 14.5 : 14,
-                      fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
                       color: PbColors.indigo,
                     ),
                   ),

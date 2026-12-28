@@ -65,28 +65,28 @@ class _Preset {
 final List<_Preset> _presets = [
   _Preset(
     'Fast & free now',
-    LucideIcons.zap,
+    LucideIcons.zap300,
     (f) => f.type == 'DC' && f.freeNow,
     (f) => f.copyWith(type: 'DC', freeNow: true),
     (f) => f.copyWith(type: null, freeNow: false),
   ),
   _Preset(
     'Open now',
-    LucideIcons.clock,
+    LucideIcons.clock300,
     (f) => f.openNow,
     (f) => f.copyWith(openNow: true),
     (f) => f.copyWith(openNow: false),
   ),
   _Preset(
     'Top rated',
-    LucideIcons.star,
+    LucideIcons.star300,
     (f) => f.minRating != null && f.sort == ChargeSort.rating,
     (f) => f.copyWith(minRating: 4.0, sort: ChargeSort.rating),
     (f) => f.copyWith(minRating: null, sort: ChargeSort.nearest),
   ),
   _Preset(
     'Shop & dine',
-    LucideIcons.coffee,
+    LucideIcons.coffee300,
     (f) => f.places.containsAll(const {'mall', 'food'}),
     (f) => f.copyWith(places: {...f.places, 'mall', 'food'}),
     (f) =>
@@ -94,14 +94,14 @@ final List<_Preset> _presets = [
   ),
   _Preset(
     'Powerbunk hosts',
-    LucideIcons.plugZap,
+    LucideIcons.plugZap300,
     (f) => f.networks.contains(kPowerbunkNetwork),
     (f) => f.copyWith(networks: {...f.networks, kPowerbunkNetwork}),
     (f) => f.copyWith(networks: f.networks.toSet()..remove(kPowerbunkNetwork)),
   ),
   _Preset(
     'Cheapest',
-    LucideIcons.indianRupee,
+    LucideIcons.indianRupee300,
     (f) => f.sort == ChargeSort.cheapest,
     (f) => f.copyWith(sort: ChargeSort.cheapest),
     (f) => f.copyWith(sort: ChargeSort.nearest),
@@ -311,7 +311,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 24,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: PbColors.ink,
                           letterSpacing: -0.4,
                         ),
@@ -328,7 +328,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
                 ),
                 // One way to clear: "Clear all" at the bottom. (F1)
                 _RoundIcon(
-                  icon: LucideIcons.x,
+                  icon: LucideIcons.x300,
                   label: 'Close',
                   onTap: () => Navigator.of(context).pop(),
                 ),
@@ -504,7 +504,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
             ),
             _Choice(
               label: 'DC fast',
-              icon: LucideIcons.zap,
+              icon: LucideIcons.zap300,
               count: _dcN,
               on: _f.type == 'DC',
               onTap: () => _set(_f.withType('DC')),
@@ -540,7 +540,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
     child: Column(
       children: [
         _ToggleRow(
-          icon: LucideIcons.circleCheck,
+          icon: LucideIcons.circleCheck300,
           title: 'Free now',
           sub: _freeN == 0
               ? 'Live status isn\'t shared by chargers around here yet'
@@ -549,7 +549,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           onChanged: (b) => _set(_f.copyWith(freeNow: b)),
         ),
         _ToggleRow(
-          icon: LucideIcons.clock,
+          icon: LucideIcons.clock300,
           title: 'Open now',
           sub: _closedN == 0
               ? 'Hides chargers that are closed right now'
@@ -558,7 +558,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           onChanged: (b) => _set(_f.copyWith(openNow: b)),
         ),
         _ToggleRow(
-          icon: LucideIcons.badgeCheck,
+          icon: LucideIcons.badgeCheck300,
           title: 'Hide unverified',
           sub: _unverifiedN == 0
               ? 'Hides chargers missing power or plug details'
@@ -753,7 +753,7 @@ class _Section extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: PbColors.ink,
                   ),
                 ),
@@ -790,7 +790,7 @@ class _TextLink extends StatelessWidget {
           style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: PbColors.ink,
             decoration: TextDecoration.underline,
           ),
@@ -869,14 +869,14 @@ class _PresetChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(on ? LucideIcons.check : icon, size: 15, color: fg),
+                Icon(on ? LucideIcons.check300 : icon, size: 15, color: fg),
                 const SizedBox(width: 6),
                 Text(
                   label,
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: fg,
                   ),
                 ),
@@ -937,7 +937,7 @@ class _JumpTab extends StatelessWidget {
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 13.5,
-                fontWeight: current ? FontWeight.w800 : FontWeight.w600,
+                fontWeight: current ? FontWeight.w600 : FontWeight.w500,
                 color: current ? PbColors.ink : PbColors.muted,
               ),
             ),
@@ -1005,7 +1005,7 @@ class _Choice extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: fg,
                   ),
                 ),
@@ -1111,7 +1111,7 @@ class _Tile extends StatelessWidget {
                         fontFamily: PbText.family,
                         fontSize: 12.5,
                         height: 1.2,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: fg,
                       ),
                     ),
@@ -1138,7 +1138,7 @@ class _Tile extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: on ? PbColors.onBrand.withAlpha(0xB3) : PbColors.muted,
                       ),
                     ),
@@ -1179,13 +1179,13 @@ class _Monogram extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
       child: pb
-          ? Icon(LucideIcons.plugZap, size: 16, color: fg)
+          ? Icon(LucideIcons.plugZap300, size: 16, color: fg)
           : Text(
               text,
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),
@@ -1237,7 +1237,7 @@ class _ToggleRow extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: PbText.family,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: PbColors.ink,
                       ),
                     ),
@@ -1306,14 +1306,14 @@ class _Pill extends StatelessWidget {
           decoration: BoxDecoration(
             color: dark ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.button),
-            border: dark ? null : Border.all(color: PbColors.line, width: 1.5),
+            border: dark ? null : Border.all(color: PbColors.line, width: 1),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 15.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: dark
                   ? PbColors.onBrand
                   : (off ? PbColors.muted : PbColors.ink),

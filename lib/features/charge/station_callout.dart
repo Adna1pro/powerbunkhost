@@ -8,7 +8,7 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Height of the selected pin (tip to top), logical px.
-const double kSelectedPinHeight = 76;
+const double kSelectedPinHeight = 52;
 
 /// Room the map keeps above the selected pin for the callout.
 const double kCalloutRoom = 196;
@@ -69,14 +69,7 @@ class StationCallout extends StatelessWidget {
           decoration: BoxDecoration(
             color: PbColors.white,
             borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x2E0A0A0A),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-                spreadRadius: -6,
-              ),
-            ],
+            boxShadow: PbColors.floatShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,14 +88,14 @@ class StationCallout extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: PbText.family,
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.2,
                           color: PbColors.ink,
                         ),
                       ),
                     ),
                   ),
-                  _IconBtn(icon: LucideIcons.x, label: 'Close', onTap: onClose),
+                  _IconBtn(icon: LucideIcons.x300, label: 'Close', onTap: onClose),
                 ],
               ),
               if (meta.isNotEmpty)
@@ -117,7 +110,7 @@ class StationCallout extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: good
-                                ? PbColors.mintInk
+                                ? PbColors.freeDot
                                 : PbColors.muted,
                           ),
                         ),
@@ -141,14 +134,14 @@ class StationCallout extends StatelessWidget {
                   children: [
                     if (s.isUnverified)
                       const _Fact(
-                        icon: LucideIcons.circleAlert,
+                        icon: LucideIcons.circleAlert300,
                         text: 'PB unverified station',
                       ),
                     if (s.powerLabel case final String p)
-                      _Fact(icon: LucideIcons.zap, text: p),
+                      _Fact(icon: LucideIcons.zap300, text: p),
                     if (s.connectors.isNotEmpty)
                       _Fact(
-                        icon: LucideIcons.plug,
+                        icon: LucideIcons.plug300,
                         text: s.connectors.length > 2
                             ? '${s.connectors.take(2).join(', ')} +${s.connectors.length - 2}'
                             : s.connectorsLabel,
@@ -156,7 +149,7 @@ class StationCallout extends StatelessWidget {
                     // Price only when known. (M7)
                     if (s.price != null)
                       _Fact(
-                        icon: LucideIcons.indianRupee,
+                        icon: LucideIcons.indianRupee300,
                         text: '${s.price}/kWh',
                       ),
                   ],
@@ -169,7 +162,7 @@ class StationCallout extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _Action(
-                        icon: LucideIcons.navigation,
+                        icon: LucideIcons.navigation300,
                         label: 'Directions',
                         // During a trip the main action is Add stop.
                         dark: onAddStop == null || isStop,
@@ -181,8 +174,8 @@ class StationCallout extends StatelessWidget {
                       Expanded(
                         child: _Action(
                           icon: onRequest != null
-                              ? LucideIcons.plugZap
-                              : (isStop ? LucideIcons.minus : LucideIcons.plus),
+                              ? LucideIcons.plugZap300
+                              : (isStop ? LucideIcons.minus300 : LucideIcons.plus300),
                           label: onRequest != null
                               ? 'Request'
                               : (isStop ? 'Remove stop' : 'Add stop'),
@@ -194,15 +187,15 @@ class StationCallout extends StatelessWidget {
                     else
                       _Square(
                         icon: saved
-                            ? LucideIcons.bookmarkCheck
-                            : LucideIcons.bookmark,
+                            ? LucideIcons.bookmarkCheck300
+                            : LucideIcons.bookmark300,
                         label: saved ? 'Saved' : 'Save',
                         on: saved,
                         onTap: onSave,
                       ),
                     const SizedBox(width: 8),
                     _Square(
-                      icon: LucideIcons.chevronsUp,
+                      icon: LucideIcons.chevronsUp300,
                       label: 'More details',
                       onTap: onDetails,
                     ),
@@ -236,7 +229,6 @@ class _Pointer extends CustomPainter {
         size.height - 1.5,
       )
       ..close();
-    canvas.drawShadow(p, const Color(0xFF000000), 2, false);
     canvas.drawPath(p, Paint()..color = PbColors.white);
   }
 
@@ -253,24 +245,19 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(right: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: PbColors.backdrop,
-        borderRadius: BorderRadius.circular(PbRadii.chip),
-      ),
+      margin: const EdgeInsets.only(right: 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: PbColors.ink),
-          const SizedBox(width: 4),
+          Icon(icon, size: 15, color: PbColors.muted),
+          const SizedBox(width: 5),
           Text(
             text,
             style: TextStyle(
               fontFamily: PbText.family,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: PbColors.ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: PbColors.muted,
             ),
           ),
         ],
@@ -302,9 +289,8 @@ class _Action extends StatelessWidget {
         child: Container(
           height: 42,
           decoration: BoxDecoration(
-            color: dark ? PbColors.brand : PbColors.white,
+            color: dark ? PbColors.brand : PbColors.backdrop,
             borderRadius: BorderRadius.circular(PbRadii.chip),
-            border: dark ? null : Border.all(color: PbColors.line, width: 1.2),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -319,7 +305,7 @@ class _Action extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: fg,
                   ),
                 ),
@@ -356,14 +342,13 @@ class _Square extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: on ? PbColors.brand : PbColors.white,
+            color: on ? PbColors.mintTint : PbColors.backdrop,
             shape: BoxShape.circle,
-            border: on ? null : Border.all(color: PbColors.line, width: 1.2),
           ),
           child: Icon(
             icon,
             size: 17,
-            color: on ? PbColors.onBrand : PbColors.ink,
+            color: on ? PbColors.mintInk : PbColors.ink,
           ),
         ),
       ),

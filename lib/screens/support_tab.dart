@@ -117,7 +117,7 @@ class SupportTab extends StatelessWidget {
               const SizedBox(height: 20),
               PbButton(
                 label: 'Chat on WhatsApp',
-                icon: LucideIcons.messageCircle,
+                icon: LucideIcons.messageCircle300,
                 gradient: true,
                 onPressed: () => _help(context),
               ),
@@ -129,14 +129,14 @@ class SupportTab extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const PbMenuCard(
-                icon: LucideIcons.phone,
+                icon: LucideIcons.phone300,
                 label: 'Call us',
                 detail: kSupportPhone,
                 onTap: callSupport,
               ),
               const SizedBox(height: 12),
               PbMenuCard(
-                icon: LucideIcons.mail,
+                icon: LucideIcons.mail300,
                 label: 'Email',
                 detail: kSupportEmail,
                 onTap: () => emailSupport(),
@@ -144,7 +144,7 @@ class SupportTab extends StatelessWidget {
               const SizedBox(height: 24),
               Text('Common questions',
                   style: TextStyle(fontFamily: PbText.family, fontSize: 18,
-                      fontWeight: FontWeight.w800, color: PbColors.indigo)),
+                      fontWeight: FontWeight.w600, color: PbColors.indigo)),
               const SizedBox(height: 12),
               for (final f in _faqs) ...[
                 _Faq(question: f.$1, answer: f.$2),
@@ -152,7 +152,7 @@ class SupportTab extends StatelessWidget {
               ],
               const SizedBox(height: 10),
               PbMenuCard(
-                icon: LucideIcons.user,
+                icon: LucideIcons.user300,
                 label: 'Profile and account',
                 onTap: onProfile,
               ),
@@ -224,7 +224,7 @@ class _Row extends StatelessWidget {
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: PbColors.line))),
           child: Row(children: [
             Expanded(child: Text(t, style: PbText.cardTitle)),
-            Icon(LucideIcons.chevronRight, size: 18, color: PbColors.muted),
+            Icon(LucideIcons.chevronRight300, size: 18, color: PbColors.muted),
           ]),
         ),
       );
@@ -249,10 +249,10 @@ class _Footer extends StatelessWidget {
             height: 1.4, color: Color(0xCCFFFFFF))),
         const SizedBox(height: 12),
         const Row(children: [
-          Icon(LucideIcons.mapPin, size: 16, color: Color(0xE6FFFFFF)),
+          Icon(LucideIcons.mapPin300, size: 16, color: Color(0xE6FFFFFF)),
           SizedBox(width: 8),
           Text(kFocusArea, style: TextStyle(fontFamily: PbText.family, fontSize: 13.5,
-              fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF))),
+              fontWeight: FontWeight.w600, color: Color(0xE6FFFFFF))),
         ]),
         const SizedBox(height: 18),
         PbPressable(onTap: () => openLink(kWebsite), child: const Text('Visit our website', style: link)),
@@ -296,7 +296,7 @@ class _Faq extends StatelessWidget {
             style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: PbColors.indigo)),
         children: [Text(answer, style: PbText.body)],
       ),

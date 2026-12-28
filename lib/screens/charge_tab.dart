@@ -9,6 +9,7 @@ import 'package:powerbunkhost/features/charge/filters_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/features/charge/charge_search_dropdown.dart';
+import 'package:powerbunkhost/features/charge/charge_drawer.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
@@ -129,7 +130,7 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   final FocusNode _searchFocus = FocusNode();
-  final ValueNotifier<double> _extent = ValueNotifier<double>(0.40);
+  final ValueNotifier<double> _extent = ValueNotifier<double>(0.1);
   final ValueNotifier<double> _bearing = ValueNotifier<double>(0);
   late final StationIndex _index;
   late final SavedRepository _savedRepo;
@@ -150,7 +151,6 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _located = false; // first location attempt finished
   bool _framed = false; // camera already fitted to the 5 km circle
   Timer? _debounce;
-  Timer? _padTimer;
   List<PlaceSuggestion> _matches = const [];
   List<String> _recents = const [];
   String? _session;
@@ -196,17 +196,19 @@ class _ChargeTabState extends State<ChargeTab> {
   StationHit? _pickedStation;
   BitmapDescriptor? _stationIcon;
   final Map<String, BitmapDescriptor> _pins = {}; // see _loadPins
+  bool _pinsDark = PbPalette.isDark; // the theme the pins were drawn for
 
   // The picked charger's card floats over the map, right above its pin.
   final ValueNotifier<int> _camTick = ValueNotifier<int>(0);
   late final Listenable _camOrSheet = Listenable.merge([_camTick, _extent]);
   final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
+  final GlobalKey _filterKey = GlobalKey();
   final GlobalKey _barKey = GlobalKey(); // search bar or trip panel only (M2)
-  double _sheetMax = 0.85; // drawer's top size, just under the bar (M2)
+  double _barBottom = 100; // the open drawer's list starts below the bar
+  bool _drawerOpen = false; // the drawer is full screen, not the map
   StationHit? _calloutFor; // what the card shows (kept while it fades out)
   String? _landedId; // the camera reached this charger: pop its card
   bool _detailOpen = false; // full details are up in the drawer
-  double _returnSize = 0.40; // drawer size to go back to on close
   int _flySeq = 0;
   Offset _pinFix = Offset.zero; // our maths vs where the map drew the pin
   Size _mapSize = Size.zero;
@@ -222,8 +224,8 @@ class _ChargeTabState extends State<ChargeTab> {
   MapType _mapType = MapType.normal;
   bool _traffic = false;
 
-  /// Map padding (bottom) so Google's logo stays above the sheet.
-  double? _padBottom;
+  /// Map padding (bottom) so Google's logo stays above the closed drawer.
+  double get _closedPx => ChargeDrawer.closedHeight(context);
 
   // Live sensors.
   StreamSubscription<Position>? _posSub;
@@ -320,7 +322,6 @@ class _ChargeTabState extends State<ChargeTab> {
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
     _debounce?.cancel();
-    _padTimer?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     _extent.dispose();
@@ -656,9 +657,6 @@ class _ChargeTabState extends State<ChargeTab> {
   /// camera flies to it, then its card pops up next to the pin.
   void _pickStation(StationHit h) {
     final bool same = _pickedStation?.station.id == h.station.id;
-    if (_pickedStation == null) {
-      _returnSize = _extent.value > 0.3 ? 0.40 : 0.16;
-    }
     setState(() {
       _pickedStation = h;
       _selectedId = h.station.id;
@@ -667,13 +665,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!same) _landedId = null;
     });
     _engage.log(h.station, 'view');
-    if (_sheetCtl.isAttached && _sheetCtl.size > 0.17) {
-      _sheetCtl.animateTo(
-        0.16,
-        duration: PbMotion.sheet,
-        curve: PbMotion.curve,
-      );
-    }
+    _closeDrawer();
     final int seq = ++_flySeq;
     // A search keyboard is closing: the map grows back first.
     final bool kb = View.of(context).viewInsets.bottom > 0;
@@ -692,7 +684,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final double zoom = math.max(_cam.zoom, 15.5);
     final double y = math.min(
       _chromeBottom() + kCalloutRoom + kSelectedPinHeight,
-      _mapSize.height * 0.84 - 28, // just above the low drawer
+      _mapSize.height - _closedPx - 28, // just above the closed drawer
     );
     final LatLng target = cameraTargetFor(
       LatLng(h.station.lat, h.station.lng),
@@ -720,39 +712,25 @@ class _ChargeTabState extends State<ChargeTab> {
     _calibrate();
   }
 
-  /// Unpicks the charger: its card fades and the drawer comes back.
+  /// Unpicks the charger: its card fades and the map stays.
   void _clearPick() {
-    final bool had = _pickedStation != null;
     setState(() {
       _pickedStation = null;
       _selectedId = null;
       _detailOpen = false;
     });
-    if (had && _sheetCtl.isAttached) {
-      _sheetCtl.animateTo(
-        _returnSize,
-        duration: PbMotion.sheet,
-        curve: PbMotion.curve,
-      );
-    }
+    _closeDrawer();
   }
 
   /// "More details": the full card in the drawer.
   void _openDetails() {
     setState(() => _detailOpen = true);
-    final ScrollController? sc = _sheetScroll;
-    if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
-    if (_sheetCtl.isAttached) {
-      _sheetCtl.animateTo(
-        _sheetMax,
-        duration: PbMotion.sheet,
-        curve: PbMotion.curve,
-      );
-    }
+    _openDrawer();
   }
 
   /// The charger pins: plain, free now, all in use, picked, and trip stops 1..3.
   Future<void> _loadPins() async {
+    _pinsDark = PbPalette.isDark;
     final Map<String, BitmapDescriptor> m = {
       'n': await buildStationPinIcon(),
       'f': await buildStationPinIcon(free: true),
@@ -786,7 +764,7 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Middle of the map's padded area: where the camera target is drawn.
   Offset get _mapCentre {
     final double h = _mapSize.height;
-    final double bottom = _padBottom ?? h * 0.40;
+    final double bottom = _closedPx;
     return Offset(_mapSize.width / 2, _padTop + (h - _padTop - bottom) / 2);
   }
 
@@ -832,16 +810,17 @@ class _ChargeTabState extends State<ChargeTab> {
     });
   }
 
-  /// Highest the drawer may go: just under the search bar or trip panel,
-  /// so it never slides beneath them on short phones. (M2)
-  void _measureSheetMax(double screenH) {
-    final RenderObject? r = _barKey.currentContext?.findRenderObject();
-    if (r is! RenderBox || !r.hasSize || screenH <= 0) return;
-    final double barBottom = r.localToGlobal(Offset.zero).dy + r.size.height;
-    final double max = ((screenH - barBottom - 8) / screenH)
-        .clamp(0.5, 0.85)
-        .toDouble();
-    if ((max - _sheetMax).abs() > 0.005) setState(() => _sheetMax = max);
+  /// Where the search bar, trip panel or filter chips end: the list of the open drawer
+  /// starts below it. (M2)
+  void _measureBar(BuildContext mapContext) {
+    final RenderObject? r =
+        ((_detailOpen ? null : _filterKey.currentContext) ??
+                _barKey.currentContext)
+            ?.findRenderObject();
+    final RenderObject? map = mapContext.findRenderObject();
+    if (r is! RenderBox || !r.hasSize || map is! RenderBox) return;
+    final double y = r.localToGlobal(Offset(0, r.size.height), ancestor: map).dy;
+    if ((y - _barBottom).abs() > 1) setState(() => _barBottom = y);
   }
 
   Offset? _pinOnScreen() {
@@ -909,9 +888,9 @@ class _ChargeTabState extends State<ChargeTab> {
         // A soft ring on the ground under the picked pin.
         if (show)
           Positioned(
-            left: p.dx - 38,
-            top: p.dy - 38,
-            child: const PbPulse(size: 76),
+            left: p.dx - 26,
+            top: p.dy - 26,
+            child: const PbPulse(size: 52),
           ),
         Positioned(
           left: at.left,
@@ -1106,7 +1085,7 @@ class _ChargeTabState extends State<ChargeTab> {
             24,
             0,
             24,
-            _mapSize.isEmpty ? 24 : _mapSize.height * _extent.value + 12,
+            _mapSize.isEmpty || _drawerOpen ? 84 : _closedPx + 12,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -1194,6 +1173,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _pickedStation = null;
       _follow = FollowMode.free;
     });
+    _closeDrawer();
     final GoogleMapController? m = _map;
     if (m == null) return;
     m.animateCamera(CameraUpdate.newLatLngZoom(LatLng(c.lat, c.lng), 16));
@@ -1221,17 +1201,35 @@ class _ChargeTabState extends State<ChargeTab> {
 
   LatLng? _posOf(TripPoint p) => p.isMe ? _me : p.pos;
 
-  /// Brings the drawer up (details and lists live there, not over the map).
-  void _showDrawer() {
-    if (_sheetCtl.isAttached && _sheetCtl.size < 0.39) {
-      _sheetCtl.animateTo(
-        0.40,
-        duration: PbMotion.sheet,
-        curve: PbMotion.curve,
-      );
-    }
+  /// The drawer has two positions: closed (the map) and full screen.
+  void _openDrawer() {
     final ScrollController? sc = _sheetScroll;
     if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
+    _moveDrawer(1);
+  }
+
+  void _closeDrawer() {
+    if (_mapSize.isEmpty) return;
+    _moveDrawer(ChargeDrawer.closedSize(context, _mapSize.height));
+  }
+
+  void _moveDrawer(double size) {
+    if (!_sheetCtl.isAttached || (_sheetCtl.size - size).abs() < 0.005) return;
+    _sheetCtl.animateTo(size, duration: PbMotion.sheet, curve: PbMotion.curve);
+  }
+
+  void _onDrawerMoved(double from, double to) {
+    final bool open = to > 0.5;
+    // Details dragged back down: the card returns to the map.
+    final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.3;
+    if (open == _drawerOpen && !dropDetail) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _drawerOpen = _extent.value > 0.5;
+        if (dropDetail) _detailOpen = false;
+      });
+    });
   }
 
   /// A place was chosen: pin it, show chargers in and around it, and turn
@@ -1253,7 +1251,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _selectedId = dest.stationId;
       _follow = FollowMode.free;
     });
-    _showDrawer();
+    _closeDrawer();
     _focusAround(dest.pos!, area);
     _loadGoogleEv(dest.pos!);
     _ocm.area(dest.pos!.latitude, dest.pos!.longitude, 10).then((found) {
@@ -2069,7 +2067,7 @@ class _ChargeTabState extends State<ChargeTab> {
         _map?.animateCamera(CameraUpdate.newLatLngZoom(_me!, 14));
       }
       _rebuildClusters();
-      _showDrawer();
+      _openDrawer();
       return;
     }
 
@@ -2236,8 +2234,15 @@ class _ChargeTabState extends State<ChargeTab> {
   @override
   Widget build(BuildContext context) {
     final double top = MediaQuery.of(context).padding.top;
+    if (_pinsDark != PbPalette.isDark) {
+      // The theme changed: draw the pins and bubbles in its colours.
+      _pinsDark = PbPalette.isDark;
+      _clusterIcons.clear();
+      _loadPins();
+      _rebuildClusters();
+    }
 
-    // Back steps out one level: search → charger details → trip → app.
+    // Back steps out one level: search → drawer → charger → trip → app.
     return PopScope(
       canPop: !(widget.active && _hasLayer),
       onPopInvokedWithResult: (didPop, _) {
@@ -2246,9 +2251,9 @@ class _ChargeTabState extends State<ChargeTab> {
       child: LayoutBuilder(
         builder: (context, box) {
           _mapSize = box.biggest;
-          // Re-measure the drawer's top after layout; setState only on change.
+          // Re-measure the bar after layout; setState only on change.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _measureSheetMax(box.maxHeight);
+            if (mounted) _measureBar(context);
           });
           return Stack(
             children: [
@@ -2279,7 +2284,7 @@ class _ChargeTabState extends State<ChargeTab> {
                     trafficEnabled: _traffic,
                     padding: EdgeInsets.only(
                       top: _padTop,
-                      bottom: _padBottom ?? box.maxHeight * 0.40,
+                      bottom: _closedPx,
                     ),
                     // We draw our own dot with a heading beam (see _markers).
                     myLocationEnabled: false,
@@ -2314,47 +2319,8 @@ class _ChargeTabState extends State<ChargeTab> {
                 ),
               ),
 
-              // Draggable "Chargers nearby" sheet.
-              Positioned.fill(
-                child: NotificationListener<DraggableScrollableNotification>(
-                  onNotification: (n) {
-                    final bool down = n.extent < _extent.value - 0.001;
-                    _extent.value = n.extent;
-                    // Details dragged back down: the card returns to the map.
-                    if (_detailOpen && down && n.extent < 0.3) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted && _detailOpen) {
-                          setState(() => _detailOpen = false);
-                        }
-                      });
-                    }
-                    // Update the map padding only after the sheet stops moving.
-                    _padTimer?.cancel();
-                    _padTimer = Timer(const Duration(milliseconds: 150), () {
-                      // Held while a charger is picked: a padding change
-                      // would jump the map under its card.
-                      if (!mounted || _pickedStation != null) return;
-                      final double p = box.maxHeight * math.min(n.extent, 0.40);
-                      if ((p - (_padBottom ?? 0)).abs() > 1) {
-                        setState(() => _padBottom = p);
-                      }
-                    });
-                    return false;
-                  },
-                  child: DraggableScrollableSheet(
-                    controller: _sheetCtl,
-                    initialChildSize: 0.40,
-                    minChildSize: 0.16,
-                    maxChildSize: _sheetMax,
-                    snap: true,
-                    snapSizes: [0.16, 0.40, _sheetMax],
-                    builder: (context, sc) {
-                      _sheetScroll = sc;
-                      return _sheet(sc);
-                    },
-                  ),
-                ),
-              ),
+              // The drawer: closed at launch, or full screen.
+              Positioned.fill(child: _drawer()),
 
               // Right-hand control stack: layers, compass, locate.
               // It follows the sheet and hides when the sheet is high.
@@ -2365,7 +2331,7 @@ class _ChargeTabState extends State<ChargeTab> {
                   // Step aside when the charger card reaches down to them.
                   final Offset? pin = _calloutShowing ? _pinOnScreen() : null;
                   final bool hide =
-                      e > 0.6 ||
+                      e > 0.5 ||
                       (pin != null &&
                           pin.dy - kSelectedPinHeight >
                               box.maxHeight * (1 - e) - 12 - 158);
@@ -2381,7 +2347,7 @@ class _ChargeTabState extends State<ChargeTab> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             MapControlButton(
-                              icon: LucideIcons.layers,
+                              icon: LucideIcons.layers300,
                               label: 'Map layers',
                               active: _mapType != MapType.normal || _traffic,
                               onTap: _openLayers,
@@ -2403,10 +2369,10 @@ class _ChargeTabState extends State<ChargeTab> {
                             const SizedBox(height: 10),
                             MapControlButton(
                               icon: _follow == FollowMode.heading
-                                  ? LucideIcons.navigation
+                                  ? LucideIcons.navigation300
                                   : _follow == FollowMode.centered
-                                  ? LucideIcons.locateFixed
-                                  : LucideIcons.locate,
+                                  ? LucideIcons.locateFixed300
+                                  : LucideIcons.locate300,
                               label: 'Use current location',
                               active: _follow != FollowMode.free,
                               onTap: _onLocate,
@@ -2418,21 +2384,6 @@ class _ChargeTabState extends State<ChargeTab> {
                   );
                 },
               ),
-
-              // "Finding chargers…" over the map while the first stations
-              // load, instead of a blank map. (M10)
-              if (_stationsLoading && _stations.isEmpty)
-                ValueListenableBuilder<double>(
-                  valueListenable: _extent,
-                  builder: (context, e, _) => Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: box.maxHeight * e + 16,
-                    child: const IgnorePointer(
-                      child: Center(child: _FindingPill()),
-                    ),
-                  ),
-                ),
 
               // Soft scrim behind the status bar so its icons stay readable
               // over busy map tiles. (M3)
@@ -2515,19 +2466,20 @@ class _ChargeTabState extends State<ChargeTab> {
                             !_listening &&
                             _editing == _Edit.none) ...[
                           const SizedBox(height: 10),
-                          // Fades out while the drawer is pulled up past
-                          // 60%, so chips never float over the list. (M2)
+                          // Stays on top of the open list, so it can be
+                          // filtered there too. The details hide it.
                           ValueListenableBuilder<double>(
                             valueListenable: _extent,
                             builder: (context, e, child) => IgnorePointer(
-                              ignoring: e > 0.6,
+                              ignoring: _detailOpen && e > 0.4,
                               child: AnimatedOpacity(
-                                opacity: e > 0.6 ? 0 : 1,
+                                opacity: _detailOpen && e > 0.4 ? 0 : 1,
                                 duration: const Duration(milliseconds: 150),
                                 child: child,
                               ),
                             ),
                             child: ChargeFilterRow(
+                              key: _filterKey,
                               filters: _filters,
                               onOpenAll: _openFilters,
                               tag: _operatorOnly,
@@ -2549,10 +2501,23 @@ class _ChargeTabState extends State<ChargeTab> {
                           ),
                           if (_openRequest != null) ...[
                             const SizedBox(height: 8),
-                            ChargeRequestBanner(
-                              request: _openRequest!,
-                              onTap: () =>
-                                  openRequestStatus(context, _openRequest!.id),
+                            ValueListenableBuilder<double>(
+                              valueListenable: _extent,
+                              builder: (context, e, child) => IgnorePointer(
+                                ignoring: e > 0.4,
+                                child: AnimatedOpacity(
+                                  opacity: e > 0.4 ? 0 : 1,
+                                  duration: const Duration(milliseconds: 150),
+                                  child: child,
+                                ),
+                              ),
+                              child: ChargeRequestBanner(
+                                request: _openRequest!,
+                                onTap: () => openRequestStatus(
+                                  context,
+                                  _openRequest!.id,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -2572,6 +2537,7 @@ class _ChargeTabState extends State<ChargeTab> {
   bool get _hasLayer =>
       _searchFocus.hasFocus ||
       _editing != _Edit.none ||
+      _drawerOpen ||
       _pickedStation != null ||
       _dest != null;
 
@@ -2580,15 +2546,10 @@ class _ChargeTabState extends State<ChargeTab> {
       _cancelEdit();
     } else if (_searchFocus.hasFocus) {
       _closeSearch();
-    } else if (_detailOpen) {
+    } else if (_detailOpen || _drawerOpen) {
+      // Full-screen drawer: back to the map.
       setState(() => _detailOpen = false);
-      if (_sheetCtl.isAttached) {
-        _sheetCtl.animateTo(
-          0.16,
-          duration: PbMotion.sheet,
-          curve: PbMotion.curve,
-        );
-      }
+      _closeDrawer();
     } else if (_pickedStation != null) {
       _clearPick();
     } else if (_dest != null) {
@@ -2624,7 +2585,7 @@ class _ChargeTabState extends State<ChargeTab> {
             tooltip: 'Back',
             onPressed: _cancelEdit,
             icon: Icon(
-              LucideIcons.arrowLeft,
+              LucideIcons.arrowLeft300,
               size: 20,
               color: PbColors.ink,
             ),
@@ -2663,7 +2624,7 @@ class _ChargeTabState extends State<ChargeTab> {
                 _search.clear();
                 _onQuery('');
               },
-              icon: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+              icon: Icon(LucideIcons.x300, size: 18, color: PbColors.muted),
             ),
         ],
       ),
@@ -2759,14 +2720,50 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- sheet ----------
 
-  Widget _sheet(ScrollController sc) {
+  Widget _drawer() {
+    final bool trip = _dest != null;
+    final bool way = trip && _placeTab == 1;
+    final List<NearItem> items = !trip
+        ? _nearItems()
+        : (way ? _alongRoute() : _nearDest());
+    final bool loading =
+        _origin == null || (_stationsLoading && items.isEmpty);
+    return ChargeDrawer(
+      controller: _sheetCtl,
+      extent: _extent,
+      barBottom: _barBottom,
+      onExtent: _onDrawerMoved,
+      // The details have their own buttons at the bottom.
+      showMapButton: !_detailOpen,
+      peek: ChargeSheetPeek(
+        subtitle: loading
+            ? 'Finding chargers…'
+            : (_stationsError && items.isEmpty
+                  ? "Couldn't load. Open to try again."
+                  : ChargeSheet.countLabel(
+                      items,
+                      _stations.length,
+                      _listLimit,
+                    )),
+        placeTitle: trip ? _dest!.label : null,
+        placeSummary: _routeSummary,
+        onStart: trip ? _startNavigation : null,
+      ),
+      builder: (sc) {
+        _sheetScroll = sc;
+        return _sheet(sc, items);
+      },
+    );
+  }
+
+  Widget _sheet(ScrollController sc, List<NearItem> items) {
     final bool trip = _dest != null;
     final bool way = trip && _placeTab == 1;
     final StationHit? picked = _pickedStation;
     return ChargeSheet(
       scrollController: sc,
       data: widget.data,
-      items: !trip ? _nearItems() : (way ? _alongRoute() : _nearDest()),
+      items: items,
       showSaved: _showSaved,
       savedCount: _saved.length,
       savedRows: _showSaved ? _savedRows() : const [],
@@ -2837,41 +2834,3 @@ class _ChargeTabState extends State<ChargeTab> {
 
 /// Which trip field the search bar is filling in.
 enum _Edit { none, from, to, stop, newStop }
-
-/// Small "Finding chargers…" pill shown over the map while it loads. (M10)
-class _FindingPill extends StatelessWidget {
-  const _FindingPill();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: PbColors.white,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: PbColors.ink,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text('Finding chargers…', style: PbText.bodySmall),
-        ],
-      ),
-    );
-  }
-}

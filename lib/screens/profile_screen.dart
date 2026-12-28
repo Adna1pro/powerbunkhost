@@ -453,21 +453,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const SizedBox(height: 24),
     PbButton(
       label: 'Continue with phone',
-      icon: LucideIcons.smartphone,
+      icon: LucideIcons.smartphone300,
       color: PbColors.brand,
       onPressed: _accountBusy ? null : _signInPhone,
     ),
     const SizedBox(height: 12),
     _ActionButton(
       label: 'Continue with Google',
-      icon: LucideIcons.logIn,
+      icon: LucideIcons.logIn300,
       busy: _accountBusy,
       onTap: _google,
     ),
     const SizedBox(height: 32),
     const _Section('Hosting'),
     PbMenuCard(
-      icon: LucideIcons.plugZap,
+      icon: LucideIcons.plugZap300,
       label: 'Become a host',
       detail: 'List your charger and earn',
       onTap: _becomeHost,
@@ -479,13 +479,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const SizedBox(height: 28),
     const _Section('Help'),
     PbMenuCard(
-        icon: LucideIcons.phone,
+        icon: LucideIcons.phone300,
         label: 'Support',
         onTap: () => SupportLauncher.open?.call(),
       ),
     const SizedBox(height: 12),
     PbMenuCard(
-      icon: LucideIcons.info,
+      icon: LucideIcons.info300,
       label: 'About Powerbunk',
       onTap: () => showAboutSheet(context),
     ),
@@ -525,7 +525,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const _Label('Google account'),
         _ActionButton(
           label: 'Link Google account',
-          icon: LucideIcons.logIn,
+          icon: LucideIcons.logIn300,
           busy: _accountBusy,
           onTap: _google,
         ),
@@ -546,7 +546,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 28),
       const _Section('Driving'),
       PbMenuCard(
-        icon: LucideIcons.car,
+        icon: LucideIcons.car300,
         label: 'My vehicles',
         detail: 'The map shows chargers that fit',
         onTap: () => Navigator.of(
@@ -555,7 +555,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 12),
       PbMenuCard(
-        icon: LucideIcons.history,
+        icon: LucideIcons.history300,
         label: 'Charging requests',
         detail: 'Sent to Powerbunk hosts',
         onTap: () => Navigator.of(context).push(
@@ -564,7 +564,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 12),
       PbMenuCard(
-        icon: LucideIcons.leaf,
+        icon: LucideIcons.leaf300,
         label: 'Green impact',
         detail: 'Money and CO₂ saved vs petrol',
         onTap: () => Navigator.of(context).push(
@@ -574,7 +574,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 28),
       const _Section('Hosting'),
       PbMenuCard(
-        icon: LucideIcons.plugZap,
+        icon: LucideIcons.plugZap300,
         label: 'Host dashboard',
         detail: 'Chargers, requests and earnings',
         onTap: _openHost,
@@ -589,13 +589,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 28),
       const _Section('Help'),
       PbMenuCard(
-        icon: LucideIcons.phone,
+        icon: LucideIcons.phone300,
         label: 'Support',
         onTap: () => SupportLauncher.open?.call(),
       ),
       const SizedBox(height: 12),
       PbMenuCard(
-        icon: LucideIcons.info,
+        icon: LucideIcons.info300,
         label: 'About Powerbunk',
         onTap: () => showAboutSheet(context),
       ),
@@ -605,7 +605,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (kShowLogout && !_anon) ...[
         _ActionButton(
           label: 'Log out',
-          icon: LucideIcons.logOut,
+          icon: LucideIcons.logOut300,
           busy: _accountBusy,
           onTap: _logOut,
         ),
@@ -613,7 +613,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       _ActionButton(
         label: 'Delete account',
-        icon: LucideIcons.trash2,
+        icon: LucideIcons.trash2300,
         danger: true,
         busy: _accountBusy,
         onTap: _deleteAccount,
@@ -664,7 +664,7 @@ class _Label extends StatelessWidget {
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 13.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: PbColors.indigo,
         ),
       ),
@@ -699,7 +699,7 @@ class _PhoneTile extends StatelessWidget {
             ),
           ),
           if (onEdit == null)
-            Icon(LucideIcons.lock, size: 18, color: PbColors.muted)
+            Icon(LucideIcons.lock300, size: 18, color: PbColors.muted)
           else
             PbPressable(
               onTap: onEdit,
@@ -725,13 +725,13 @@ class _Avatar extends StatelessWidget {
     final String t = name.trim();
     final Widget fallback = Center(
       child: t.isEmpty
-          ? Icon(LucideIcons.user, size: 38, color: PbColors.indigo)
+          ? Icon(LucideIcons.user300, size: 38, color: PbColors.indigo)
           : Text(
               t.characters.first.toUpperCase(),
               style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 38,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: PbColors.indigo,
               ),
             ),
@@ -844,7 +844,7 @@ class _SaveStatus extends StatelessWidget {
           key: const ValueKey('saved'),
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.check, size: 16, color: PbColors.blue),
+            Icon(LucideIcons.check300, size: 16, color: PbColors.blue),
             const SizedBox(width: 6),
             Text('All changes saved', style: PbText.bodySmall),
           ],
@@ -976,8 +976,8 @@ class _DefaultTabPicker extends StatelessWidget {
         i == 0 ? HomeTab.charge : HomeTab.host,
       ),
       tabs: const [
-        PbSlideTab('Map', icon: LucideIcons.map),
-        PbSlideTab('Host', icon: LucideIcons.plugZap),
+        PbSlideTab('Map', icon: LucideIcons.map300),
+        PbSlideTab('Host', icon: LucideIcons.plugZap300),
       ],
     );
   }
@@ -998,7 +998,7 @@ class _Section extends StatelessWidget {
         style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 12,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
           color: PbColors.muted,
         ),

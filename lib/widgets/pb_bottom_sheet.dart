@@ -6,7 +6,7 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 /// Opens the styled modal sheet. Used for the "Coming soon!" message.
 Future<void> showPbBottomSheet(
     BuildContext context, {
-      IconData icon = LucideIcons.zap,
+      IconData icon = LucideIcons.zap300,
       required String title,
       required String message,
       String buttonLabel = 'Got it',
@@ -80,7 +80,7 @@ class PbBottomSheet extends StatelessWidget {
             style: TextStyle(
               fontFamily: PbText.family,
               fontSize: 26,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.78,
               color: PbColors.indigo,
             ),

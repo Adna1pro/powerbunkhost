@@ -14,77 +14,77 @@ class PbPalette {
   static Color pick(Color light, Color dark) => isDark ? dark : light;
 }
 
-/// Design tokens: espresso brown and mint, with a dark version of each.
-/// Never hardcode colours, radii or spacing in screens: use these.
+/// Design tokens: quiet neutrals, a soft brown and one mint accent, each
+/// with a dark version. Never hardcode colours, radii or spacing in screens.
 ///
-/// Three jobs, three kinds of token:
-///  - [ink] is for text and icons that sit on the page or a card.
-///  - [brand] fills a button, selected chip or badge, and [onBrand] is the
-///    text or icon on top of it. Always use the two together.
-///  - [white] is a card or box, [cream] is the page and [sheet] a bottom
-///    sheet or form behind it.
-///
-/// Light mode is brown with mint on it. Dark mode is black pages, espresso
-/// boxes and mint accents, so buttons are mint with brown on them. Mint text
-/// on a white card is too faint to read (1.7:1), so in light mode mint is
-/// only a fill or sits on brown.
+/// The rules behind them:
+///  - One filled button per screen: [brand] with [onBrand] on it (brown in
+///    light mode, mint in dark mode).
+///  - Mint and green mean "free" or "picked": [mintTint], [mintInk],
+///    [freeDot].
+///  - Everything else is neutral and has no outline: [cream] is the page,
+///    [sheet] a bottom sheet or form, [white] a card on it, [ink] the text.
 class PbColors {
   PbColors._();
 
-  /// The two brand colours. They never change with the theme. Use them
-  /// directly only for things drawn on the map; screens use [brand].
-  static const Color espresso = Color(0xFF382516);
+  /// The two brand colours. They never change with the theme.
+  static const Color espresso = Color(0xFF4A3627);
   static const Color mint = Color(0xFFA2D2C2);
 
   static Color get cream =>
-      PbPalette.pick(const Color(0xFFFAFAFA), const Color(0xFF000000)); // page
-  static Color get white =>
-      PbPalette.pick(const Color(0xFFFFFFFF), espresso); // cards
+      PbPalette.pick(const Color(0xFFF7F6F4), const Color(0xFF000000)); // page
+  static Color get white => PbPalette.pick(
+    const Color(0xFFFFFFFF),
+    const Color(0xFF1A1715),
+  ); // cards
 
-  /// Bottom sheets and full-screen forms: white, or black in dark mode so
-  /// the [white] cards on them stand out.
-  static Color get sheet =>
-      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF000000));
+  /// Bottom sheets and full-screen forms, so the [white] cards stand out
+  /// without needing an outline.
+  static Color get sheet => cream;
 
   static Color get ink => PbPalette.pick(
-    const Color(0xFF0A0A0A),
-    const Color(0xFFF5F1EC),
+    const Color(0xFF32271F),
+    const Color(0xFFEFEBE7),
   ); // main text
 
   /// Filled buttons, selected chips, badges, switches that are on.
   static Color get brand => PbPalette.pick(espresso, mint);
 
   /// Text and icons on top of [brand].
-  static Color get onBrand => PbPalette.pick(mint, espresso);
+  static Color get onBrand =>
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF17201C));
 
-  /// Round map buttons and other soft accent fills. [ink] reads on it.
-  static Color get mintFill => PbPalette.pick(mint, espresso);
+  /// Round map buttons. [ink] reads on it.
+  static Color get mintFill => white;
 
-  /// Pale mint: icon tiles, "free now" badges and the look of a card while
-  /// it is touched. [mintInk] is the text or icon on it.
+  /// Pale mint: a picked or touched card, and the icon tile of a Powerbunk
+  /// charger. [mintInk] is the text or icon on it.
   static Color get mintTint =>
-      PbPalette.pick(const Color(0xFFE4F2ED), const Color(0xFF23392F));
-  static Color get mintInk => PbPalette.pick(const Color(0xFF1D5A47), mint);
+      PbPalette.pick(const Color(0xFFEDF6F3), const Color(0xFF1B2622));
+  static Color get mintInk => PbPalette.pick(const Color(0xFF2B7560), mint);
 
-  /// The thick lower edge that makes a card look like a button.
+  /// The small dot beside "1 of 2 free".
+  static Color get freeDot => PbPalette.pick(const Color(0xFF6DB7A0), mint);
+
+  /// The outline of quiet buttons.
   static Color get cardEdge =>
-      PbPalette.pick(const Color(0xFFD3CDC8), const Color(0xFF6A5140));
+      PbPalette.pick(const Color(0xFFE6E2DD), const Color(0xFF332F2C));
 
-  /// The groove a [brand] thumb slides in, and the number badge on it.
+  /// The groove a [thumb] slides in (Nearby / Saved).
   static Color get track =>
-      PbPalette.pick(const Color(0xFFF1F1F1), espresso);
-  static Color get countBadge =>
-      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF4A3322));
+      PbPalette.pick(const Color(0xFFEFEDEA), const Color(0xFF121110));
+  static Color get thumb =>
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF2A2522));
 
   // Older names for the accent. Headings use indigo, so it stays ink.
   static Color get yellow => brand;
   static Color get blue => brand;
   static Color get indigo => ink;
-  static Color get burntOrange =>
-      PbPalette.pick(const Color(0xFF404040), const Color(0xFFC4BBB2));
+  static Color get burntOrange => muted;
 
+  /// Quiet fills: chips, icon tiles, secondary buttons.
   static Color get orangeTint =>
-      PbPalette.pick(const Color(0xFFF1F1F1), const Color(0xFF4A3322));
+      PbPalette.pick(const Color(0xFFEFECE8), const Color(0xFF272320));
   static Color get purpleTint => orangeTint;
 
   /// Kept so existing code compiles. Both ends are the same: no gradients.
@@ -96,32 +96,52 @@ class PbColors {
 
   static Color get backdrop => orangeTint;
 
-  /// Panels that carry the white logo (support footer, About, logo button).
-  /// Brown in both themes.
-  static Color get brandBlock => espresso;
+  /// Panels that carry the white logo (support footer, About, Green impact).
+  /// Soft brown, or a plain dark card in dark mode.
+  static Color get brandBlock =>
+      PbPalette.pick(espresso, const Color(0xFF1A1715));
 
   /// Light grey for disabled or placeholder bits.
   static Color get faint =>
-      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF8C7A6B));
+      PbPalette.pick(const Color(0xFFB5ADA6), const Color(0xFF6E655E));
 
   /// Soft green panels on the Green impact page.
-  static Color get greenTint =>
-      PbPalette.pick(const Color(0xFFEEF7F0), const Color(0xFF12241A));
+  static Color get greenTint => mintTint;
   static Color get greenLine =>
-      PbPalette.pick(const Color(0xFFCFE8D6), const Color(0xFF1F3B2A));
+      PbPalette.pick(const Color(0xFFDCEBE5), const Color(0xFF26352F));
 
   // Red is only for errors.
   static Color get error =>
-      PbPalette.pick(const Color(0xFFD92D20), const Color(0xFFFF6B5E));
+      PbPalette.pick(const Color(0xFFC4473B), const Color(0xFFF08A7E));
   static Color get errorTint =>
-      PbPalette.pick(const Color(0xFFFFF4F2), const Color(0xFF2A1513));
+      PbPalette.pick(const Color(0xFFFCF3F1), const Color(0xFF261817));
 
   static Color get line =>
-      PbPalette.pick(const Color(0x1F0A0A0A), const Color(0x33FFFFFF));
+      PbPalette.pick(const Color(0x1432271F), const Color(0x1AFFFFFF));
   static Color get muted =>
-      PbPalette.pick(const Color(0x990A0A0A), const Color(0xB3FFFFFF));
+      PbPalette.pick(const Color(0xFF6E645C), const Color(0xFFA39B94));
   static Color get focusRing =>
-      PbPalette.pick(const Color(0x140A0A0A), const Color(0x29FFFFFF));
+      PbPalette.pick(const Color(0x1432271F), const Color(0x29FFFFFF));
+
+  /// The one soft shadow under cards. Nothing in dark mode.
+  static List<BoxShadow> get cardShadow => PbPalette.isDark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x0D32271F),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ];
+
+  /// Under things that float on the map (search bar, buttons, cards).
+  static List<BoxShadow> get floatShadow => [
+    BoxShadow(
+      color: PbPalette.pick(const Color(0x1A32271F), const Color(0x73000000)),
+      blurRadius: 18,
+      offset: const Offset(0, 4),
+    ),
+  ];
 }
 
 class PbRadii {
@@ -178,11 +198,11 @@ class PbText {
 
   static const String family = 'PlusJakartaSans';
 
-  /// H1: 31sp, w800, height 1.12, letter-spacing -0.035em (= -1.085)
+  /// H1: 31sp, w600, height 1.12, letter-spacing -0.035em (= -1.085)
   static TextStyle get h1 => TextStyle(
     fontFamily: family,
     fontSize: 31,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w600,
     height: 1.12,
     letterSpacing: -1.085,
     color: PbColors.indigo,
@@ -192,7 +212,7 @@ class PbText {
   static TextStyle get cardTitle => TextStyle(
     fontFamily: family,
     fontSize: 19,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     letterSpacing: -0.38,
     color: PbColors.indigo,
   );
@@ -221,25 +241,25 @@ class PbText {
     color: PbColors.muted,
   );
 
-  /// Buttons: 17sp w700, mint text on a brown button
+  /// Buttons: 17sp w600
   static TextStyle get button => TextStyle(
     fontFamily: family,
     fontSize: 17,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: PbColors.onBrand,
   );
 
   static TextStyle get input => TextStyle(
     fontFamily: family,
     fontSize: 17,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: PbColors.indigo,
   );
 
   static TextStyle get otp => TextStyle(
     fontFamily: family,
     fontSize: 25,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: PbColors.indigo,
   );
 
@@ -254,7 +274,7 @@ class PbText {
   static TextStyle get link => TextStyle(
     fontFamily: family,
     fontSize: 14.5,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: PbColors.ink,
     decoration: TextDecoration.underline,
   );
@@ -262,10 +282,10 @@ class PbText {
   static TextStyle get chip => TextStyle(
     fontFamily: family,
     fontSize: 13,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: PbColors.indigo,
   );
 
   static TextStyle get tab =>
-      const TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w700);
+      const TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w600);
 }

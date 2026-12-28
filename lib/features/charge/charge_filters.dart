@@ -431,8 +431,8 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                         v?.shortName ??
                         (widget.vehicles.isEmpty ? 'My EV' : 'Any EV'),
                     icon: widget.vehicles.isEmpty
-                        ? LucideIcons.plus
-                        : LucideIcons.car,
+                        ? LucideIcons.plus300
+                        : LucideIcons.car300,
                     on: v != null,
                     arrow: widget.vehicles.isNotEmpty,
                     open: _open == _Tray.vehicle,
@@ -443,7 +443,7 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 if (_f.plugs != null) ...[
                   _Capsule(
                     label: _f.plugs!.join(' / '),
-                    icon: LucideIcons.x,
+                    icon: LucideIcons.x300,
                     on: true,
                     onTap: () => _apply(_f.withPlugs(null)),
                   ),
@@ -452,7 +452,7 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 if (widget.tag != null) ...[
                   _Capsule(
                     label: widget.tag!,
-                    icon: LucideIcons.x,
+                    icon: LucideIcons.x300,
                     on: true,
                     onTap: () => widget.onClearTag?.call(),
                   ),
@@ -461,7 +461,7 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 if (_f.sort != ChargeSort.nearest) ...[
                   _Capsule(
                     label: _f.sort.label,
-                    icon: LucideIcons.x,
+                    icon: LucideIcons.x300,
                     on: true,
                     onTap: () => _apply(_f.copyWith(sort: ChargeSort.nearest)),
                   ),
@@ -469,14 +469,14 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 ],
                 _Capsule(
                   label: 'Fast',
-                  icon: LucideIcons.zap,
+                  icon: LucideIcons.zap300,
                   on: fast,
                   onTap: () => _apply(_f.withType(fast ? null : 'DC')),
                 ),
                 const SizedBox(width: 8),
                 _Capsule(
                   label: 'Free now',
-                  icon: LucideIcons.circleCheck,
+                  icon: LucideIcons.circleCheck300,
                   on: _f.freeNow,
                   onTap: () => _apply(_f.copyWith(freeNow: !_f.freeNow)),
                 ),
@@ -547,7 +547,7 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 ),
                 _Option(
                   label: 'Add',
-                  icon: LucideIcons.plus,
+                  icon: LucideIcons.plus300,
                   on: false,
                   onTap: () {
                     _close();
@@ -666,7 +666,7 @@ class FiltersCapsule extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                LucideIcons.slidersHorizontal,
+                LucideIcons.slidersHorizontal300,
                 size: 16,
                 color: PbColors.ink,
               ),
@@ -676,7 +676,7 @@ class FiltersCapsule extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: PbColors.ink,
                 ),
               ),
@@ -696,7 +696,7 @@ class FiltersCapsule extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: PbText.family,
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: PbColors.onBrand,
                     ),
                   ),
@@ -748,22 +748,22 @@ class ChargeQuickFilters extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
           FiltersCapsule(count: f.count, onTap: onOpenAll, flat: true),
-          chip('Fast', LucideIcons.zap, fast, f.withType(fast ? null : 'DC')),
+          chip('Fast', LucideIcons.zap300, fast, f.withType(fast ? null : 'DC')),
           chip(
             'Free now',
-            LucideIcons.circleCheck,
+            LucideIcons.circleCheck300,
             f.freeNow,
             f.copyWith(freeNow: !f.freeNow),
           ),
           chip(
             'Open now',
-            LucideIcons.clock,
+            LucideIcons.clock300,
             f.openNow,
             f.copyWith(openNow: !f.openNow),
           ),
           chip(
             'Top rated',
-            LucideIcons.star,
+            LucideIcons.star300,
             top,
             f.copyWith(
               minRating: top ? null : 4.0,
@@ -772,7 +772,7 @@ class ChargeQuickFilters extends StatelessWidget {
           ),
           chip(
             'Powerbunk',
-            LucideIcons.plugZap,
+            LucideIcons.plugZap300,
             pb,
             f.copyWith(
               networks: pb
@@ -885,7 +885,7 @@ class _Option extends StatelessWidget {
                 Icon(icon, size: 16, color: on ? PbColors.onBrand : PbColors.ink),
                 const SizedBox(width: 6),
               ] else if (on) ...[
-                Icon(LucideIcons.check, size: 16, color: PbColors.onBrand),
+                Icon(LucideIcons.check300, size: 16, color: PbColors.onBrand),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -893,7 +893,7 @@ class _Option extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: on ? PbColors.onBrand : PbColors.ink,
                 ),
               ),
@@ -977,7 +977,7 @@ class _Capsule extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: fg,
                   ),
                 ),
@@ -987,7 +987,7 @@ class _Capsule extends StatelessWidget {
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: PbMotion.quick,
-                  child: Icon(LucideIcons.chevronDown, size: 15, color: fg),
+                  child: Icon(LucideIcons.chevronDown300, size: 15, color: fg),
                 ),
               ],
             ],

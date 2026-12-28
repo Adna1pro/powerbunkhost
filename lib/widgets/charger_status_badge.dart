@@ -13,8 +13,8 @@ class ChargerStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool ok = charger.stage == ChargerStage.live;
-    final Color tint = ok ? PbColors.purpleTint : PbColors.orangeTint;
-    final Color fg = ok ? PbColors.blue : PbColors.burntOrange;
+    final Color tint = ok ? PbColors.mintTint : PbColors.backdrop;
+    final Color fg = ok ? PbColors.mintInk : PbColors.muted;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -25,7 +25,11 @@ class ChargerStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ok ? LucideIcons.check : LucideIcons.clock, size: 13, color: fg),
+          Icon(
+            ok ? LucideIcons.check300 : LucideIcons.clock300,
+            size: 13,
+            color: fg,
+          ),
           const SizedBox(width: 5),
           Text(
             charger.statusLabel,
@@ -65,7 +69,7 @@ class ChargerStatusTrack extends StatelessWidget {
                   AnimatedContainer(
                     duration: PbMotion.sheet,
                     curve: PbMotion.curve,
-                    height: 5,
+                    height: 3,
                     decoration: BoxDecoration(
                       color: i <= now ? PbColors.brand : PbColors.line,
                       borderRadius: BorderRadius.circular(3),
@@ -78,7 +82,7 @@ class ChargerStatusTrack extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: PbText.chip.copyWith(
                       fontSize: 12,
-                      fontWeight: i == now ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: i == now ? FontWeight.w600 : FontWeight.w500,
                       color: i == now ? PbColors.ink : PbColors.muted,
                     ),
                   ),

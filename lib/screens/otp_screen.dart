@@ -180,7 +180,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       PbHeader(onBack: s.back),
-                      const BrandBlock(size: 88),
+                      const BrandBlock(),
                       const SizedBox(height: 22),
                       Text('Verify your number', style: PbText.h1),
                       const SizedBox(height: 8),
@@ -197,7 +197,7 @@ class _OtpScreenState extends State<OtpScreen> {
                               text: '${s.countryCode} ${s.formattedPhone}',
                               style: TextStyle(
                                 color: PbColors.indigo,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             TextSpan(text: demoMode ? '. One moment.' : '.'),
@@ -247,7 +247,7 @@ class _OtpScreenState extends State<OtpScreen> {
               PbFooter(
                 child: PbButton(
                   label: _verified ? 'Verified' : 'Verify and continue',
-                  icon: _verified ? LucideIcons.check : null,
+                  icon: _verified ? LucideIcons.check300 : null,
                   color: _verified ? PbColors.blue : PbColors.brand,
                   loading: s.verifying,
                   onPressed: _verified

@@ -36,7 +36,7 @@ class PbBadged extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     height: 1.1,
                     color: Colors.white,
                   ),

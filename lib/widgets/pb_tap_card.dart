@@ -3,8 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-/// A card that looks and feels like a button: a thick lower edge at rest;
-/// while touched it sinks onto that edge and turns mint.
+/// A plain card you can tap: no outline, a soft shadow. While touched it
+/// turns pale mint and sinks a little; it stays mint while [selected].
 ///
 /// The builder gets `lit` (touched or selected) and `pressed`, so the
 /// content can change with it.
@@ -14,8 +14,8 @@ class PbTapCard extends StatelessWidget {
     required this.onTap,
     required this.builder,
     this.selected = false,
-    this.radius = 18,
-    this.padding = const EdgeInsets.all(12),
+    this.radius = 20,
+    this.padding = const EdgeInsets.all(13),
   });
 
   /// null = a plain card that doesn't react.
@@ -25,36 +25,24 @@ class PbTapCard extends StatelessWidget {
   final double radius;
   final EdgeInsets padding;
 
-  static const double _edge = 3;
-
   @override
   Widget build(BuildContext context) {
     return PbPressable.builder(
       onTap: onTap,
       builder: (context, pressed) {
         final bool lit = pressed || selected;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: _edge), // room for the edge
+        return AnimatedScale(
+          scale: pressed ? 0.985 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             curve: Curves.easeOut,
-            transform: Matrix4.translationValues(0, pressed ? _edge : 0, 0),
             padding: padding,
             decoration: BoxDecoration(
               color: lit ? PbColors.mintTint : PbColors.white,
               borderRadius: BorderRadius.circular(radius),
-              border: Border.all(
-                color: lit ? PbColors.brand : PbColors.cardEdge,
-                width: 1.5,
-              ),
-              boxShadow: onTap == null
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: selected ? PbColors.brand : PbColors.cardEdge,
-                        offset: Offset(0, pressed ? 0 : _edge),
-                      ),
-                    ],
+              boxShadow: PbColors.cardShadow,
             ),
             child: builder(context, lit, pressed),
           ),
@@ -64,61 +52,58 @@ class PbTapCard extends StatelessWidget {
   }
 }
 
-/// The square mint tile that carries a row's icon; filled while [lit].
+/// The square tile that carries a row's icon. Neutral, or pale mint when
+/// [accent] is set (Powerbunk chargers, so they stand out in a list).
 class PbIconTile extends StatelessWidget {
-  const PbIconTile(this.icon, {super.key, this.lit = false, this.size = 44});
+  const PbIconTile(
+    this.icon, {
+    super.key,
+    this.accent = false,
+    this.lit = false,
+    this.size = 42,
+  });
 
   final IconData icon;
+  final bool accent;
+
+  /// Its card is mint right now, so the tile turns to the card colour.
   final bool lit;
   final double size;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 120),
+  Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: lit ? PbColors.brand : PbColors.mintTint,
-      borderRadius: BorderRadius.circular(size * 0.32),
+      color: lit
+          ? PbColors.white
+          : (accent ? PbColors.mintTint : PbColors.backdrop),
+      borderRadius: BorderRadius.circular(size * 0.31),
     ),
     child: Icon(
       icon,
-      size: size * 0.48,
-      color: lit ? PbColors.onBrand : PbColors.mintInk,
+      size: size * 0.45,
+      color: accent ? PbColors.mintInk : PbColors.muted,
     ),
   );
 }
 
-/// The round arrow at the end of a tappable card. [filled] is the strong
-/// version for the charger list. It moves forward while pressed.
+/// The arrow at the end of a tappable card. It moves forward while pressed.
 class PbArrow extends StatelessWidget {
-  const PbArrow({super.key, this.pressed = false, this.filled = false});
+  const PbArrow({super.key, this.pressed = false});
 
   final bool pressed;
-  final bool filled;
 
   @override
-  Widget build(BuildContext context) {
-    final bool on = filled || pressed;
-    final double size = filled ? 32 : 28;
-    return AnimatedSlide(
-      duration: const Duration(milliseconds: 120),
-      offset: Offset(pressed ? 0.1 : 0, 0),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: on ? PbColors.brand : PbColors.backdrop,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          LucideIcons.chevronRight,
-          size: filled ? 18 : 16,
-          color: on ? PbColors.onBrand : PbColors.ink,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AnimatedSlide(
+    duration: const Duration(milliseconds: 120),
+    offset: Offset(pressed ? 0.15 : 0, 0),
+    child: Icon(
+      LucideIcons.chevronRight300,
+      size: 19,
+      color: pressed ? PbColors.mintInk : PbColors.muted,
+    ),
+  );
 }
 
 /// Icon, title, optional second line and an arrow: the standard menu row.
@@ -144,7 +129,7 @@ class PbMenuCard extends StatelessWidget {
       radius: PbRadii.field,
       builder: (context, lit, pressed) => Row(
         children: [
-          PbIconTile(icon, lit: lit, size: 42),
+          PbIconTile(icon, lit: lit),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
