@@ -105,29 +105,46 @@ Set<Marker> buildChargeMarkers({
 /// The route line: a thin outline under a coloured line, so it stays
 /// visible on every map type.
 /// [drawn] is how much of it to show, 0 to 1 (it grows when it appears).
-Set<Polyline> buildRoutePolylines(RouteResult? r, {double drawn = 1}) {
+/// [others] are the routes not picked: grey lines you can tap.
+Set<Polyline> buildRoutePolylines(
+  RouteResult? r, {
+  double drawn = 1,
+  List<RouteResult> others = const [],
+  ValueChanged<RouteResult>? onPick,
+}) {
   if (r == null) return const {};
   final List<LatLng> points = drawn >= 1 || r.points.length < 3
       ? r.points
-      : r.points.sublist(0, (r.points.length * drawn).ceil().clamp(2, r.points.length));
+      : r.points.sublist(
+          0,
+          (r.points.length * drawn).ceil().clamp(2, r.points.length),
+        );
+  final Color outline = PbPalette.pick(Colors.white, const Color(0xFF0D0C0C));
+  Polyline line(
+    String id,
+    List<LatLng> points,
+    Color color,
+    int width,
+    int z, [
+    VoidCallback? onTap,
+  ]) => Polyline(
+    polylineId: PolylineId(id),
+    points: points,
+    color: color,
+    width: width,
+    zIndex: z,
+    jointType: JointType.round,
+    startCap: Cap.roundCap,
+    endCap: Cap.roundCap,
+    consumeTapEvents: onTap != null,
+    onTap: onTap,
+  );
   return {
-    Polyline(
-      polylineId: const PolylineId('route_outline'),
-      points: points,
-      color: PbPalette.pick(Colors.white, const Color(0xFF0D0C0C)),
-      width: 8,
-      jointType: JointType.round,
-      startCap: Cap.roundCap,
-      endCap: Cap.roundCap,
-    ),
-    Polyline(
-      polylineId: const PolylineId('route'),
-      points: points,
-      color: PbColors.blue,
-      width: 5,
-      jointType: JointType.round,
-      startCap: Cap.roundCap,
-      endCap: Cap.roundCap,
-    ),
+    for (final (int i, RouteResult o) in others.indexed) ...{
+      line('other_outline_$i', o.points, outline, 8, 0, () => onPick?.call(o)),
+      line('other_$i', o.points, PbColors.faint, 5, 1, () => onPick?.call(o)),
+    },
+    line('route_outline', points, outline, 8, 2),
+    line('route', points, PbColors.blue, 5, 3),
   };
 }

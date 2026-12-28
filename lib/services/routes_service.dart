@@ -22,12 +22,20 @@ class RouteResult {
     this.meters,
     this.seconds, [
     this.legSeconds = const [],
+    this.road = '',
+    this.isDefault = true,
   ]);
 
   final List<LatLng> points;
   final int meters;
   final int seconds;
   final List<int> legSeconds;
+
+  /// The main road, as Google names the route: "Coast Road". Can be empty.
+  final String road;
+
+  /// Google's own first choice (what Google Maps would pick by itself).
+  final bool isDefault;
 
   String get distanceLabel {
     if (meters < 1000) return '$meters m';
@@ -40,13 +48,19 @@ class RouteResult {
 
 /// Google Routes API (computeRoutes), driving only.
 class RoutesService {
-  /// [via] = up to 3 stops on the way, in order.
-  Future<RouteResult> drive(
+  /// The ways to drive from [from] to [to], fastest first. Google returns
+  /// alternatives only for a trip without stops, and sometimes has none.
+  /// [via] = up to 3 stops on the way, in order. [pass] = a point to drive
+  /// through without stopping, before stop number [passAt].
+  Future<List<RouteResult>> drive(
     LatLng from,
     LatLng to, {
     List<LatLng> via = const [],
+    LatLng? pass,
+    int passAt = 0,
   }) async {
-    Map<String, Object> place(LatLng p) => {
+    Map<String, Object> place(LatLng p, {bool stop = true}) => {
+      if (!stop) 'via': true,
       'location': {
         'latLng': {'latitude': p.latitude, 'longitude': p.longitude},
       },
@@ -61,6 +75,7 @@ class RoutesService {
             // Ask only for what we use: this keeps the call cheap.
             fieldMask:
                 'routes.duration,routes.distanceMeters,'
+                'routes.description,routes.routeLabels,'
                 'routes.polyline.encodedPolyline,routes.legs.duration',
           ),
           body: jsonEncode({
@@ -73,8 +88,11 @@ class RoutesService {
               },
             },
             'destination': place(to),
-            if (via.isNotEmpty)
-              'intermediates': [for (final LatLng v in via) place(v)],
+            if (via.isEmpty && pass == null) 'computeAlternativeRoutes': true,
+            if (via.isNotEmpty || pass != null)
+              'intermediates': [
+                for (final LatLng v in via) place(v),
+              ]..insertAll(passAt, [if (pass != null) place(pass, stop: false)]),
             'travelMode': 'DRIVE',
             // Live traffic, so drive times and arrival times are real.
             'routingPreference': 'TRAFFIC_AWARE',
@@ -90,15 +108,25 @@ class RoutesService {
     }
     final List routes = (jsonDecode(res.body)['routes'] as List?) ?? [];
     if (routes.isEmpty) throw Exception('No route found');
-    final Map r = routes.first as Map;
+    final List<RouteResult> out = [
+      for (int i = 0; i < routes.length; i++)
+        if (parseRoute(routes[i] as Map, first: i == 0)
+            case final RouteResult r)
+          r,
+    ]..sort((a, b) => a.seconds.compareTo(b.seconds));
+    if (out.isEmpty) throw Exception('Route has no line');
+    return out.take(3).toList();
+  }
 
+  /// One route of Google's answer; null when it has no line to draw.
+  static RouteResult? parseRoute(Map r, {required bool first}) {
     // duration looks like "1234s"
     final String dur = (r['duration'] as String?) ?? '0s';
     final int seconds =
         int.tryParse(dur.replaceAll('s', '').split('.').first) ?? 0;
     final int meters = (r['distanceMeters'] as num?)?.toInt() ?? 0;
     final String encoded = (r['polyline']?['encodedPolyline'] as String?) ?? '';
-    if (encoded.isEmpty) throw Exception('Route has no line');
+    if (encoded.isEmpty) return null;
 
     int secs(Object? d) =>
         int.tryParse(
@@ -109,11 +137,19 @@ class RoutesService {
       for (final Object? l in (r['legs'] as List?) ?? const [])
         if (l is Map) secs(l['duration']),
     ];
-    return RouteResult(_decode(encoded), meters, seconds, legs);
+    final List labels = (r['routeLabels'] as List?) ?? const [];
+    return RouteResult(
+      _decode(encoded),
+      meters,
+      seconds,
+      legs,
+      ((r['description'] as String?) ?? '').trim(),
+      labels.isEmpty ? first : labels.contains('DEFAULT_ROUTE'),
+    );
   }
 
   /// Turns Google's compressed line text into map points.
-  List<LatLng> _decode(String s) {
+  static List<LatLng> _decode(String s) {
     final List<LatLng> out = [];
     int i = 0, lat = 0, lng = 0;
     while (i < s.length) {
