@@ -196,6 +196,44 @@ test('delete account removes everything of that person only', async () => {
   assert.deepEqual(left.map((x) => x.path), ['users/gone2']);
 });
 
+test('delete account keeps the other side\'s history without personal data', async () => {
+  const id = await liveCharger('h7');
+  const send = { chargerId: id, driverName: 'Dev', driverPhone: '+9177', vehicle: 'KA01', plugs: [], etaMin: 5, note: 'n' };
+  const a = await ok('d7', 'POST', '/v1/requests', send);
+  await ok('h7', 'POST', `/v1/requests/${a.id}/status`, { status: 'accepted', hostPhone: '+9166' });
+  await ok('h7', 'POST', `/v1/requests/${a.id}/status`, { status: 'done', amount: 250 });
+  await ok('d7', 'POST', '/v1/requests', send);
+  await ok('d7', 'POST', '/v1/me/reports', { stationId: 'x', stationName: 'S', reason: 'closed' });
+  await pool.query("INSERT INTO firestore_archive (path, data) VALUES ('requests/z', '{\"driverUid\":\"d7\"}'), ('requests/y', '{\"driverUid\":\"other\"}')");
+  await ok('d7', 'DELETE', '/v1/me');
+  const left = await ok('h7', 'GET', '/v1/requests/hosting');
+  assert.deepEqual(left.map((r) => r.status).sort(), ['cancelled', 'done']);
+  assert.equal(left.find((r) => r.status === 'done').amount, 250);
+  assert.ok(!/Dev|9177|KA01|d7/.test(JSON.stringify(left)));
+  assert.equal(await count('reports WHERE uid = \'d7\''), 0);
+  assert.equal(await count("firestore_archive WHERE path IN ('requests/z', 'requests/y')"), 1);
+
+  const b = await ok('d8', 'POST', '/v1/requests', send);
+  await ok('h7', 'DELETE', '/v1/me');
+  const [mine] = await ok('d8', 'GET', '/v1/requests/mine');
+  assert.deepEqual([mine.id, mine.status, mine.hostUid, mine.lat], [b.id, 'cancelled', '', null]);
+});
+
+test('a block stops requests both ways; terms are remembered', async () => {
+  const id = await liveCharger('h9');
+  const send = { chargerId: id, driverName: '', driverPhone: '', vehicle: '', plugs: [], etaMin: 0, note: '' };
+  for (const [who, other] of [['h9', 'd9'], ['d9', 'h9']]) {
+    await ok(who, 'PUT', `/v1/me/blocked/${other}`);
+    assert.equal((await ok(who, 'GET', '/v1/me/blocked'))[0].id, other);
+    await fails(403, 'd9', 'POST', '/v1/requests', send);
+    await ok(who, 'DELETE', `/v1/me/blocked/${other}`);
+  }
+  await ok('d9', 'POST', '/v1/requests', send);
+  await ok('d9', 'PUT', '/v1/me/terms');
+  assert.ok((await ok('d9', 'GET', '/v1/me')).termsAcceptedAt);
+  assert.deepEqual(await ok(null, 'GET', '/v1/app-version'), {});
+});
+
 // ---------- import ----------
 
 const time = { $time: '2026-12-08T05:06:07.123456Z' };
@@ -206,6 +244,7 @@ const DOCS = [
   doc('users/Abc/chargers/c1', { kind: 'dcFast', lat: 13.123456789012345, lng: 80, status: 'approved', details: { chargers: [{ price: 12.5 }], at: time }, photoUrls: [], createdAt: time }),
   doc('users/nobody/vehicles/v1', { type: 'car', brand: 'Tata', model: 'X', plugs: ['CCS2'], active: true, addedAt: time }),
   doc('public_chargers/c1/events/Abc_20261228_view', { uid: 'Abc', day: '20261228', kind: 'view', at: time }),
+  doc('users/Abc/blocked/abc', { blockedAt: time }),
   doc('app_config/ev_catalog', { version: 7 }),
   doc('forgotten/x', { place: { $geo: [1, 2] } }),
 ];

@@ -113,16 +113,60 @@ module.exports = (pool) => {
     res.status(204).end();
   });
 
+  r.put('/terms', async (req, res) => {
+    await ensureRow(pool, req.uid);
+    await pool.query('UPDATE users SET terms_accepted_at = UTC_TIMESTAMP(6) WHERE uid = ?', [req.uid]);
+    res.status(204).end();
+  });
+
+  // ---------- blocked people ----------
+
+  r.get('/blocked', async (req, res) => {
+    const [rows] = await pool.query('SELECT * FROM blocked_users WHERE user_uid = ?', [req.uid]);
+    res.json(rows.map((x) => toDoc('blocked_users', x)));
+  });
+  r.put('/blocked/:uid', async (req, res) => {
+    const other = str(req.params.uid, 'uid', 128, { required: true });
+    if (other === req.uid) throw bad("You can't block yourself");
+    await ensureRow(pool, req.uid);
+    await pool.query(
+      'INSERT IGNORE INTO blocked_users (user_uid, blocked_uid, blocked_at) VALUES (?, ?, UTC_TIMESTAMP(6))',
+      [req.uid, other],
+    );
+    res.status(204).end();
+  });
+  r.delete('/blocked/:uid', async (req, res) => {
+    await pool.query('DELETE FROM blocked_users WHERE user_uid = ? AND blocked_uid = ?', [req.uid, req.params.uid]);
+    res.status(204).end();
+  });
+
   // "Delete account". Chargers, vehicles, … go with the user row. Requests
-  // stay as the other person's history. The safety copy goes too.
+  // stay as the other person's history (a host's earnings), but without
+  // anything about this person. The safety copy goes too.
   r.delete('/', async (req, res) => {
     const uid = req.uid;
     await inTransaction(pool, async (conn) => {
+      await conn.query(
+        `UPDATE requests SET status = IF(status IN ('pending', 'accepted'), 'cancelled', status),
+           driver_uid = '', driver_name = '', driver_phone = '', vehicle = '', note = ''
+         WHERE driver_uid = ?`, [uid],
+      );
+      // A charger's name and place are often the host's own name and home.
+      await conn.query(
+        `UPDATE requests SET status = IF(status IN ('pending', 'accepted'), 'cancelled', status),
+           host_uid = '', host_phone = NULL, charger_name = 'Deleted charger', lat = NULL, lng = NULL
+         WHERE host_uid = ?`, [uid],
+      );
+      await conn.query('DELETE FROM reports WHERE uid = ?', [uid]);
+      await conn.query('DELETE FROM charger_events WHERE uid = ?', [uid]);
+      await conn.query('DELETE FROM blocked_users WHERE blocked_uid = ?', [uid]);
       await conn.query('DELETE FROM public_chargers WHERE host_uid = ?', [uid]);
       await conn.query('DELETE FROM users WHERE uid = ?', [uid]);
       await conn.query(
-        'DELETE FROM firestore_archive WHERE path = ? OR LEFT(path, ?) = ? OR path = ?',
-        [`users/${uid}`, uid.length + 7, `users/${uid}/`, `sessions/${uid}`],
+        `DELETE FROM firestore_archive WHERE path = ? OR LEFT(path, ?) = ? OR path = ?
+           OR ? IN (data->>'$.uid', data->>'$.driverUid', data->>'$.hostUid')
+           OR (path LIKE 'users/%/blocked/%' AND SUBSTRING_INDEX(path, '/', -1) = ?)`,
+        [`users/${uid}`, uid.length + 7, `users/${uid}/`, `sessions/${uid}`, uid, uid],
       );
     });
     res.status(204).end();

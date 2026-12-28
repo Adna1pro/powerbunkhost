@@ -40,8 +40,10 @@ module.exports = (pool) => {
       `INSERT INTO requests (id, driver_uid, driver_name, driver_phone, vehicle, plugs, eta_min, note,
          host_uid, charger_id, charger_name, lat, lng, price, created_at, updated_at)
        SELECT ?, ?, ?, ?, ?, ?, ?, ?, host_uid, id, name, lat, lng, price, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
-       FROM public_chargers WHERE id = ? AND host_uid <> ?`,
-      [id, req.uid, ...fields, chargerId, req.uid],
+       FROM public_chargers p WHERE id = ? AND host_uid <> ? AND NOT EXISTS (
+         SELECT 1 FROM blocked_users b WHERE (b.user_uid = p.host_uid AND b.blocked_uid = ?)
+           OR (b.user_uid = ? AND b.blocked_uid = p.host_uid))`,
+      [id, req.uid, ...fields, chargerId, req.uid, req.uid, req.uid],
     );
     if (!done.affectedRows) throw denied('This charger does not take requests now');
     res.status(201).json({ id });

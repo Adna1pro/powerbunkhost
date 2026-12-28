@@ -20,6 +20,9 @@ module.exports = (pool) => {
     res.json(rows.map((x) => toDoc('ev_models', x)));
   });
 
+  // Lowest app version still allowed, for the "update required" screen.
+  r.get('/app-version', async (req, res) => res.json((await config('app_version')) ?? {}));
+
   // Same two files as on Firebase Hosting. The big one is built once per
   // version and kept in memory.
   let file = { version: null, text: null };

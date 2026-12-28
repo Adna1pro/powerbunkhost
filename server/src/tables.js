@@ -19,6 +19,7 @@ const TABLES = {
       notifyMe: ['notify_me', B, false],
       phoneVerified: ['phone_verified', B, false],
       accepting: ['accepting', B, true],
+      termsAcceptedAt: ['terms_accepted_at', T],
       createdAt: ['created_at', T],
       updatedAt: ['updated_at', T],
     },
@@ -85,6 +86,11 @@ const TABLES = {
       label: ['label', S, ''],
       savedAt: ['saved_at', T],
     },
+  },
+  blocked_users: {
+    path: /^users\/([^/]+)\/blocked\/([^/]+)$/,
+    keys: ['user_uid', 'blocked_uid'],
+    fields: { blockedAt: ['blocked_at', T] },
   },
   charge_sessions: {
     path: /^users\/([^/]+)\/sessions\/([^/]+)$/,
@@ -250,7 +256,7 @@ function fromColumn(type, v) {
 function toDoc(table, row) {
   const t = TABLES[table];
   const out = {};
-  const id = row.id ?? row.station_id ?? row.uid;
+  const id = row.id ?? row.station_id ?? row.blocked_uid ?? row.uid;
   if (id !== undefined) out.id = id;
   for (const [name, [col, type]] of Object.entries(t.fields)) {
     if (col in row) out[name] = fromColumn(type, row[col]);
