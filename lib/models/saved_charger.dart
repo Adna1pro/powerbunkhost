@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 
 /// A public station the host saved. Lives at users/{uid}/saved/{stationId}.
 /// Keeps a small snapshot (name, position) so the Saved list works even
@@ -39,24 +40,25 @@ class SavedCharger {
         if (label.isNotEmpty) label,
       ].join(' · ');
 
-  static SavedCharger? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final Map<String, dynamic>? d = doc.data();
+  static SavedCharger? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      tryFromMap(doc.id, doc.data());
+
+  static SavedCharger? tryFromMap(String id, Map<String, dynamic>? d) {
     if (d == null) return null;
     final double? lat = (d['lat'] as num?)?.toDouble();
     final double? lng = (d['lng'] as num?)?.toDouble();
     if (lat == null || lng == null) return null;
     final String name = ((d['name'] as String?) ?? '').trim();
     final Object? t = d['tag'];
-    final Object? ts = d['savedAt'];
     return SavedCharger(
-      stationId: doc.id,
+      stationId: id,
       name: name.isEmpty ? 'Charging station' : name,
       address: ((d['address'] as String?) ?? '').trim(),
       lat: lat,
       lng: lng,
       tag: t is String && tags.contains(t) ? t : null,
       label: ((d['label'] as String?) ?? '').trim(),
-      savedAt: ts is Timestamp ? ts.toDate() : null,
+      savedAt: docDate(d['savedAt']),
     );
   }
 }

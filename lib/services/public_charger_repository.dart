@@ -9,9 +9,10 @@ import 'package:powerbunkhost/services/firestore_db.dart';
 /// driver may see. Only live chargers are here (the rules check that the
 /// host's own charger doc is approved and live).
 class PublicChargerRepository {
-  PublicChargerRepository({FirebaseFirestore? db}) : _db = db ?? powerbunkDb();
+  PublicChargerRepository({FirebaseFirestore? db}) : _dbOverride = db;
 
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _dbOverride;
+  FirebaseFirestore get _db => _dbOverride ?? powerbunkDb();
 
   CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('public_chargers');
@@ -25,17 +26,17 @@ class PublicChargerRepository {
   Stream<List<Station>> watch() => _col.snapshots().map(
     (snap) => [
       for (final QueryDocumentSnapshot<Map<String, dynamic>> d in snap.docs)
-        if (_toStation(d) case final Station s) s,
+        if (toStation(d.id, d.data()) case final Station s) s,
     ],
   );
 
-  static Station? _toStation(QueryDocumentSnapshot<Map<String, dynamic>> d) {
-    final Map<String, dynamic> m = d.data();
+  @protected
+  static Station? toStation(String id, Map<String, dynamic> m) {
     final double? lat = (m['lat'] as num?)?.toDouble();
     final double? lng = (m['lng'] as num?)?.toDouble();
     if (lat == null || lng == null) return null;
     return Station(
-      id: 'pb_${d.id}',
+      id: 'pb_$id',
       name: (m['name'] as String?) ?? 'Powerbunk charger',
       address: (m['address'] as String?) ?? '',
       lat: lat,
@@ -57,6 +58,15 @@ class PublicChargerRepository {
       hours: OpenHours.fromMap(m['hours']),
     );
   }
+
+  @protected
+  Future<void> write(String id, Map<String, dynamic> data) => _col.doc(id).set({
+    ...data,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+
+  @protected
+  Future<void> erase(String id) => _col.doc(id).delete();
 
   /// Keeps public_chargers in step with the host's chargers: live ones are
   /// written, the rest removed. [busyIds] = chargers with a driver now.
@@ -90,15 +100,12 @@ class PublicChargerRepository {
       if (_sent[c.id] == sig) continue;
       try {
         if (live) {
-          await _col.doc(c.id).set({
-            ...data,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
+          await write(c.id, data);
         } else if (_sent.containsKey(c.id) ||
             c.live ||
             c.status == Charger.approved) {
           // Paused, sent back to review, or suspended: off the map.
-          await _col.doc(c.id).delete();
+          await erase(c.id);
         }
         _sent[c.id] = sig;
       } catch (e) {
@@ -111,7 +118,7 @@ class PublicChargerRepository {
   Future<void> remove(String chargerId) async {
     _sent.remove(chargerId);
     try {
-      await _col.doc(chargerId).delete();
+      await erase(chargerId);
     } catch (e) {
       debugPrint('[public] remove $chargerId: $e');
     }

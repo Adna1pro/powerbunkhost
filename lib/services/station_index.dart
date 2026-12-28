@@ -7,12 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/services/api/api_client.dart';
 
 /// All public stations, kept in memory. Source: the stations file on
 /// Firebase Hosting. A copy is saved on the phone; the file is downloaded
 /// again only when version.json shows a new version. No Firestore reads.
 class StationIndex {
-  static const String _base = 'https://powerbunk-7ba9e.web.app';
+  static const String _base = kUseApi
+      ? '$kApiBaseUrl/v1/stations'
+      : 'https://powerbunk-7ba9e.web.app';
   static const Duration _checkEvery = Duration(hours: 1);
 
   List<Station> _all = const [];

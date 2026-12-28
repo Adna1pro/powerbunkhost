@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 
 enum NotifType {
   completeProfile,
@@ -30,11 +31,12 @@ class AppNotification {
   final String? chargerId;
   final DateTime? createdAt;
 
-  factory AppNotification.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
-    final ts = d['createdAt'];
+  factory AppNotification.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      AppNotification.fromMap(doc.id, doc.data() ?? {});
+
+  factory AppNotification.fromMap(String id, Map<String, dynamic> d) {
     return AppNotification(
-      id: doc.id,
+      id: id,
       type: NotifType.values.firstWhere(
             (t) => t.name == d['type'],
         orElse: () => NotifType.info,
@@ -42,7 +44,7 @@ class AppNotification {
       title: (d['title'] as String?) ?? '',
       body: (d['body'] as String?) ?? '',
       chargerId: d['chargerId'] as String?,
-      createdAt: ts is Timestamp ? ts.toDate() : null,
+      createdAt: docDate(d['createdAt']),
     );
   }
 

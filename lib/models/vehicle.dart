@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/models/body_type.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 import 'package:powerbunkhost/models/ev_catalog.dart';
 
 export 'package:powerbunkhost/models/ev_catalog.dart';
@@ -81,8 +82,10 @@ class Vehicle {
 
   String get plugsLabel => plugs.join(', ');
 
-  static Vehicle? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final Map<String, dynamic>? m = d.data();
+  static Vehicle? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) =>
+      tryFromMap(d.id, d.data());
+
+  static Vehicle? tryFromMap(String id, Map<String, dynamic>? m) {
     if (m == null) return null;
     final List<String> plugs = [
       for (final Object? p in (m['plugs'] as List?) ?? const [])
@@ -92,13 +95,13 @@ class Vehicle {
     final String model = (m['model'] as String?)?.trim() ?? '';
     if (brand.isEmpty && model.isEmpty) return null;
     return Vehicle(
-      id: d.id,
+      id: id,
       type: VehicleTypeX.parse(m['type']),
       brand: brand,
       model: model,
       plugs: plugs,
       active: m['active'] == true,
-      addedAt: (m['addedAt'] as Timestamp?)?.toDate(),
+      addedAt: docDate(m['addedAt']),
     );
   }
 }

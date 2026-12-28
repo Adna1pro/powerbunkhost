@@ -15,13 +15,15 @@ class EngagementRepository {
   static const List<String> kinds = ['view', 'directions', 'save'];
   final Set<String> _done = {}; // already sent in this session
 
+  /// "20261228"
+  static String dayOf(DateTime n) =>
+      '${n.year}${n.month.toString().padLeft(2, '0')}'
+      '${n.day.toString().padLeft(2, '0')}';
+
   Future<void> log(Station s, String kind) async {
     final String? uid = FirebaseAuth.instance.currentUser?.uid;
     if (!s.isPowerbunk || uid == null || s.hostUid == uid) return;
-    final DateTime n = DateTime.now();
-    final String day =
-        '${n.year}${n.month.toString().padLeft(2, '0')}'
-        '${n.day.toString().padLeft(2, '0')}';
+    final String day = dayOf(DateTime.now());
     final String id = '${uid}_${day}_$kind';
     if (!_done.add('${s.chargerId}/$id')) return;
     try {
