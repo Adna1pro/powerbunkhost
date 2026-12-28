@@ -19,6 +19,7 @@ import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
+import 'package:powerbunkhost/screens/street_view_screen.dart';
 import 'package:powerbunkhost/services/ocm_service.dart';
 import 'package:powerbunkhost/services/public_charger_repository.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
@@ -56,7 +57,6 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
-import 'package:powerbunkhost/services/street_view.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1264,7 +1264,10 @@ class _ChargeTabState extends State<ChargeTab> {
       onType: (t) => setState(() => _mapType = t),
       onTraffic: (v) => setState(() => _traffic = v),
       streetViewAt: name,
-      onStreetView: () => _openStreetView(at),
+      onStreetView: () => _openStreetView(
+        s == null && dest == null ? 'Street View' : name,
+        at,
+      ),
     );
   }
 
@@ -1743,29 +1746,14 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
-  bool _openingStreetView = false;
-
-  /// Street photos around [p], in Google Maps.
-  Future<void> _openStreetView(LatLng p) async {
-    if (_openingStreetView) return; // a second tap while we check
-    _openingStreetView = true;
-    try {
-      if (await StreetView.hasNoPhotos(p)) {
-        _snack('No street photos here yet.');
-        return;
-      }
-      if (!mounted) return;
-      bool ok = false;
-      try {
-        ok = await launchUrl(
-          StreetView.link(p),
-          mode: LaunchMode.externalApplication,
-        );
-      } catch (_) {}
-      if (!ok) _snack("Couldn't open Street View.");
-    } finally {
-      _openingStreetView = false;
-    }
+  /// Street photos around [p], full screen inside the app.
+  void _openStreetView(String title, LatLng p) {
+    _searchFocus.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StreetViewScreen(title: title, position: p),
+      ),
+    );
   }
 
   // ---------- save, share, report ----------
@@ -2956,6 +2944,7 @@ class _ChargeTabState extends State<ChargeTab> {
               onShare: () => _shareStation(picked.station),
               onReport: () => _reportStation(picked.station),
               onStreetView: () => _openStreetView(
+                picked.station.name,
                 LatLng(picked.station.lat, picked.station.lng),
               ),
               onRequest: picked.station.isPowerbunk

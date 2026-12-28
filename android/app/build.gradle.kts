@@ -34,6 +34,10 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
 
 
+    // Street View (StreetViewPlatformView.kt). Keep the same version as
+    // google_maps_flutter_android, which already brings this library in.
+    implementation("com.google.android.gms:play-services-maps:20.0.0")
+
     // Add the dependencies for any other desired Firebase products
     // https://firebase.google.com/docs/android/setup#available-libraries
 }

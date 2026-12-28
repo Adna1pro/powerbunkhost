@@ -271,7 +271,7 @@ Future<void> showMapLayersSheet(
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Icon(LucideIcons.externalLink300,
+                          Icon(LucideIcons.chevronRight300,
                               size: 20, color: PbColors.indigo),
                           const SizedBox(width: 8),
                         ],
