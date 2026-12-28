@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 
 enum RequestStatus { pending, accepted, declined, cancelled, done }
 
@@ -81,12 +82,13 @@ class ChargeRequest {
 
   String get etaLabel => etaMin <= 0 ? 'On the way now' : 'In $etaMin min';
 
-  static ChargeRequest? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final Map<String, dynamic>? m = d.data();
+  static ChargeRequest? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) =>
+      tryFromMap(d.id, d.data());
+
+  static ChargeRequest? tryFromMap(String id, Map<String, dynamic>? m) {
     if (m == null) return null;
-    DateTime? ts(Object? v) => v is Timestamp ? v.toDate() : null;
     return ChargeRequest(
-      id: d.id,
+      id: id,
       status: RequestStatus.values.firstWhere(
         (s) => s.name == m['status'],
         orElse: () => RequestStatus.pending,
@@ -110,8 +112,8 @@ class ChargeRequest {
       hostPhone: m['hostPhone'] as String?,
       amount: (m['amount'] as num?)?.toInt(),
       // Pending writes have no server time yet: treat as "just now".
-      createdAt: ts(m['createdAt']) ?? DateTime.now(),
-      updatedAt: ts(m['updatedAt']),
+      createdAt: docDate(m['createdAt']) ?? DateTime.now(),
+      updatedAt: docDate(m['updatedAt']),
     );
   }
 }

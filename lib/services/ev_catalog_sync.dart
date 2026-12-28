@@ -84,14 +84,24 @@ class EvCatalogSync {
 
   // ---------- network ----------
 
+  @protected
+  Future<int> fetchVersion() async {
+    final v = await _db.doc(versionDoc).get();
+    return (v.data()?['version'] as num?)?.toInt() ?? 0;
+  }
+
+  @protected
+  Future<List<Map<String, dynamic>>> fetchModels() async {
+    final q = await _db.collection(modelsCollection).get();
+    return [for (final d in q.docs) d.data()];
+  }
+
   /// Checks the version number and downloads the list if it changed.
   Future<void> refresh() async {
     try {
-      final DocumentSnapshot<Map<String, dynamic>> v = await _db
-          .doc(versionDoc)
-          .get()
-          .timeout(const Duration(seconds: 10));
-      final int remote = (v.data()?['version'] as num?)?.toInt() ?? 0;
+      final int remote = await fetchVersion().timeout(
+        const Duration(seconds: 10),
+      );
       if (remote == 0) {
         debugPrint('[ev-catalog] no online catalog yet, using built-in list');
         return;
@@ -100,14 +110,9 @@ class EvCatalogSync {
         debugPrint('[ev-catalog] up to date (v$_version)');
         return;
       }
-      final QuerySnapshot<Map<String, dynamic>> q = await _db
-          .collection(modelsCollection)
-          .get()
-          .timeout(const Duration(seconds: 30));
-      final List<EvModel> list = fromDocs([
-        for (final QueryDocumentSnapshot<Map<String, dynamic>> d in q.docs)
-          d.data(),
-      ]);
+      final List<EvModel> list = fromDocs(
+        await fetchModels().timeout(const Duration(seconds: 30)),
+      );
       if (list.isEmpty) throw 'online catalog is empty';
       await _saveLocal(remote, list);
       _version = remote;

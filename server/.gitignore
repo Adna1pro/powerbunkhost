@@ -1,0 +1,4 @@
+node_modules/
+.env
+# Copies of real user data. Never commit them.
+data/

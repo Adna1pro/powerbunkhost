@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/charger_change.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/repositories.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
 
 /// All reading and writing of users/{uid}/chargers lives here.
@@ -55,6 +57,14 @@ class ChargerRepository {
         : existing.map((c) => c.seq).reduce(math.max) + 1;
   }
 
+  /// "Your AC Charger in Velachery is added." (H12)
+  static String addedText(ChargerKind kind, String locality) =>
+      'Your ${kind.label}${locality.isEmpty ? '' : ' in $locality'} is added.';
+
+  /// Where the Phase 2 answers of a new charger are kept.
+  RegistrationRepository registrationFor(String uid, String id) =>
+      FirestoreRegistrationRepository(_col(uid).doc(id));
+
   /// Saves a new charger and its "added" notification together.
   Future<Charger> addCharger(
     String uid, {
@@ -81,7 +91,6 @@ class ChargerRepository {
       seq: seq,
     );
 
-    final place = locality.isEmpty ? '' : ' in $locality';
     final batch = _db.batch();
     batch.set(ref, {
       ...charger.toMap(),
@@ -92,8 +101,7 @@ class ChargerRepository {
       AppNotification.newDoc(
         type: NotifType.chargerAdded,
         title: 'Charger added',
-        // "Your AC charger at Velachery is added." (H12)
-        body: 'Your ${kind.label}$place is added.',
+        body: addedText(kind, locality),
         chargerId: ref.id,
       ),
     );
@@ -195,55 +203,19 @@ class ChargerRepository {
   /// Tells the host (in the app) when the team has moved a charger on, once
   /// per stage. A verified charger also goes live automatically.
   Future<void> announceStage(String uid, Charger c) async {
-    final ChargerStage s = c.stage;
-    // "Add details" right after listing is not news; only after approval.
-    if (s == ChargerStage.addDetails && c.status != Charger.approved) return;
-    final String? key = switch (s) {
-      ChargerStage.addDetails => 'addDetails',
-      ChargerStage.verified || ChargerStage.live => 'live',
-      ChargerStage.changesNeeded => 'changesNeeded',
-      ChargerStage.rejected => 'rejected',
-      _ => null,
-    };
-    if (key == null || c.notifiedStage == key) return;
-
-    final String what =
-        '${c.kind.label}${c.locality.isEmpty ? '' : ' in ${c.locality}'}';
-    final String note = (c.note ?? '').trim();
-    final (NotifType, String, String) msg = switch (key) {
-      'addDetails' => (
-        NotifType.chargerApproved,
-        'Charger approved',
-        'Your $what is approved. Add its details to go live.',
-      ),
-      'live' => (
-        NotifType.chargerLive,
-        'Your charger is live',
-        'Your $what is verified and live.',
-      ),
-      'changesNeeded' => (
-        NotifType.changesNeeded,
-        'Your charger needs a fix',
-        note.isEmpty ? 'Please review the details of your $what.' : note,
-      ),
-      _ => (
-        NotifType.info,
-        'Charger not approved',
-        note.isEmpty ? 'Your $what could not be approved.' : note,
-      ),
-    };
-
+    final StageNews? news = StageNews.of(c);
+    if (news == null) return;
     final batch = _db.batch();
     batch.update(_col(uid).doc(c.id), {
-      'notifiedStage': key,
-      if (s == ChargerStage.verified) 'live': true,
+      'notifiedStage': news.key,
+      if (c.stage == ChargerStage.verified) 'live': true,
     });
     batch.set(
       _notifs(uid).doc(),
       AppNotification.newDoc(
-        type: msg.$1,
-        title: msg.$2,
-        body: msg.$3,
+        type: news.type,
+        title: news.title,
+        body: news.body,
         chargerId: c.id,
       ),
     );
@@ -330,5 +302,63 @@ class ChargerRepository {
       }
       await batch.commit();
     }
+  }
+}
+
+/// The message a host gets when the team has moved a charger on.
+class StageNews {
+  const StageNews(this.key, this.type, this.title, this.body);
+
+  /// Saved as "notifiedStage", so each stage is announced once.
+  final String key;
+  final NotifType type;
+  final String title;
+  final String body;
+
+  /// Null = nothing (new) to tell.
+  static StageNews? of(Charger c) {
+    final ChargerStage s = c.stage;
+    // "Add details" right after listing is not news; only after approval.
+    if (s == ChargerStage.addDetails && c.status != Charger.approved) {
+      return null;
+    }
+    final String? key = switch (s) {
+      ChargerStage.addDetails => 'addDetails',
+      ChargerStage.verified || ChargerStage.live => 'live',
+      ChargerStage.changesNeeded => 'changesNeeded',
+      ChargerStage.rejected => 'rejected',
+      _ => null,
+    };
+    if (key == null || c.notifiedStage == key) return null;
+
+    final String what =
+        '${c.kind.label}${c.locality.isEmpty ? '' : ' in ${c.locality}'}';
+    final String note = (c.note ?? '').trim();
+    return switch (key) {
+      'addDetails' => StageNews(
+        key,
+        NotifType.chargerApproved,
+        'Charger approved',
+        'Your $what is approved. Add its details to go live.',
+      ),
+      'live' => StageNews(
+        key,
+        NotifType.chargerLive,
+        'Your charger is live',
+        'Your $what is verified and live.',
+      ),
+      'changesNeeded' => StageNews(
+        key,
+        NotifType.changesNeeded,
+        'Your charger needs a fix',
+        note.isEmpty ? 'Please review the details of your $what.' : note,
+      ),
+      _ => StageNews(
+        key,
+        NotifType.info,
+        'Charger not approved',
+        note.isEmpty ? 'Your $what could not be approved.' : note,
+      ),
+    };
   }
 }

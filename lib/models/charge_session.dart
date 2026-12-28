@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 
 /// One charge, for Green impact: a Powerbunk request the host marked done,
@@ -43,18 +44,20 @@ class ChargeSession {
     );
   }
 
-  static ChargeSession? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final Map<String, dynamic>? m = d.data();
+  static ChargeSession? tryFromDoc(DocumentSnapshot<Map<String, dynamic>> d) =>
+      tryFromMap(d.id, d.data());
+
+  static ChargeSession? tryFromMap(String id, Map<String, dynamic>? m) {
     if (m == null) return null;
     final double? kwh = (m['kwh'] as num?)?.toDouble();
     if (kwh == null || kwh <= 0) return null;
     return ChargeSession(
-      id: d.id,
+      id: id,
       kwh: kwh,
       cost: (m['cost'] as num?)?.round() ?? 0,
       name: (m['name'] as String?)?.trim() ?? '',
       // Pending writes have no server time yet: "just now".
-      at: (m['at'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      at: docDate(m['at']) ?? DateTime.now(),
     );
   }
 }

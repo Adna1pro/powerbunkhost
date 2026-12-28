@@ -16,7 +16,7 @@ class SavedRepository {
     return _db.collection('users').doc(uid).collection('saved');
   }
 
-  static String _cut(String s, int max) =>
+  static String cut(String s, int max) =>
       s.length <= max ? s : s.substring(0, max);
 
   /// Live list of everything the host saved. Empty when nobody is logged in.
@@ -37,12 +37,12 @@ class SavedRepository {
   Future<void> save(Station s, {String? tag, String label = ''}) {
     return _col().doc(s.id).set({
       'stationId': s.id,
-      'name': _cut(s.name, 190),
-      'address': _cut(s.address, 290),
+      'name': cut(s.name, 190),
+      'address': cut(s.address, 290),
       'lat': s.lat,
       'lng': s.lng,
       'tag': tag,
-      'label': _cut(label.trim(), SavedCharger.maxLabel),
+      'label': cut(label.trim(), SavedCharger.maxLabel),
       'savedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -51,7 +51,7 @@ class SavedRepository {
   Future<void> setTag(String stationId, {String? tag, String label = ''}) {
     return _col().doc(stationId).update({
       'tag': tag,
-      'label': _cut(label.trim(), SavedCharger.maxLabel),
+      'label': cut(label.trim(), SavedCharger.maxLabel),
     });
   }
 
