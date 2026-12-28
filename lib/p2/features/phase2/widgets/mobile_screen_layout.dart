@@ -1,5 +1,6 @@
 // lib/features/phase2/widgets/mobile_screen_layout.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart' show PbColors;
 import '../../../core/theme/tokens.dart';
 import 'onboarding_header.dart';
 import 'onboarding_progress.dart';
@@ -24,7 +25,7 @@ class MobileScreenLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Tk.surface,
+      backgroundColor: PbColors.sheet,
       body: Stack(children: [
         Positioned(top: -130, right: -110, child: _Glow(Tk.primary.withValues(alpha: 0.10), 340)),
         Positioned(top: -90, right: 50, child: _Glow(Tk.purple.withValues(alpha: 0.09), 290)),
@@ -51,7 +52,7 @@ class MobileScreenLayout extends StatelessWidget {
             if (cta != null)
               Container(
                 width: double.infinity,
-                color: Tk.surface,
+                color: PbColors.sheet,
                 padding: const EdgeInsets.fromLTRB(Tk.padH, 10, Tk.padH, 16),
                 child: cta,
               ),

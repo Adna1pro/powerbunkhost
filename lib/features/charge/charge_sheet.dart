@@ -359,7 +359,7 @@ class ChargeSheet extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: PbColors.white,
+        color: PbColors.sheet,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
         ),

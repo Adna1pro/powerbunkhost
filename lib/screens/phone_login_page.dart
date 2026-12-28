@@ -157,9 +157,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       appBar: AppBar(
-        backgroundColor: PbColors.white,
+        backgroundColor: PbColors.sheet,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -197,6 +197,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
+            color: PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.field),
             border: Border.all(color: PbColors.line),
           ),

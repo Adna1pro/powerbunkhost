@@ -43,6 +43,13 @@ void main() {
       expect(contrast(PbColors.brand, PbColors.white), greaterThan(4.5));
       expect(contrast(PbColors.brand, PbColors.backdrop), greaterThan(4.5));
       expect(contrast(PbColors.ink, PbColors.cream), greaterThan(4.5));
+      expect(contrast(PbColors.ink, PbColors.white), greaterThan(4.5));
+      final Color mutedOnBox = Color.alphaBlend(
+        PbColors.muted,
+        PbColors.backdrop,
+      );
+      expect(contrast(mutedOnBox, PbColors.backdrop), greaterThan(4.5));
+      expect(contrast(PbColors.error, PbColors.white), greaterThan(4.5));
       expect(contrast(PbColors.ink, PbColors.mintFill), greaterThan(4.5));
       expect(contrast(Colors.white, PbColors.brandBlock), greaterThan(4.5));
     });

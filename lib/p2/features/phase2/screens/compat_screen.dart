@@ -18,7 +18,7 @@ Color get _border => Tk.border;
 Color get _tint => Tk.surface2;
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color? color}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color ?? _ink);
 Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child, String? missing}) => Scaffold(
-    backgroundColor: PbColors.white,
+    backgroundColor: PbColors.sheet,
     body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
         Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),

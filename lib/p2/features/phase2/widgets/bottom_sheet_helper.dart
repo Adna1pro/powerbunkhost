@@ -1,5 +1,6 @@
 // lib/features/phase2/widgets/bottom_sheet_helper.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart' show PbColors;
 import '../../../core/theme/tokens.dart';
 
 Future<T?> showAppSheet<T>(
@@ -10,7 +11,7 @@ Future<T?> showAppSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Tk.surface,
+    backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(Tk.rSheet)),
     ),

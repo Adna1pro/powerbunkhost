@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart' show PbColors;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tokens.dart';
@@ -77,7 +78,7 @@ class _Phase2App extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => boot.isLoading
             ? ColoredBox(
-          color: Tk.surface,
+          color: PbColors.sheet,
           child: Center(
             child: CircularProgressIndicator(color: Tk.primary),
           ),

@@ -28,7 +28,7 @@ class PhotosScreen extends ConsumerWidget {
     }
     final single = reg.chargers.length == 1;
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),

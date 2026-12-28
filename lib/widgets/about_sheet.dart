@@ -8,7 +8,7 @@ Future<void> showAboutSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: PbColors.white,
+    backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
     ),

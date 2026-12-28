@@ -155,7 +155,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   Future<void> _editPlugs() async {
     final List<String>? picked = await showModalBottomSheet<List<String>>(
       context: context,
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
@@ -833,7 +833,7 @@ class _SeeAllSheetState<T> extends State<_SeeAllSheet<T>> {
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.9,
       decoration: BoxDecoration(
-        color: PbColors.white,
+        color: PbColors.sheet,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(

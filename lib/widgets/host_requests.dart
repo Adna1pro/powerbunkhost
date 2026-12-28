@@ -166,7 +166,7 @@ Future<HostAnswer?> showNewRequestDialog(
   return showDialog<HostAnswer>(
     context: context,
     builder: (ctx) => Dialog(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20),
       shape: RoundedRectangleBorder(
@@ -205,7 +205,7 @@ Future<int?> askAmountPaid(BuildContext context) {
   return showDialog<int>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.card),

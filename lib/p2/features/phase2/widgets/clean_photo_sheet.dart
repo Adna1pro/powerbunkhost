@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 Future<String?> pickCleanPhoto(BuildContext context) async {
   final source = await showModalBottomSheet<ImageSource>(
-    context: context, backgroundColor: PbColors.white, showDragHandle: true,
+    context: context, backgroundColor: PbColors.sheet, showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (sheetContext) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),

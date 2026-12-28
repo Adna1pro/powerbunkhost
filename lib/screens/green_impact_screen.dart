@@ -16,7 +16,8 @@ import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:provider/provider.dart';
 
 /// The one accent on this screen: green, for the planet.
-const Color kLeafGreen = Color(0xFF15803D);
+Color get kLeafGreen =>
+    PbPalette.pick(const Color(0xFF15803D), const Color(0xFF5CCB85));
 final Color _greenTint = PbColors.greenTint;
 final Color _greenSoft = PbColors.greenLine;
 
@@ -103,7 +104,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(
         child: Column(
           children: [
@@ -224,7 +225,7 @@ class _GreenImpactScreenState extends State<GreenImpactScreen> {
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.sprout, size: 22, color: kLeafGreen),
+                Icon(LucideIcons.sprout, size: 22, color: kLeafGreen),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -337,7 +338,7 @@ class _LogSheetState extends State<_LogSheet> {
       child: Container(
         padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + (kb > 0 ? 0 : pad)),
         decoration: BoxDecoration(
-          color: PbColors.white,
+          color: PbColors.sheet,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
@@ -589,7 +590,7 @@ class _Hero extends StatelessWidget {
                   color: PbColors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   LucideIcons.leaf,
                   size: 18,
                   color: kLeafGreen,
@@ -599,7 +600,7 @@ class _Hero extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Saved vs ${ImpactRates.petrolWhat(type)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -656,7 +657,7 @@ class _Hero extends StatelessWidget {
                   ? 'You spent ${(100 * g.paid / g.petrolCost).round()}% '
                         'of what petrol would cost.'
                   : 'About the same as petrol this time.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: PbText.family,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1118,7 +1119,7 @@ class _Big extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: PbText.family,
             fontSize: 22,
             fontWeight: FontWeight.w800,

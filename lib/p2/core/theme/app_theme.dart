@@ -15,7 +15,7 @@ ThemeData buildTheme() {
       onSurface: Tk.text,
       surfaceTint: Colors.transparent,
     ),
-    scaffoldBackgroundColor: Tk.surface,
+    scaffoldBackgroundColor: PbColors.sheet,
   );
   OutlineInputBorder b(Color c) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(Tk.rInput),

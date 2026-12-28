@@ -299,7 +299,7 @@ class AvailabilityLayout extends StatelessWidget {
   final VoidCallback next;
   const AvailabilityLayout({super.key, required this.title, required this.desc, required this.child, this.enabled = true, required this.next});
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.white,
+  Widget build(BuildContext context) => Scaffold(backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: avText(20, weight: FontWeight.w600)),

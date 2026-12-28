@@ -12,7 +12,7 @@ class DoneScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final submitted = ref.watch(regProvider).status == RegStatus.finalReview;
-    return Scaffold(backgroundColor: PbColors.white, body: SafeArea(child: Column(children: [
+    return Scaffold(backgroundColor: PbColors.sheet, body: SafeArea(child: Column(children: [
       SizedBox(height: 56, child: Center(child: Text('Powerbunk', style: avText(20, weight: FontWeight.w600)))),
       Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(children: [
         Container(width: 120, height: 120, decoration: BoxDecoration(color: avTint, shape: BoxShape.circle), alignment: Alignment.center, child: CircleAvatar(radius: 43, backgroundColor: avPurple, child: Icon(submitted ? Icons.check_rounded : Icons.info_outline, color: PbColors.onBrand, size: 48))),

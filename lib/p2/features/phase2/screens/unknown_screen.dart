@@ -11,7 +11,7 @@ class UnknownScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    backgroundColor: PbColors.white,
+    backgroundColor: PbColors.sheet,
     appBar: AppBar(),
     body: SafeArea(
       child: Padding(

@@ -283,7 +283,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
     return Container(
       height: h * 0.92,
       decoration: BoxDecoration(
-        color: PbColors.white,
+        color: PbColors.sheet,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
@@ -398,7 +398,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
           Container(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
             decoration: BoxDecoration(
-              color: PbColors.white,
+              color: PbColors.sheet,
               border: Border(top: BorderSide(color: PbColors.line)),
             ),
             child: Row(

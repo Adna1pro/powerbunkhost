@@ -21,10 +21,11 @@ class PbPalette {
 ///  - [ink] is for text and icons that sit on the page or a card.
 ///  - [brand] fills a button, selected chip or badge, and [onBrand] is the
 ///    text or icon on top of it. Always use the two together.
-///  - [white] is a card, [cream] is the page behind it.
+///  - [white] is a card or box, [cream] is the page and [sheet] a bottom
+///    sheet or form behind it.
 ///
-/// Light mode is brown with mint on it; dark mode swaps the pair, so buttons
-/// are mint with brown on them. Mint text on a white card is too faint to
+/// Light mode is brown with mint on it. Dark mode is black pages, espresso
+/// boxes and mint accents, so buttons are mint with brown on them. Mint text on a white card is too faint to
 /// read (1.7:1), so in light mode mint is only a fill or sits on brown.
 class PbColors {
   PbColors._();
@@ -35,9 +36,15 @@ class PbColors {
   static const Color mint = Color(0xFFA2D2C2);
 
   static Color get cream =>
-      PbPalette.pick(const Color(0xFFFAFAFA), const Color(0xFF120E0B)); // page
+      PbPalette.pick(const Color(0xFFFAFAFA), const Color(0xFF000000)); // page
   static Color get white =>
-      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF211A15)); // cards
+      PbPalette.pick(const Color(0xFFFFFFFF), espresso); // cards
+
+  /// Bottom sheets and full-screen forms: white, or black in dark mode so
+  /// the [white] cards on them stand out.
+  static Color get sheet =>
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF000000));
+
   static Color get ink => PbPalette.pick(
     const Color(0xFF0A0A0A),
     const Color(0xFFF5F1EC),
@@ -50,7 +57,7 @@ class PbColors {
   static Color get onBrand => PbPalette.pick(mint, espresso);
 
   /// Round map buttons and other soft accent fills. [ink] reads on it.
-  static Color get mintFill => PbPalette.pick(mint, const Color(0xFF4A3322));
+  static Color get mintFill => PbPalette.pick(mint, espresso);
 
   // Older names for the accent. Headings use indigo, so it stays ink.
   static Color get yellow => brand;
@@ -60,7 +67,7 @@ class PbColors {
       PbPalette.pick(const Color(0xFF404040), const Color(0xFFC4BBB2));
 
   static Color get orangeTint =>
-      PbPalette.pick(const Color(0xFFF1F1F1), const Color(0xFF33291F));
+      PbPalette.pick(const Color(0xFFF1F1F1), const Color(0xFF4A3322));
   static Color get purpleTint => orangeTint;
 
   /// Kept so existing code compiles. Both ends are the same: no gradients.
@@ -73,14 +80,12 @@ class PbColors {
   static Color get backdrop => orangeTint;
 
   /// Panels that carry the white logo (support footer, About, logo button).
-  /// Brown in both themes; a lighter brown in dark mode so they still stand
-  /// out from the page.
-  static Color get brandBlock =>
-      PbPalette.pick(espresso, const Color(0xFF3A2A1D));
+  /// Brown in both themes.
+  static Color get brandBlock => espresso;
 
   /// Light grey for disabled or placeholder bits.
   static Color get faint =>
-      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF75695F));
+      PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF8C7A6B));
 
   /// Soft green panels on the Green impact page.
   static Color get greenTint =>

@@ -112,7 +112,7 @@ Future<void> showMapLayersSheet(
     }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: PbColors.white,
+    backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius:
       BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),

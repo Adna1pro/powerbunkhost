@@ -59,7 +59,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
     final ok = reg.name.trim().isNotEmpty && reg.vehicles.isNotEmpty;
     final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: _border));
     return Scaffold(
-      backgroundColor: PbColors.white,
+      backgroundColor: PbColors.sheet,
       body: SafeArea(child: Column(children: [
         SizedBox(height: 56, child: Stack(alignment: Alignment.center, children: [
           Text('Powerbunk', style: _type(20, weight: FontWeight.w600)),
