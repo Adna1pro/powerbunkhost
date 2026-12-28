@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
+import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/models/home_data.dart';
@@ -30,8 +31,7 @@ class ChargeSheet extends StatelessWidget {
     required this.hasOrigin,
     required this.stationsLoading,
     required this.stationsError,
-    required this.stationCount,
-    required this.listLimit,
+    required this.count,
     required this.originIsMe,
     required this.selectedId,
     required this.onModeChanged,
@@ -45,8 +45,8 @@ class ChargeSheet extends StatelessWidget {
     this.stopIds,
     this.onToggleStop,
     this.detail,
-    this.placeTitle,
-    this.placeSummary,
+    this.eta,
+    this.routeReady = false,
     this.onStart,
     this.placeTab = 0,
     this.onPlaceTab,
@@ -58,9 +58,12 @@ class ChargeSheet extends StatelessWidget {
   /// (no floating card over the map).
   final Widget? detail;
 
-  /// Place mode (a searched place / trip): "Guindy", "32 min · 12 km".
-  final String? placeTitle;
-  final String? placeSummary;
+  /// Trip mode: travel time and arrival. The places themselves are in the
+  /// trip panel above.
+  final TripEta? eta;
+
+  /// The route is known, so "On the way" can be trusted to be complete.
+  final bool routeReady;
   final VoidCallback? onStart;
 
   /// 0 = chargers near the place, 1 = chargers on the way.
@@ -89,9 +92,8 @@ class ChargeSheet extends StatelessWidget {
   final bool stationsLoading;
   final bool stationsError;
 
-  /// How many public stations are in view (before the list limit).
-  final int stationCount;
-  final int listLimit;
+  /// "20 in view", or "Closest is 12 km away" when none are.
+  final String count;
   final bool originIsMe;
   final String? selectedId;
   final ValueChanged<bool> onModeChanged;
@@ -127,21 +129,16 @@ class ChargeSheet extends StatelessWidget {
       ]);
     }
 
-    final String? place = placeTitle;
-    if (place != null) {
-      children.add(
-        _PlaceHeader(title: place, summary: placeSummary, onStart: onStart),
-      );
+    final TripEta? trip = eta;
+    if (trip != null) {
+      children.add(_TripHeader(eta: trip, onStart: onStart));
       children.add(const SizedBox(height: 12));
       children.add(
         PbSlideTabs(
           index: placeTab,
           onChanged: (i) => onPlaceTab?.call(i),
           tabs: [
-            PbSlideTab(
-              'Near ${place.length > 10 ? 'there' : place}',
-              count: nearCount,
-            ),
+            PbSlideTab('At destination', count: nearCount),
             PbSlideTab('On the way', count: wayCount),
           ],
         ),
@@ -158,7 +155,7 @@ class ChargeSheet extends StatelessWidget {
       children.add(const SizedBox(height: 14));
     }
 
-    if (showSaved && place == null) {
+    if (showSaved && trip == null) {
       for (int i = 0; i < savedRows.length; i++) {
         children.add(
           PbRise(key: ValueKey('saved_$i'), index: i, child: savedRows[i]),
@@ -202,14 +199,14 @@ class ChargeSheet extends StatelessWidget {
         ),
       ]);
     } else {
-      if (place == null) {
+      if (trip == null) {
         children.add(
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Text(
-                  _route ? 'Along the route' : 'Chargers nearby',
+                  'Chargers nearby',
                   style: TextStyle(
                     fontFamily: PbText.family,
                     fontSize: 21,
@@ -229,22 +226,12 @@ class ChargeSheet extends StatelessWidget {
                   ),
                 )
               else
-                Text(
-                  countLabel(items, stationCount, listLimit),
-                  style: PbText.bodySmall.copyWith(fontSize: 13),
-                ),
+                Text(count, style: PbText.bodySmall.copyWith(fontSize: 13)),
             ],
           ),
         );
       }
-      if (_route) {
-        children.add(
-          Text(
-            'Within 2 km of the route, in driving order',
-            style: PbText.bodySmall,
-          ),
-        );
-      } else if (place == null) {
+      if (trip == null) {
         final String line = [
           if (sortLine != null) sortLine!,
           if (!originIsMe) 'from the map centre',
@@ -267,20 +254,30 @@ class ChargeSheet extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            filtered ? 'No chargers match' : 'No chargers in this area',
+            _route && !routeReady
+                ? 'Waiting for the route'
+                : filtered
+                ? 'No chargers match'
+                : _route
+                ? 'None within 2 km of the route'
+                : 'No chargers to show',
             textAlign: TextAlign.center,
             style: PbText.cardTitle,
           ),
           const SizedBox(height: 6),
           Text(
-            filtered
-                ? 'Zoom out, or change the filters or vehicle at the top.'
-                : 'Move or zoom the map, or list your own charger.',
+            _route && !routeReady
+                ? 'Chargers on the way show up once it is found.'
+                : filtered
+                ? 'Change the filters or vehicle at the top.'
+                : _route
+                ? 'See the ones at your destination instead.'
+                : 'Try again in a moment, or list your own charger.',
             textAlign: TextAlign.center,
             style: PbText.body,
           ),
           const SizedBox(height: 20),
-          if (!filtered) ChargeAddDashed(onTap: onAdd),
+          if (!filtered && !_route) ChargeAddDashed(onTap: onAdd),
         ]);
       } else {
         final Set<String> seen = {};
@@ -389,30 +386,25 @@ class ChargeSheetPeek extends StatelessWidget {
   const ChargeSheetPeek({
     super.key,
     required this.subtitle,
-    this.placeTitle,
-    this.placeSummary,
+    this.eta,
     this.onStart,
   });
 
   /// "20 in view", "Finding chargers…"
   final String subtitle;
-  final String? placeTitle;
-  final String? placeSummary;
+
+  /// Set during a trip.
+  final TripEta? eta;
   final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
-    final String? place = placeTitle;
+    final TripEta? trip = eta;
     return Row(
       children: [
         Expanded(
-          child: place != null
-              ? _PlaceHeader(
-                  title: place,
-                  summary: placeSummary,
-                  onStart: onStart,
-                  compact: true,
-                )
+          child: trip != null
+              ? _TripHeader(eta: trip, onStart: onStart)
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,31 +424,23 @@ class ChargeSheetPeek extends StatelessWidget {
                   ],
                 ),
         ),
-        if (place == null)
+        if (trip == null)
           Icon(LucideIcons.chevronUp300, size: 20, color: PbColors.muted),
       ],
     );
   }
 }
 
-/// Place mode header: the place, drive time, and Start.
-class _PlaceHeader extends StatelessWidget {
-  const _PlaceHeader({
-    required this.title,
-    this.summary,
-    this.onStart,
-    this.compact = false,
-  });
+/// Trip header: how long, when you arrive, and Start.
+class _TripHeader extends StatelessWidget {
+  const _TripHeader({required this.eta, this.onStart});
 
-  final String title;
-  final String? summary;
+  final TripEta eta;
   final VoidCallback? onStart;
-
-  /// One line each, for the closed drawer.
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final String? detail = eta.detail;
     return Row(
       children: [
         Expanded(
@@ -465,28 +449,28 @@ class _PlaceHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
+                eta.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: PbText.family,
-                  fontSize: compact ? 17 : 21,
+                  fontSize: 20,
+                  height: 1.2,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.5,
-                  color: PbColors.ink,
+                  color: detail == null ? PbColors.muted : PbColors.ink,
                 ),
               ),
-              SizedBox(height: compact ? 0 : 2),
-              Text(
-                summary ?? 'Finding the best route…',
-                maxLines: compact ? 1 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: PbText.bodySmall.copyWith(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: summary == null ? PbColors.muted : PbColors.ink,
+              if (detail != null)
+                Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PbText.bodySmall.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

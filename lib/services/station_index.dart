@@ -27,6 +27,8 @@ class StationIndex {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   List<Station> get all => _all;
+  /// The full stations file is in memory (not only a few extras).
+  bool get hasFile => _fileStations.isNotEmpty;
   bool get isReady => _fileStations.isNotEmpty || _extra.isNotEmpty;
 
   /// Safe to call many times: the work runs once.

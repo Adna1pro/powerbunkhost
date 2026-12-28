@@ -31,14 +31,15 @@ class LocationResult {
 class LocationService {
   /// Checks the phone's location switch and permission (asking for the
   /// permission if needed) and returns the current position, or the reason
-  /// why there is none.
-  Future<LocationResult> locate() async {
+  /// why there is none. With [ask] false it never shows the permission
+  /// question.
+  Future<LocationResult> locate({bool ask = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return const LocationResult.failed(LocationIssue.servicesOff);
       }
       LocationPermission perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
+      if (perm == LocationPermission.denied && ask) {
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.deniedForever) {

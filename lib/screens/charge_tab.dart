@@ -35,6 +35,7 @@ import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
 import 'package:powerbunkhost/features/charge/station_callout.dart';
+import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/features/charge/trip_panel.dart';
 import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
@@ -98,9 +99,6 @@ class _ChargeTabState extends State<ChargeTab> {
   static const LatLng _fallback = LatLng(13.0002, 80.2668); // Chennai
   static const double _locateZoom = 17.5;
 
-  /// Only used for the first zoom level (frames about 5 km around me).
-  static const double _radiusKm = 5;
-
   /// Rows in the Chargers sheet, and pins drawn on the map.
   static const int _listLimit = 50;
   static const int _pinCap = 200;
@@ -149,7 +147,11 @@ class _ChargeTabState extends State<ChargeTab> {
   CameraPosition _cam = const CameraPosition(target: _fallback, zoom: 13);
   LatLng? _me;
   bool _located = false; // first location attempt finished
-  bool _framed = false; // camera already fitted to the 5 km circle
+  bool _framed = false; // the home view was shown once
+
+  /// How far the home view reaches around me, in km. 0 = the camera is
+  /// somewhere else (moved by hand, on a charger, on a trip).
+  double _homeKm = 0;
   Timer? _debounce;
   List<PlaceSuggestion> _matches = const [];
   List<String> _recents = const [];
@@ -279,6 +281,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!mounted) return;
       setState(() => _vehicles = list);
       _rebuildClusters();
+      _widenHome();
     }, onError: (Object e) => debugPrint('[vehicles] $e'));
     widget.focus.addListener(_onFocus);
     _searchFocus.addListener(_onSearchFocus);
@@ -293,6 +296,13 @@ class _ChargeTabState extends State<ChargeTab> {
     });
     _loadPins();
     _locate().then(_afterFirstLocate);
+  }
+
+  @override
+  void didUpdateWidget(ChargeTab old) {
+    super.didUpdateWidget(old);
+    // Back from the Host screen with nothing open here.
+    if (widget.active && !old.active && _isHome) _goHome();
   }
 
   @override
@@ -427,8 +437,8 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- location + camera ----------
 
-  Future<LocationResult> _locate() async {
-    final LocationResult r = await _loc.locate();
+  Future<LocationResult> _locate({bool ask = true}) async {
+    final LocationResult r = await _loc.locate(ask: ask);
     if (mounted && r.position != null) {
       setState(() => _me = r.position);
       if (_sensorsOn) _startPosition();
@@ -437,7 +447,7 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   /// Runs once, right after the app asks for my location:
-  /// frames the 5 km circle and loads the stations around it.
+  /// shows the home view and loads the stations around it.
   /// Without a location, it uses central Chennai instead.
   Future<void> _afterFirstLocate(LocationResult r) async {
     if (!mounted) return;
@@ -472,17 +482,72 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _valid(Charger c) => isValidCharger(c);
 
   void _frameIfReady() {
-    if (_framed || _map == null || !_located) return;
-    _frame(_me ?? _fallback);
+    if (_framed || _map == null || !_located || !_isHome) return;
+    _showHome();
   }
 
-  /// Zooms the map so the whole 5 km circle around [c] is visible.
-  Future<void> _frame(LatLng c) async {
+  /// Nothing is open: no trip, no charger, no search.
+  bool get _isHome =>
+      _dest == null &&
+      _pickedStation == null &&
+      _selectedId == null &&
+      _editing == _Edit.none &&
+      _search.text.isEmpty;
+
+  /// Back to the home map: my location, zoomed out until a few chargers
+  /// are in view.
+  Future<void> _goHome() async {
+    setState(() => _follow = FollowMode.free);
+    // The map gets its home padding first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_isHome) return;
+    _showHome();
+    if (_me != null) return;
+    // Location may have been turned on since. Don't ask again here.
+    final LocationResult r = await _locate(ask: false);
+    if (mounted && r.position != null && _homeKm > 0) _showHome();
+  }
+
+  void _showHome() {
+    _homeKm = _homeRadius();
+    _frame(_me ?? _fallback, _homeKm);
+  }
+
+  double _homeRadius() {
+    // Until the stations file is in, a few extras would zoom out too far.
+    if (!_index.hasFile) return homeRadiusKm(const []);
+    final LatLng c = _me ?? _fallback;
+    final List<StationHit> all = _index.nearest(
+      c.latitude,
+      c.longitude,
+      limit: 1000000,
+    );
+    final List<double> km = [
+      for (final StationHit h
+          in all
+              .where((h) => _f.matchesStation(h.station) && _opOk(h.station))
+              .take(5))
+        h.km,
+    ];
+    // Filters that match nothing anywhere: show the chargers there are.
+    return homeRadiusKm(
+      km.isNotEmpty ? km : [for (final h in all.take(5)) h.km],
+    );
+  }
+
+  /// Still on the home view, but the stations or filters changed: zoom out
+  /// further if too few chargers are left in view.
+  void _widenHome() {
+    if (_homeKm <= 0 || !_isHome) return;
+    if (_homeRadius() > _homeKm * 1.05) _showHome();
+  }
+
+  /// Zooms the map so everything within [km] of [c] is visible.
+  Future<void> _frame(LatLng c, double km) async {
     final GoogleMapController? m = _map;
     if (m == null) return;
-    const double dLat = _radiusKm / 111.0;
-    final double dLng =
-        _radiusKm / (111.0 * math.cos(c.latitude * math.pi / 180));
+    final double dLat = km / 111.0;
+    final double dLng = km / (111.0 * math.cos(c.latitude * math.pi / 180));
     try {
       await m.animateCamera(
         CameraUpdate.newLatLngBounds(
@@ -551,7 +616,10 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
-  void _onIndexChanged() => _refreshVisible();
+  void _onIndexChanged() {
+    _widenHome();
+    _refreshVisible();
+  }
 
   /// Reads the visible map box and lists every station inside it,
   /// nearest to the map centre first.
@@ -657,6 +725,7 @@ class _ChargeTabState extends State<ChargeTab> {
   /// camera flies to it, then its card pops up next to the pin.
   void _pickStation(StationHit h) {
     final bool same = _pickedStation?.station.id == h.station.id;
+    _homeKm = 0;
     setState(() {
       _pickedStation = h;
       _selectedId = h.station.id;
@@ -937,9 +1006,31 @@ class _ChargeTabState extends State<ChargeTab> {
         '${s.name} ${s.operator ?? ''}'.toLowerCase().contains(op);
   }
 
-  List<NearItem> _nearItems() {
+  Object? _closestKey;
+  List<NearItem> _closestCache = const [];
+
+  /// The closest chargers to the map centre, in view or not, so the list
+  /// is not empty when the map shows an area without any.
+  List<NearItem> _closest(LatLng o) {
+    final ChargeFilters f = _f;
+    final Object key = Object.hash(o, _index.revision.value, f, _operatorOnly);
+    if (key == _closestKey) return _closestCache;
+    _closestKey = key;
+    return _closestCache = [
+      for (final StationHit h
+          in _index
+              .nearest(o.latitude, o.longitude, limit: 1000000)
+              .where((h) => f.matchesStation(h.station) && _opOk(h.station))
+              .take(10))
+        NearItem(h.km, hit: h),
+    ];
+  }
+
+  /// The chargers in view; when there are none, the closest ones, with how
+  /// far the first one is.
+  ({List<NearItem> items, double? closestKm}) _nearItems() {
     final LatLng? o = _origin;
-    if (o == null) return const [];
+    if (o == null) return (items: const [], closestKm: null);
     final LatLngBounds? b = _bounds;
     final List<NearItem> items = [];
     for (final Charger c in widget.data.chargers) {
@@ -956,12 +1047,21 @@ class _ChargeTabState extends State<ChargeTab> {
           1000;
       if (_f.matchesCharger(c)) items.add(NearItem(km, charger: c));
     }
-    for (final StationHit h in _stations.take(_listLimit)) {
-      if ((!_f.active || _f.matchesStation(h.station)) && _opOk(h.station)) {
-        items.add(NearItem(h.km, hit: h));
-      }
+    final ChargeFilters f = _f;
+    items.addAll(
+      _stations
+          .where((h) => f.matchesStation(h.station) && _opOk(h.station))
+          .take(_listLimit)
+          .map((h) => NearItem(h.km, hit: h)),
+    );
+    if (items.isEmpty) {
+      final List<NearItem> far = _closest(o);
+      return (
+        items: sortNear([...far], _filters.sort),
+        closestKm: far.isEmpty ? null : far.first.km,
+      );
     }
-    return sortNear(items, _filters.sort);
+    return (items: sortNear(items, _filters.sort), closestKm: null);
   }
 
   /// The chargers the Filters screen counts from: the ones around (or
@@ -986,13 +1086,13 @@ class _ChargeTabState extends State<ChargeTab> {
       vehicle: _vehicle,
     );
     if (f == null || !mounted || f == _filters) return;
-    setState(() => _filters = f);
-    _rebuildClusters();
+    _setFilters(f);
   }
 
   void _setFilters(ChargeFilters f) {
     setState(() => _filters = f);
     _rebuildClusters();
+    _widenHome();
   }
 
   /// Locate button, like Google Maps:
@@ -1007,6 +1107,7 @@ class _ChargeTabState extends State<ChargeTab> {
       }
     }
     final LatLng me = _me!;
+    _homeKm = 0;
     switch (_follow) {
       case FollowMode.free:
         setState(() => _follow = FollowMode.centered);
@@ -1068,6 +1169,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// I moved the map with my fingers: stop following.
   void _dropFollow() {
+    _homeKm = 0;
     if (_follow != FollowMode.free) setState(() => _follow = FollowMode.free);
   }
 
@@ -1168,6 +1270,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _focusCharger(Charger c) {
     if (!_valid(c)) return;
+    _homeKm = 0;
     setState(() {
       _selectedId = c.id;
       _pickedStation = null;
@@ -1240,6 +1343,7 @@ class _ChargeTabState extends State<ChargeTab> {
     bool onTheWay = false,
   }) async {
     _closeSearch();
+    _homeKm = 0;
     setState(() {
       _dest = dest;
       _from = const TripPoint.me();
@@ -1276,30 +1380,25 @@ class _ChargeTabState extends State<ChargeTab> {
     _fitPoints(pts);
   }
 
-  /// Chargers within 5 km of [c] (10 km if none), nearest first, with the
-  /// filters, vehicle and operator from the search applied.
+  /// Chargers within 5 km of [c] (10 km if none, else the closest few),
+  /// nearest first, with the filters, vehicle and operator applied.
   List<NearItem> _nearOf(LatLng c) {
     final ChargeFilters f = _f;
-    final String? op = _operatorOnly?.toLowerCase();
-    List<NearItem> pick(double km) => [
+    final List<NearItem> all = [
       for (final StationHit h in _index.nearest(
         c.latitude,
         c.longitude,
-        limit: 400,
+        limit: 1000000,
       ))
-        if (h.km <= km &&
-            (!f.active || f.matchesStation(h.station)) &&
-            (op == null ||
-                '${h.station.name} ${h.station.operator ?? ''}'
-                    .toLowerCase()
-                    .contains(op)))
+        if (f.matchesStation(h.station) && _opOk(h.station))
           NearItem(h.km, hit: h),
     ];
-    final List<NearItem> five = pick(5);
-    final List<NearItem> out = sortNear(
-      five.isNotEmpty ? five : pick(10),
-      f.sort,
-    );
+    List<NearItem> within(double km) =>
+        all.takeWhile((it) => it.km <= km).toList();
+    List<NearItem> near = within(5);
+    if (near.isEmpty) near = within(10);
+    if (near.isEmpty) near = all.take(5).toList();
+    final List<NearItem> out = sortNear(near, f.sort);
     return out.length > 60 ? out.sublist(0, 60) : out;
   }
 
@@ -1313,51 +1412,39 @@ class _ChargeTabState extends State<ChargeTab> {
     return _nearCache = _nearOf(c);
   }
 
-  /// "32 min · 12 km · arrive 6:40 PM" (null while loading).
-  String? get _routeSummary {
+  /// Travel time and arrival for the drawer.
+  TripEta get _eta {
     final RouteResult? r = _route;
-    if (r == null) {
-      if (_routeLoading) return null;
-      return _routeFailed
-          ? 'No route here: Start opens Google Maps'
-          : (_me == null ? 'Turn on location for drive time' : null);
-    }
-    final DateTime at = DateTime.now().add(Duration(seconds: r.seconds));
-    final int h = at.hour % 12 == 0 ? 12 : at.hour % 12;
-    final String clock =
-        '$h:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
-    return '${r.durationLabel} · ${r.distanceLabel} · arrive $clock';
+    if (r != null) return TripEta.of(r, DateTime.now());
+    if (_routeLoading) return TripEta.waiting;
+    if (_routeFailed) return TripEta.failed;
+    return _me == null ? TripEta.noLocation : TripEta.waiting;
   }
 
   /// (Re)draws the route through the stops.
   Future<void> _drive({bool fit = false}) async {
     final TripPoint? d = _dest;
     if (d == null) return;
-    LatLng? from = _posOf(_from), to = _posOf(d);
-    if ((from == null || to == null) && _me == null) {
+    final int mine = ++_routeSeq;
+    final List<TripPoint> points = [_from, ..._via, d];
+    if (_me == null && points.any((p) => p.isMe)) {
       final LocationResult r = await _locate();
-      if (!mounted || _dest != d) return;
+      if (!mounted || mine != _routeSeq) return;
       if (r.position == null) {
         setState(() => _routeLoading = false);
         return;
       }
-      from = _posOf(_from);
-      to = _posOf(d);
     }
-    if (from == null || to == null) return;
-    final int mine = ++_routeSeq;
+    final List<LatLng> at = [for (final TripPoint p in points) _posOf(p)!];
     setState(() {
       _routeLoading = true;
       _routeFailed = false;
     });
     try {
       final RouteResult r = await _routes.drive(
-        from,
-        to,
-        via: [
-          for (final TripPoint v in _via)
-            if (v.pos != null) v.pos!,
-        ],
+        at.first,
+        at.last,
+        via: at.sublist(1, at.length - 1),
       );
       if (!mounted || mine != _routeSeq) return;
       setState(() {
@@ -1384,25 +1471,22 @@ class _ChargeTabState extends State<ChargeTab> {
       _snack('Up to $_maxStops stops. Remove one first.');
       return;
     }
-    // Keep stops in driving order (the along-route list order).
-    final List<String> order = [
-      for (final NearItem it in _alongRoute()) it.hit!.station.id,
-    ];
-    int rank(TripPoint p) {
-      final int i = order.indexOf(p.stationId ?? '');
-      return i < 0 ? 1 << 20 : i;
-    }
+    // A new stop goes where it comes on the drive.
+    final Map<String, double> along = {
+      for (final NearItem it in _alongRoute()) it.hit!.station.id: it.km,
+    };
 
     final List<TripPoint> next = has
         ? _via.where((x) => x.stationId != h.station.id).toList()
-        : ([
-            ..._via,
+        : insertStop(
+            _via,
             TripPoint(
               h.station.name,
               LatLng(h.station.lat, h.station.lng),
               stationId: h.station.id,
             ),
-          ]..sort((a, b) => rank(a).compareTo(rank(b))));
+            (p) => along[p.stationId] ?? double.infinity,
+          );
     setState(() => _via = next);
     _drive();
   }
@@ -1480,23 +1564,31 @@ class _ChargeTabState extends State<ChargeTab> {
     return _alongCache;
   }
 
-  /// Stop label in the From / To box: "Phoenix EV Hub · 18 min".
-  String _stopLabel(int i) {
+  /// Drive time to a stop, for the trip panel: "18 min".
+  String? _stopTime(int i) {
     final RouteResult? r = _route;
-    final String name = _via[i].label;
-    if (r == null || r.legSeconds.length <= i || _routeLoading) return name;
+    if (r == null || r.legSeconds.length <= i || _routeLoading) return null;
     int sum = 0;
     for (int k = 0; k <= i; k++) {
       sum += r.legSeconds[k];
     }
-    return '$name · ${fmtDuration(sum)}';
+    return fmtDuration(sum);
   }
 
-  /// Leaves trip mode: back to the nearby map.
+  /// Leaves the trip: back to the home map.
   void _exitTrip() {
+    _endTrip();
+    _closeDrawer();
+    _goHome();
+  }
+
+  void _endTrip() {
     _routeSeq++;
     setState(() {
       _dest = null;
+      _pickedStation = null;
+      _selectedId = null;
+      _detailOpen = false;
       _from = const TripPoint.me();
       _via = const [];
       _route = null;
@@ -1520,6 +1612,21 @@ class _ChargeTabState extends State<ChargeTab> {
     _drive(fit: true);
   }
 
+  /// A row of the trip panel was dragged to another place.
+  void _movePoint(int from, int to) {
+    final TripPoint? d = _dest;
+    if (d == null || from == to) return;
+    final List<TripPoint> p = moveTripPoint([_from, ..._via, d], from, to);
+    setState(() {
+      _from = p.first;
+      _via = p.sublist(1, p.length - 1);
+      _dest = p.last;
+      _route = null;
+      _routeFailed = false;
+    });
+    _drive(fit: true);
+  }
+
   /// Directions to a charger: trip mode with the route and "On the way".
   void _directionsTo(Station s) {
     _engage.log(s, 'directions');
@@ -1534,7 +1641,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final String text = switch (e) {
       _Edit.from => _from.isMe ? '' : _from.label,
       _Edit.to => (_dest?.isMe ?? true) ? '' : _dest!.label,
-      _Edit.stop => _via[i].label,
+      _Edit.stop => _via[i].isMe ? '' : _via[i].label,
       _ => '',
     };
     setState(() {
@@ -1594,7 +1701,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final String origin = _from.isMe ? '' : '&origin=${ll(_from.pos!)}';
     final List<LatLng> via = [
       for (final TripPoint v in _via)
-        if (v.pos != null) v.pos!,
+        if (_posOf(v) case final LatLng p) p,
     ];
     final String wp = via.isEmpty
         ? ''
@@ -2062,10 +2169,8 @@ class _ChargeTabState extends State<ChargeTab> {
     if (it.place.isEmpty) {
       // "fast chargers near me", "tata power": the nearby list, filtered.
       _closeSearch();
-      if (_dest != null) _exitTrip();
-      if (_me != null) {
-        _map?.animateCamera(CameraUpdate.newLatLngZoom(_me!, 14));
-      }
+      _endTrip();
+      _goHome();
       _rebuildClusters();
       _openDrawer();
       return;
@@ -2216,12 +2321,22 @@ class _ChargeTabState extends State<ChargeTab> {
       onStationTap: _pickStation,
       clusters: _dest != null ? const [] : _clusters,
       clusterIcons: _clusterIcons,
-      onClusterTap: (c) => _map?.animateCamera(
-        CameraUpdate.newLatLngZoom(
-          c.pos,
-          math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
-        ),
-      ),
+      onClusterTap: (c) {
+        _homeKm = 0;
+        _map?.animateCamera(
+          CameraUpdate.newLatLngZoom(
+            c.pos,
+            math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
+          ),
+        );
+      },
+      placeStops: [
+        if (_dest != null)
+          for (final (int i, TripPoint v) in _via.indexed)
+            if (v.stationId == null && v.pos != null)
+              if (_pins['stop${i + 1}'] case final BitmapDescriptor icon)
+                (v.pos!, icon),
+      ],
       picked: _dest == null || _dest!.isMe || _dest!.stationId != null
           ? null
           : PickedPlace(title: _dest!.label, subtitle: '', pos: _dest!.pos!),
@@ -2428,7 +2543,7 @@ class _ChargeTabState extends State<ChargeTab> {
                             to: _dest!.label,
                             stops: [
                               for (int i = 0; i < _via.length; i++)
-                                _stopLabel(i),
+                                (name: _via[i].label, time: _stopTime(i)),
                             ],
                             onBack: _exitTrip,
                             onEditFrom: () => _startEdit(_Edit.from),
@@ -2439,6 +2554,7 @@ class _ChargeTabState extends State<ChargeTab> {
                               _drive();
                             },
                             onSwap: _swap,
+                            onMove: _movePoint,
                             onAddStop: _via.length >= _maxStops
                                 ? null
                                 : () => _startEdit(_Edit.newStop),
@@ -2552,6 +2668,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _closeDrawer();
     } else if (_pickedStation != null) {
       _clearPick();
+      if (_dest == null) _goHome();
     } else if (_dest != null) {
       _exitTrip();
     }
@@ -2723,9 +2840,13 @@ class _ChargeTabState extends State<ChargeTab> {
   Widget _drawer() {
     final bool trip = _dest != null;
     final bool way = trip && _placeTab == 1;
-    final List<NearItem> items = !trip
-        ? _nearItems()
-        : (way ? _alongRoute() : _nearDest());
+    final ({List<NearItem> items, double? closestKm}) near = trip
+        ? (items: way ? _alongRoute() : _nearDest(), closestKm: null)
+        : _nearItems();
+    final List<NearItem> items = near.items;
+    final String count = near.closestKm != null
+        ? 'Closest is ${fmtKm(near.closestKm!)} away'
+        : ChargeSheet.countLabel(items, _stations.length, _listLimit);
     final bool loading =
         _origin == null || (_stationsLoading && items.isEmpty);
     return ChargeDrawer(
@@ -2740,23 +2861,18 @@ class _ChargeTabState extends State<ChargeTab> {
             ? 'Finding chargers…'
             : (_stationsError && items.isEmpty
                   ? "Couldn't load. Open to try again."
-                  : ChargeSheet.countLabel(
-                      items,
-                      _stations.length,
-                      _listLimit,
-                    )),
-        placeTitle: trip ? _dest!.label : null,
-        placeSummary: _routeSummary,
+                  : count),
+        eta: trip ? _eta : null,
         onStart: trip ? _startNavigation : null,
       ),
       builder: (sc) {
         _sheetScroll = sc;
-        return _sheet(sc, items);
+        return _sheet(sc, items, count);
       },
     );
   }
 
-  Widget _sheet(ScrollController sc, List<NearItem> items) {
+  Widget _sheet(ScrollController sc, List<NearItem> items, String count) {
     final bool trip = _dest != null;
     final bool way = trip && _placeTab == 1;
     final StationHit? picked = _pickedStation;
@@ -2770,8 +2886,7 @@ class _ChargeTabState extends State<ChargeTab> {
       hasOrigin: _origin != null,
       stationsLoading: _stationsLoading,
       stationsError: _stationsError,
-      stationCount: _stations.length,
-      listLimit: _listLimit,
+      count: count,
       originIsMe: _originIsMe,
       selectedId: _selectedId,
       onModeChanged: (v) => setState(() => _showSaved = v),
@@ -2814,8 +2929,8 @@ class _ChargeTabState extends State<ChargeTab> {
                   ? () => _toggleStop(picked)
                   : null,
             ),
-      placeTitle: trip ? _dest!.label : null,
-      placeSummary: _routeSummary,
+      eta: trip ? _eta : null,
+      routeReady: _route != null,
       onStart: trip ? _startNavigation : null,
       placeTab: _placeTab,
       onPlaceTab: (t) {
