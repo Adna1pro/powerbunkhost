@@ -29,6 +29,8 @@ Set<Marker> buildChargeMarkers({
   required Map<int, BitmapDescriptor> clusterIcons,
   required ValueChanged<MapCluster> onClusterTap,
   required PickedPlace? picked,
+  // Trip stops that are places, not chargers, with their numbered pin.
+  List<(LatLng, BitmapDescriptor)> placeStops = const [],
   required LatLng? me,
   required BitmapDescriptor? meIcon,
   required double? heading,
@@ -77,6 +79,14 @@ Set<Marker> buildChargeMarkers({
         markerId: const MarkerId('picked'),
         position: picked.pos,
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      ),
+    for (final (int i, (LatLng pos, BitmapDescriptor icon))
+        in placeStops.indexed)
+      Marker(
+        markerId: MarkerId('stop_$i'),
+        position: pos,
+        icon: icon,
+        anchor: kPinAnchor,
       ),
     if (me != null && meIcon != null)
       Marker(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powerbunkhost/features/charge/charge_drawer.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
+import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
 
 /// The Charge tab's drawer is either closed (the map) or full screen.
@@ -133,8 +134,12 @@ void main() {
                 barBottom: 100,
                 peek: ChargeSheetPeek(
                   subtitle: '20 in view',
-                  placeTitle: trip ? 'Phoenix Marketcity Velachery' : null,
-                  placeSummary: '32 min · 12 km · 2 stops',
+                  eta: trip
+                      ? const TripEta(
+                          '5 h 32 min',
+                          'Arrive Tue 6:40 PM · 312 km',
+                        )
+                      : null,
                   onStart: () {},
                 ),
                 builder: (sc) => ListView(controller: sc),
