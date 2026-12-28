@@ -12,22 +12,31 @@ List<String> wantedConnectors(Charger c) {
   return c.conn;
 }
 
-/// Keeps guns in step with the chosen connectors.
+/// Keeps guns in step with the chosen connectors: every connector has at
+/// least one gun, and none is left for a connector that was taken away.
 Charger withSyncedGuns(Charger c) {
   final List<String> w = wantedConnectors(c);
   if (w.isEmpty) return c.guns.isEmpty ? c : c.copyWith(guns: const <Gun>[]);
-  final List<Gun> keep =
-  c.guns.where((g) => w.contains(g.connector)).toList();
-  if (keep.isEmpty) {
-    for (final String x in w) {
-      final String? id = nextGunId(keep);
-      if (id == null) break;
-      keep.add(Gun(id: id, connector: x));
+  final List<Gun> keep = c.guns.where((g) => w.contains(g.connector)).toList();
+  for (final String x in w) {
+    if (keep.any((g) => g.connector == x)) continue;
+    if (keep.length >= maxGuns) {
+      // Make room: drop the last gun of a connector that has several.
+      final int spare = keep.lastIndexWhere(
+        (g) => keep.where((o) => o.connector == g.connector).length > 1,
+      );
+      if (spare < 0) break;
+      keep.removeAt(spare);
     }
+    keep.add(Gun(id: nextGunId(keep)!, connector: x));
   }
   keep.sort((a, b) => a.id.compareTo(b.id));
   return c.copyWith(guns: keep);
 }
+
+/// How many guns this charger has with [connector].
+int gunsOf(Charger c, String connector) =>
+    c.guns.where((g) => g.connector == connector).length;
 
 /// The serial is optional for sockets and when the host picked "I don't
 /// know my connector" (they may not have the label at hand). (H2)
@@ -44,11 +53,11 @@ String? gunsAndSerialMissing(Charger c) {
       (c.guns.isNotEmpty && c.guns.length <= maxGuns);
   if (!gunsOk) {
     return c.guns.isEmpty
-        ? 'Add at least one gun to continue.'
-        : 'Up to $maxGuns guns per charger.';
+        ? 'Add at least one cable.'
+        : 'A charger can have up to $maxGuns cables.';
   }
   if (serialRequired(c) && c.serial.trim().length < 3) {
-    return 'Enter the serial number from the charger label (3+ characters).';
+    return 'Add the serial number, at least 3 characters.';
   }
   return null;
 }
@@ -59,52 +68,34 @@ String gunConnectorLabel(Charger c, Gun g) {
     'type2': 'Type 2',
     'ccs2': 'CCS2',
     'chademo': 'CHAdeMO',
-    'gbt': 'GB/T DC',
+    'gbt': 'GB/T',
     'socket': 'Socket',
   };
   if (g.connector == 'other') {
     final String o = c.otherConnector.trim();
-    return o.isEmpty ? 'Other' : 'Other: $o';
+    return o.isEmpty ? 'Your plug' : o;
   }
   return names[g.connector] ?? g.connector;
 }
 
 extension GunActions on RegistrationController {
-  void addGun(int i) => editCharger(i, (c) {
-    final List<String> w = wantedConnectors(c);
+  void addGunOf(int i, String connector) => editCharger(i, (c) {
     final String? id = nextGunId(c.guns);
-    if (w.isEmpty || id == null) return c;
-    final String conn = w.firstWhere(
-            (x) => !c.guns.any((g) => g.connector == x),
-        orElse: () => w.first);
-    return c.copyWith(guns: [...c.guns, Gun(id: id, connector: conn)]);
+    if (id == null || !wantedConnectors(c).contains(connector)) return c;
+    return c.copyWith(
+      guns: [
+        ...c.guns,
+        Gun(id: id, connector: connector),
+      ],
+    );
   });
 
-  /// Only a gun that shares its connector with another gun can be removed.
-  void removeGun(int i, String id) => editCharger(i, (c) {
-    final Gun g = c.guns.firstWhere((x) => x.id == id,
-        orElse: () => const Gun(id: '', connector: ''));
-    if (g.id.isEmpty ||
-        c.guns.where((x) => x.connector == g.connector).length < 2) {
-      return c;
-    }
-    return c.copyWith(guns: c.guns.where((x) => x.id != id).toList());
+  /// Every connector keeps at least one gun.
+  void removeGunOf(int i, String connector) => editCharger(i, (c) {
+    if (gunsOf(c, connector) < 2) return c;
+    final Gun last = c.guns.lastWhere((g) => g.connector == connector);
+    return c.copyWith(guns: c.guns.where((g) => g.id != last.id).toList());
   });
-
-  void setGunConnector(int i, String id, String connector) =>
-      editCharger(i, (c) => wantedConnectors(c).contains(connector)
-          ? c.copyWith(guns: [
-        for (final g in c.guns)
-          g.id == id ? g.copyWith(connector: connector) : g
-      ])
-          : c);
-
-  void toggleGunService(int i, String id) => editCharger(
-      i,
-          (c) => c.copyWith(guns: [
-        for (final g in c.guns)
-          g.id == id ? g.copyWith(inService: !g.inService) : g
-      ]));
 
   void setSerial(int i, String v) =>
       editCharger(i, (c) => c.copyWith(serial: v));

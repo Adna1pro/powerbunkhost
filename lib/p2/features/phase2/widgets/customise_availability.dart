@@ -1,6 +1,7 @@
 // lib/features/phase2/widgets/customise_availability.dart
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../state/registration_controller.dart';
@@ -18,7 +19,7 @@ class CustomiseList extends ConsumerWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 24),
-      Text('Per-charger schedule', style: avText(16, weight: FontWeight.w600)),
+      Text('Different hours for one charger?', style: avText(18, weight: FontWeight.w600)),
       const SizedBox(height: 12),
       for (var i = 0; i < reg.chargers.length; i++) ...[
         Container(
@@ -31,17 +32,17 @@ class CustomiseList extends ConsumerWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Charger ${i + 1} · ${chargerTypeLabel(reg.chargers[i])}',
-                style: avText(14, weight: FontWeight.w500)),
+                style: avText(16, weight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text(
               reg.chargers[i].override == null
-                  ? 'Uses common schedule'
+                  ? 'Same hours as above'
                   : availSummary(reg.chargers[i].override!),
-              style: avText(12, color: avMuted),
+              style: avText(14.5, color: avMuted),
             ),
             const SizedBox(height: 4),
             TextButton(
-              child: Text('Customise availability', style: avText(13, color: avPurple, weight: FontWeight.w500)),
+              child: Text('Change its hours', style: avText(15, color: avPurple, weight: FontWeight.w500)),
               onPressed: () => _open(context, ref, i),
             ),
           ]),
@@ -62,7 +63,7 @@ class CustomiseList extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context, isScrollControlled: true, backgroundColor: PbColors.sheet,
       builder: (context) => SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('Customise availability', style: avText(20, weight: FontWeight.w600)), const SizedBox(height: 20),
+        Text('Hours of this charger', style: avText(24, weight: FontWeight.w600)), const SizedBox(height: 20),
         _OverrideSheet(
           start: start,
           allowed: allowed,
@@ -102,17 +103,16 @@ class _OverrideSheetState extends State<_OverrideSheet> {
         onChanged: (a) => setState(() => draft = a.copyWith(mode: AvMode.set)),
       ),
       const SizedBox(height: 20),
-      AvailabilityAction(
+      PbButton(
         label: 'Save',
-        enabled: draft.valid,
-        onPressed: () {
+        onPressed: !draft.valid ? null : () {
           widget.onSave(draft);
           Navigator.pop(context);
         },
       ),
       const SizedBox(height: 4),
       TextButton(
-        child: Text('Use common schedule', style: avText(13, color: avPurple, weight: FontWeight.w500)),
+        child: Text('Use the same hours', style: avText(15, color: avPurple, weight: FontWeight.w500)),
         onPressed: () {
           widget.onClear();
           Navigator.pop(context);

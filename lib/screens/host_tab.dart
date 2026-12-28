@@ -5,7 +5,6 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/home_data.dart';
-import 'package:powerbunkhost/screens/my_chargers_screen.dart';
 import 'package:powerbunkhost/widgets/charger_card.dart';
 import 'package:powerbunkhost/widgets/host_requests.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
@@ -16,10 +15,10 @@ import 'package:powerbunkhost/widgets/pb_footer.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
-import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 import 'package:powerbunkhost/widgets/pb_motion.dart';
 
-/// Host tab: a one-line status banner, charger chips and a small dashboard.
+/// Host tab: the host's chargers (all of them, or the one picked with a
+/// chip), then a small dashboard.
 class HostTab extends StatefulWidget {
   const HostTab({
     super.key,
@@ -75,8 +74,6 @@ class _HostTabState extends State<HostTab> {
   }
 
   HomeData get data => widget.data;
-
-  static const int _maxChips = 3;
 
   /// "Home Socket 2". If two chargers would share a label, add the place.
   String _chipLabel(Charger c) {
@@ -149,56 +146,49 @@ class _HostTabState extends State<HostTab> {
   Charger? get _selected =>
       data.chargers.where((c) => c.id == _selectedId).firstOrNull;
 
-  void _openAll() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MyChargersScreen(
-          chargers: data.chargers,
-          firstName: data.firstName,
-          onEdit: widget.onEdit,
-          onShowOnMap: widget.onShowOnMap,
-          onDetails: widget.onDetails,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bool showFab = !data.loading && !data.hasError && !data.isEmpty;
+    final bool hasChargers = !data.loading && !data.hasError && !data.isEmpty;
 
     return SafeArea(
       bottom: false,
-      child: Stack(
-        fit: StackFit.expand,
+      child: Column(
         children: [
-          Column(
-            children: [
-              _header(),
-              Expanded(child: _body()),
-              if (!showFab)
-                PbFooter(
-                  child: PbButton(
-                    label: 'List my charging space',
-                    icon: LucideIcons.plus300,
-                    gradient: true,
-                    onPressed: data.loading || data.hasError
-                        ? null
-                        : widget.onAdd,
-                  ),
-                ),
-            ],
-          ),
-          if (showFab)
-            Positioned(
-              right: 24,
-              bottom: 20,
-              child: _AddButton(onTap: widget.onAdd),
+          _header(),
+          if (hasChargers) _titleRow(),
+          Expanded(child: _body()),
+          if (!hasChargers)
+            PbFooter(
+              child: PbButton(
+                label: 'List my charging space',
+                icon: LucideIcons.plus300,
+                gradient: true,
+                onPressed: data.loading || data.hasError ? null : widget.onAdd,
+              ),
             ),
         ],
       ),
     );
   }
+
+  /// Stays put while the list scrolls under it, so Add is in view on every
+  /// phone and never covers a charger.
+  Widget _titleRow() => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 14),
+    child: Row(
+      children: [
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('Your chargers', style: PbText.h1),
+          ),
+        ),
+        const SizedBox(width: 12),
+        _AddButton(onTap: widget.onAdd),
+      ],
+    ),
+  );
 
   Widget _header() {
     return Padding(
@@ -275,25 +265,22 @@ class _HostTabState extends State<HostTab> {
     }
 
     final List<Charger> all = data.chargers;
-    final int total = all.length;
     final int live = all.where(_isLive).length;
     final Charger? sel = _selected;
+    final List<Charger> shown = sel != null ? [sel] : all;
+    // Views, requests and prices only exist for live chargers.
     final List<Charger> scope = sel != null
         ? [sel]
         : all.where(_isLive).toList();
 
-    // First few chargers as chips; keep the selected one visible.
-    final List<Charger> visible = all.take(_maxChips).toList();
-    if (sel != null && !visible.any((c) => c.id == sel.id)) {
-      visible[_maxChips - 1] = sel;
-    }
-    final int hidden = total - visible.length;
-
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 110),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        28 + MediaQuery.of(context).padding.bottom,
+      ),
       children: [
-        Text('Your chargers', style: PbText.h1),
-        const SizedBox(height: 16),
         // Requests first: they are the only thing here that can't wait.
         for (final ChargeRequest r in data.openRequests) ...[
           HostRequestTile(
@@ -302,55 +289,59 @@ class _HostTabState extends State<HostTab> {
           ),
           const SizedBox(height: 10),
         ],
-        _AcceptingSwitch(
-          on: data.accepting,
-          live: live,
-          onChanged: widget.onAccepting,
-        ),
-        const SizedBox(height: 10),
-        _Banner(live: live, total: total, onTap: _openAll),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _Chip(
-                label: 'All',
-                selected: sel == null,
-                onTap: () => setState(() => _selectedId = null),
-              ),
-              for (final Charger c in visible) ...[
-                const SizedBox(width: 8),
+        if (live > 0) ...[
+          _AcceptingSwitch(on: data.accepting, onChanged: widget.onAccepting),
+          const SizedBox(height: 14),
+        ],
+        if (all.length > 1) ...[
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              children: [
                 _Chip(
-                  label: _chipLabel(c),
-                  dot: _isLive(c) ? _Dot.filled : _Dot.hollow,
-                  selected: sel?.id == c.id,
-                  onTap: () => setState(() => _selectedId = c.id),
+                  label: 'All',
+                  selected: sel == null,
+                  onTap: () => setState(() => _selectedId = null),
                 ),
+                for (final Charger c in all) ...[
+                  const SizedBox(width: 8),
+                  _Chip(
+                    label: _chipLabel(c),
+                    selected: sel?.id == c.id,
+                    onTap: () => setState(() => _selectedId = c.id),
+                  ),
+                ],
               ],
-              if (hidden > 0) ...[
-                const SizedBox(width: 8),
-                _Chip(label: '+$hidden', selected: false, onTap: _openAll),
-              ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 22),
+          const SizedBox(height: 14),
+        ],
+        for (final Charger c in shown) ...[
+          ChargerCard(
+            key: ValueKey(c.id),
+            charger: c,
+            name: c.displayName(data.firstName),
+            address: c.addressTitle.isNotEmpty
+                ? c.addressTitle
+                : c.addressSubtitle,
+            onTap: () => widget.onEdit(c),
+            onMap: () => widget.onShowOnMap(c),
+            onDetails: () => widget.onDetails(c),
+          ),
+          const SizedBox(height: 14),
+        ],
+        const SizedBox(height: 6),
         Text(
-          sel == null ? 'Overview · live chargers' : 'This charger',
-          style: TextStyle(
-            fontFamily: PbText.family,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: PbColors.muted,
-          ),
+          shown.length > 1 ? 'All together' : 'This charger',
+          style: PbText.input.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: _Stat(value: '${scope.length}', label: 'Chargers'),
+              child: _Stat(value: '${shown.length}', label: 'Chargers'),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -362,13 +353,11 @@ class _HostTabState extends State<HostTab> {
             ),
           ],
         ),
-        // Day one: 3 tiles and the next step. The rest show once a
-        // charger is live, instead of ten zeros. (H6)
+        // The rest show once a charger is live, instead of ten zeros. (H6)
         if (live == 0) ...[
           const SizedBox(height: 12),
           Text(
-            'Next step: add your charger details and submit them. Views, '
-            'requests and earnings show here once a charger is live.',
+            'Views, requests and earnings show here once a charger is live.',
             style: PbText.bodySmall,
           ),
         ] else ...[
@@ -429,35 +418,20 @@ class _HostTabState extends State<HostTab> {
             style: PbText.bodySmall,
           ),
         ],
-        if (sel != null) ...[
-          const SizedBox(height: 22),
-          ChargerCard(
-            key: ValueKey(sel.id),
-            charger: sel,
-            name: sel.displayName(data.firstName),
-            address: sel.addressTitle.isNotEmpty
-                ? sel.addressTitle
-                : sel.addressSubtitle,
-            onTap: () => widget.onEdit(sel),
-            onMap: () => widget.onShowOnMap(sel),
-            onDetails: () => widget.onDetails(sel),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Host switch: drivers can send requests to the live chargers.
+/// Host switch: drivers can send requests to the live chargers. Shown once
+/// a charger is live.
 class _AcceptingSwitch extends StatelessWidget {
   const _AcceptingSwitch({
     required this.on,
-    required this.live,
     required this.onChanged,
   });
 
   final bool on;
-  final int live;
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -485,9 +459,7 @@ class _AcceptingSwitch extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  live == 0
-                      ? 'Turns on when a charger is live'
-                      : on
+                  on
                       ? 'Drivers can request your free chargers'
                       : 'Paused: drivers see "Not taking requests"',
                   style: PbText.bodySmall.copyWith(fontSize: 13),
@@ -495,10 +467,9 @@ class _AcceptingSwitch extends StatelessWidget {
               ],
             ),
           ),
-          // Off and disabled until a charger is live. (H4)
           Switch(
-            value: live > 0 && on,
-            onChanged: live == 0 ? null : onChanged,
+            value: on,
+            onChanged: onChanged,
             thumbColor: WidgetStateProperty.resolveWith(
               (s) => s.contains(WidgetState.selected)
                   ? PbColors.onBrand
@@ -517,71 +488,16 @@ class _AcceptingSwitch extends StatelessWidget {
   }
 }
 
-/// One line: "3 of 5 chargers live". Tap to open My chargers.
-class _Banner extends StatelessWidget {
-  const _Banner({required this.live, required this.total, required this.onTap});
-
-  final int live;
-  final int total;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final String text = total == 1
-        ? (live == 1 ? 'Your charger is live' : 'Your charger is not live yet')
-        : (live == total
-              ? 'All $total chargers live'
-              : '$live of $total chargers live');
-    return Semantics(
-      button: true,
-      child: PbTapCard(
-        onTap: onTap,
-        radius: PbRadii.row,
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        builder: (context, lit, pressed) => Row(
-          children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: live > 0 ? PbColors.freeDot : PbColors.faint,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: PbColors.ink,
-                ),
-              ),
-            ),
-            PbArrow(pressed: pressed),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-enum _Dot { none, filled, hollow }
-
 class _Chip extends StatelessWidget {
   const _Chip({
     required this.label,
     required this.selected,
     required this.onTap,
-    this.dot = _Dot.none,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final _Dot dot;
 
   @override
   Widget build(BuildContext context) {
@@ -599,18 +515,6 @@ class _Chip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (dot != _Dot.none) ...[
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: dot == _Dot.filled ? fg : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: fg, width: 1.3),
-                ),
-              ),
-              const SizedBox(width: 7),
-            ],
             Text(
               label,
               style: TextStyle(
@@ -687,23 +591,25 @@ class _AddButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Add a charger',
+      excludeSemantics: true,
+      onTap: onTap,
       child: PbPressable(
         onTap: onTap,
         child: Container(
-          width: 58,
-          height: 58,
+          height: 46,
+          padding: const EdgeInsets.fromLTRB(14, 0, 18, 0),
           decoration: BoxDecoration(
             color: PbColors.brand,
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x33000000),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
+            borderRadius: BorderRadius.circular(PbRadii.button),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.plus300, size: 19, color: PbColors.onBrand),
+              const SizedBox(width: 6),
+              Text('Add', style: PbText.button.copyWith(fontSize: 16)),
             ],
           ),
-          child: Icon(LucideIcons.plus300, size: 26, color: PbColors.onBrand),
         ),
       ),
     );

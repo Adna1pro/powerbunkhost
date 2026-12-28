@@ -1,30 +1,78 @@
 import 'package:flutter/material.dart';
-import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../models/models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_footer.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
 import '../router.dart';
-import '../state/registration_controller.dart';
-import '../widgets/availability_editor.dart';
 
+/// Shown only after the answers were saved on the server.
 class DoneScreen extends ConsumerWidget {
   const DoneScreen({super.key});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final submitted = ref.watch(regProvider).status == RegStatus.finalReview;
-    return Scaffold(backgroundColor: PbColors.sheet, body: SafeArea(child: Column(children: [
-      SizedBox(height: 56, child: Center(child: Text('Powerbunk', style: avText(20, weight: FontWeight.w600)))),
-      Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(children: [
-        Container(width: 120, height: 120, decoration: BoxDecoration(color: avTint, shape: BoxShape.circle), alignment: Alignment.center, child: CircleAvatar(radius: 43, backgroundColor: avPurple, child: Icon(submitted ? Icons.check_rounded : Icons.info_outline, color: PbColors.onBrand, size: 48))),
-        const SizedBox(height: 28), Text(submitted ? 'You’re all set!' : 'Submission status', textAlign: TextAlign.center, style: avText(26, weight: FontWeight.w600)), const SizedBox(height: 10),
-        Text(submitted ? 'Your registration has been marked for verification.' : 'Your registration is not currently pending verification.', textAlign: TextAlign.center, style: avText(14, color: avMuted)), const SizedBox(height: 28),
-        if (submitted) Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: avTint, borderRadius: BorderRadius.circular(12)), child: Column(children: [
-          _item(Icons.schedule, 'In review', 'Powerbunk is checking the details. Your charger goes Live once it is approved.'), Divider(height: 26, color: avBorder),
-          _item(Icons.notifications_none, 'Approval updates', 'Check your registration status for approval updates.'),
-        ])),
-      ])))),
-      Padding(padding: const EdgeInsets.fromLTRB(18,10,18,16), child: AvailabilityAction(label: submitted ? 'Back to my chargers' : 'Back to review', onPressed: () => submitted ? ref.read(exitProvider)() : context.go('/review'))),
-    ])));
-  }
-  Widget _item(IconData icon, String title, String subtitle) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: avPurple), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: avText(14, weight: FontWeight.w600)), const SizedBox(height: 4), Text(subtitle, style: avText(12, color: avMuted))]))]);
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    backgroundColor: PbColors.cream,
+    body: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(PbSpace.screenH),
+                child: Column(
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(
+                        begin: pbReduceMotion(context) ? 1 : 0.6,
+                        end: 1,
+                      ),
+                      duration: PbMotion.sheet,
+                      curve: Curves.easeOutBack,
+                      builder: (_, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          color: PbColors.mintTint,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          LucideIcons.check300,
+                          size: 52,
+                          color: PbColors.mintInk,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      "Sent! You're all done",
+                      textAlign: TextAlign.center,
+                      style: PbText.h1,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "We're checking your details now. You'll see a "
+                      'notification in the app when your charger is live.',
+                      textAlign: TextAlign.center,
+                      style: PbText.body,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          PbFooter(
+            child: PbButton(
+              label: 'Back to my chargers',
+              onPressed: ref.read(exitProvider),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

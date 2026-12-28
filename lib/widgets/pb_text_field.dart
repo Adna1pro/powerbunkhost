@@ -17,6 +17,7 @@ class PbTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
     this.autofocus = false,
     this.height = PbSpace.inputHeight,
     this.margin = EdgeInsets.zero,
@@ -38,6 +39,7 @@ class PbTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
   final bool autofocus;
   final double height;
   final EdgeInsetsGeometry margin;
@@ -118,6 +120,7 @@ class _PbTextFieldState extends State<PbTextField> {
                 onChanged: widget.onChanged,
                 onSubmitted: widget.onSubmitted,
                 textInputAction: widget.textInputAction,
+                textCapitalization: widget.textCapitalization,
                 cursorColor: PbColors.blue,
                 style: PbText.input.copyWith(
                   fontSize: 19,

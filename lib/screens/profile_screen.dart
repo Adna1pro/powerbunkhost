@@ -20,6 +20,7 @@ import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
 import 'package:powerbunkhost/screens/green_impact_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 import 'package:powerbunkhost/widgets/pb_slide_tabs.dart';
 import 'package:powerbunkhost/widgets/pb_tap_card.dart';
@@ -218,10 +219,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _openHost() {
+  /// Driver / Host: that side opens straight away, and next time too.
+  Future<void> _switchSide(HomeTab side) async {
     final OnboardingState s = context.read<OnboardingState>();
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    s.setTab(HomeTab.host);
+    if (s.tab == side) {
+      s.switchTo(side); // already there: only remember it
+      return;
+    }
+    s.switchTo(side);
+    // Let the thumb finish sliding, then show the side that was picked.
+    if (!pbReduceMotion(context)) {
+      await Future<void>.delayed(const Duration(milliseconds: 260));
+    }
+    _closeToRoot();
   }
 
   Future<void> _becomeHost() async {
@@ -502,6 +512,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (_, __) => _Avatar(photoUrl: _photoUrl, name: _name.text),
         ),
       ),
+      const SizedBox(height: 24),
+      SideSwitch(onChanged: _switchSide),
       const SizedBox(height: 28),
       const _Section('Account'),
       const _Label('Phone number'),
@@ -572,20 +584,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
       const SizedBox(height: 28),
-      const _Section('Hosting'),
-      PbMenuCard(
-        icon: LucideIcons.plugZap300,
-        label: 'Host dashboard',
-        detail: 'Chargers, requests and earnings',
-        onTap: _openHost,
-      ),
-      const SizedBox(height: 28),
       const _Section('Preferences'),
       const _Label('Appearance'),
       const ThemePicker(),
-      const SizedBox(height: 20),
-      const _Label('Open the app on'),
-      const _DefaultTabPicker(),
       const SizedBox(height: 28),
       const _Section('Help'),
       PbMenuCard(
@@ -961,24 +962,46 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   }
 }
 
-/// Which tab the app opens on.
-class _DefaultTabPicker extends StatelessWidget {
-  const _DefaultTabPicker();
+/// "I'm using Powerbunk as a Driver / Host": shows the side the app is on
+/// now. Tapping the other one switches to it.
+class SideSwitch extends StatelessWidget {
+  const SideSwitch({super.key, required this.onChanged});
+
+  final ValueChanged<HomeTab> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final HomeTab current = context.select<OnboardingState, HomeTab>(
-      (s) => s.defaultTab,
-    );
-    return PbSlideTabs(
-      index: current == HomeTab.charge ? 0 : 1,
-      onChanged: (i) => context.read<OnboardingState>().setDefaultTab(
-        i == 0 ? HomeTab.charge : HomeTab.host,
+    final HomeTab now = context.select<OnboardingState, HomeTab>((s) => s.tab);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(PbRadii.row),
+        boxShadow: PbColors.cardShadow,
       ),
-      tabs: const [
-        PbSlideTab('Map', icon: LucideIcons.map300),
-        PbSlideTab('Host', icon: LucideIcons.plugZap300),
-      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text("I'm using Powerbunk as a", style: PbText.cardTitle),
+          const SizedBox(height: 14),
+          PbSlideTabs(
+            index: now == HomeTab.charge ? 0 : 1,
+            onChanged: (i) =>
+                onChanged(i == 0 ? HomeTab.charge : HomeTab.host),
+            tabs: const [
+              PbSlideTab('Driver', icon: LucideIcons.car300),
+              PbSlideTab('Host', icon: LucideIcons.plugZap300),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Tap to switch. That side opens straight away, and the app '
+            'starts there next time.',
+            style: PbText.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }

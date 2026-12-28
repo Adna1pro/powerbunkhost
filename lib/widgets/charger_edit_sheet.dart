@@ -204,23 +204,25 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                             ),
                           ),
                         ),
-                        PbPressable(
-                          onTap: _deleting ? null : _change,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Text('Change', style: PbText.link),
+                        // A closed charger can only be reopened by the team.
+                        if (c.canChange)
+                          PbPressable(
+                            onTap: _deleting ? null : _change,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Text('Change', style: PbText.link),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     _InfoRow(label: 'Type', value: c.kind.label),
                     _InfoRow(label: 'Status', value: c.statusLabel),
                     _InfoRow(
-                      label: 'Property',
+                      label: 'Place',
                       value: c.property == 'commercial'
-                          ? 'Commercial host'
-                          : 'Individual host',
+                          ? 'Business'
+                          : 'Home',
                     ),
                     _InfoRow(
                       label: 'Location',

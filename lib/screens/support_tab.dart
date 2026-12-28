@@ -43,7 +43,7 @@ class SupportTab extends StatelessWidget {
     ('How do I rename a charger?',
         'Open the Host tab and tap the charger. Type a new name and it saves by itself. Leave it empty to go back to the automatic name.'),
     ('How do I change a charger\'s type or location?',
-        'Tap the charger, then tap Change next to Charger details. You will go through the same steps as when you listed it, already filled in.'),
+        'Tap the charger, then tap Change next to Charger details. You will go through the same steps as when you added it. If you pick another kind of place or charger, the details start empty. Then we check it again.'),
     ('How do I delete a charger?',
         'Tap the charger and choose Delete charger at the bottom of the sheet.'),
     ('How do I log out or delete my account?',

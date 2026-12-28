@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
+import 'package:powerbunkhost/widgets/pb_tip.dart';
 import 'package:powerbunkhost/widgets/selection_card.dart';
 import 'package:provider/provider.dart';
 
@@ -15,8 +16,8 @@ class PropertyScreen extends StatelessWidget {
 
     return PbScreenLayout(
       step: 1,
-      title: 'What type of property do you have?',
-      description: 'Choose the option that best describes your space.',
+      title: 'Home or business?',
+      description: 'Where is this charger?',
       onBack: s.back,
       ctaVisible: s.property != null,
       cta: PbButton(
@@ -29,20 +30,28 @@ class PropertyScreen extends StatelessWidget {
           SelectionCard(
             imageAsset: 'assets/house.jpg',
             imageAlignment: const Alignment(0, 0.1),
-            title: 'Individual Host',
-            description:
-            'List your home charger and earn from your parking space.',
+            title: 'Home',
+            description: 'Your house or your own parking spot',
             selected: s.property == PropertyType.individual,
             onTap: () => s.selectProperty(PropertyType.individual),
           ),
           SelectionCard(
             imageAsset: 'assets/restaurant.jpg',
-            title: 'Commercial Host',
-            description:
-            'List chargers at your business, restaurant or property.',
+            title: 'Business',
+            description: 'A shop, restaurant, office or other place',
             selected: s.property == PropertyType.commercial,
             onTap: () => s.selectProperty(PropertyType.commercial),
           ),
+          if (s.propertyChanged) ...[
+            const SizedBox(height: 16),
+            PbTip(
+              s.property == PropertyType.commercial
+                  ? "This was a home charger. We'll ask for the price, hours, "
+                        'photos and place details again.'
+                  : "This was a business charger. We'll ask for the price, "
+                        'hours, photos and place details again.',
+            ),
+          ],
         ],
       ),
     );

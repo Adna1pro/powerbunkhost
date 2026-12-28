@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/models/charger_change.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
 
 /// All reading and writing of users/{uid}/chargers lives here.
@@ -100,55 +101,96 @@ class ChargerRepository {
     return charger;
   }
 
-  /// Changes type, property and location of an existing charger.
-  /// Keeps its custom name and its position in the list (createdAt).
-  /// The automatic number (seq) is recomputed only if the kind or the
-  /// locality changed. A new location or type sends the charger back to
-  /// "under review" so the team checks it again.
-  Future<void> updateCharger(
+  /// Saves the first half of a change (type, property, location) and
+  /// prepares the second half (Phase 2). Returns the charger with the new
+  /// basics, ready to open Phase 2 with.
+  ///
+  /// A charger that was already sent keeps its current details, so drivers
+  /// see no half-finished change: the new answers wait in "draft" until
+  /// [submitChange]. One that was never sent is simply updated.
+  Future<Charger> startChange(
     String uid,
-    String chargerId, {
-    required ChargerKind kind,
-    required String property,
-    required double lat,
-    required double lng,
-    required String addressTitle,
-    required String addressSubtitle,
-    required String locality,
-  }) async {
+    String chargerId,
+    ChargerBasics next,
+  ) async {
     final ref = _col(uid).doc(chargerId);
     final snap = await ref.get();
-    if (!snap.exists) {
-      throw StateError('This charger no longer exists.');
+    final Map<String, dynamic>? data = snap.data();
+    if (data == null) throw StateError('This charger no longer exists.');
+    final Charger current = Charger.fromDoc(snap);
+    final Map<String, dynamic>? details = detailsForChange(
+      next: next,
+      currentKind: current.kind,
+      currentProperty: current.property,
+      details: data['details'],
+      draft: data['draft'],
+    );
+
+    if (current.isSubmitted) {
+      await ref.update({
+        'draft': {...next.toMap(), if (details != null) 'details': details},
+      });
+    } else {
+      final bool critical =
+          current.kind != next.kind ||
+          (current.lat - next.lat).abs() > 1e-6 ||
+          (current.lng - next.lng).abs() > 1e-6;
+      await ref.update({
+        ...next.toMap(),
+        'seq': await _seqFor(uid, current, next),
+        'details': details ?? <String, dynamic>{},
+        if (critical && current.status != Charger.underReview)
+          'status': Charger.underReview,
+      });
     }
-    final current = Charger.fromDoc(snap);
+    return current.withBasics(next);
+  }
 
-    int seq = current.seq;
-    final bool changed =
-        current.kind != kind ||
-        current.locality.toLowerCase() != locality.toLowerCase();
-    if (changed) {
-      seq = await _nextSeq(uid, kind, locality, exceptId: chargerId);
-    }
+  /// The automatic number changes only with the kind or the locality.
+  Future<int> _seqFor(String uid, Charger current, ChargerBasics next) async =>
+      current.kind != next.kind ||
+          current.locality.toLowerCase() != next.locality.toLowerCase()
+      ? _nextSeq(uid, next.kind, next.locality, exceptId: current.id)
+      : current.seq;
 
-    final bool critical =
-        current.kind != kind ||
-        (current.lat - lat).abs() > 1e-6 ||
-        (current.lng - lng).abs() > 1e-6;
-    final bool backToReview = critical && current.status != Charger.underReview;
+  /// Phase 2 answers of a change that is not sent yet (null = none).
+  Future<Map<String, dynamic>?> loadChangeDetails(String uid, String id) async {
+    final Object? draft = (await _col(uid).doc(id).get()).data()?['draft'];
+    final Object? d = draft is Map ? draft['details'] : null;
+    return d is Map && d.isNotEmpty ? Map<String, dynamic>.from(d) : null;
+  }
 
+  Future<void> saveChangeDetails(
+    String uid,
+    String id,
+    Map<String, dynamic> details,
+  ) => _col(uid).doc(id).update({'draft.details': details});
+
+  /// Sends a change: the new basics and details replace the old ones in one
+  /// write, and the charger goes back to review.
+  Future<void> submitChange(
+    String uid,
+    String id,
+    Map<String, dynamic> details,
+  ) async {
+    final ref = _col(uid).doc(id);
+    final snap = await ref.get();
+    final ChargerBasics? next = ChargerBasics.fromMap(snap.data()?['draft']);
+    if (next == null) throw StateError('There is no change to send.');
     await ref.update({
-      'kind': kind.name,
-      'property': property,
-      'lat': lat,
-      'lng': lng,
-      'addressTitle': addressTitle,
-      'addressSubtitle': addressSubtitle,
-      'locality': locality,
-      'seq': seq,
-      if (backToReview) 'status': Charger.underReview,
+      ...next.toMap(),
+      'seq': await _seqFor(uid, Charger.fromDoc(snap), next),
+      'details': details,
+      'detailsVersion': 2,
+      'status': Charger.underReview,
+      'draft': FieldValue.delete(),
+      // So the host is told again when this version is checked.
+      'notifiedStage': FieldValue.delete(),
     });
   }
+
+  Future<void> discardChange(String uid, String id) =>
+      _col(uid).doc(id).update({'draft': FieldValue.delete()});
 
   /// Tells the host (in the app) when the team has moved a charger on, once
   /// per stage. A verified charger also goes live automatically.
@@ -181,7 +223,7 @@ class ChargerRepository {
       ),
       'changesNeeded' => (
         NotifType.changesNeeded,
-        'Changes needed',
+        'Your charger needs a fix',
         note.isEmpty ? 'Please review the details of your $what.' : note,
       ),
       _ => (
