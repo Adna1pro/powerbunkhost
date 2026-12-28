@@ -15,7 +15,6 @@ import 'package:powerbunkhost/p2/phase1_bridge.dart';
 import 'dart:async';
 import 'package:powerbunkhost/p2/phase2_host.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
-import 'package:powerbunkhost/services/firestore_db.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/screens/charge_tab.dart';
 import 'package:powerbunkhost/screens/host_tab.dart';
@@ -229,13 +228,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     data: phase1DataFor(c, _lastPhone),
     registration: c.isSubmitted
         ? ChargerChangeRepository(_repo, _uid, c.id)
-        : FirestoreRegistrationRepository(
-            powerbunkDb()
-                .collection('users')
-                .doc(_uid)
-                .collection('chargers')
-                .doc(c.id),
-          ),
+        : _repo.registrationFor(_uid, c.id),
   );
 
   /// Changing a charger always runs both halves again: property, type and

@@ -13,14 +13,19 @@ class FirestoreRegistrationRepository implements RegistrationRepository {
   @override
   Future<Registration?> load() async {
     final snap = await _doc.get();
-    final d = snap.data()?['details'];
+    return fromCharger(snap.data());
+  }
+
+  /// The answers saved on a charger (its Firestore or API map).
+  static Registration? fromCharger(Map<String, dynamic>? charger) {
+    final d = charger?['details'];
     if (d is! Map || d.isEmpty) return null;
     final r = Registration.fromJson(Map<String, dynamic>.from(d));
     // Reopened after a submit (changes needed, or approved earlier):
     // allow editing and submitting again.
     final bool wasSent =
         r.status == RegStatus.finalReview || r.status == RegStatus.verified;
-    final bool inFinalCheck = snap.data()?['status'] == 'under_review';
+    final bool inFinalCheck = charger?['status'] == 'under_review';
     return wasSent && !inFinalCheck
         ? r.copyWith(status: RegStatus.corrections)
         : r;

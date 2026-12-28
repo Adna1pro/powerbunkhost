@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:powerbunkhost/models/charger_change.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 import 'package:powerbunkhost/models/open_hours.dart';
 
 enum ChargerKind { homeSocket, acCharger, portable, dcFast, evCharger }
@@ -236,9 +237,10 @@ class Charger {
     return '$owner$type$place';
   }
 
-  factory Charger.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
-    final ts = d['createdAt'];
+  factory Charger.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      Charger.fromMap(doc.id, doc.data() ?? {});
+
+  factory Charger.fromMap(String id, Map<String, dynamic> d) {
     final Object? det = d['details'];
     final Map<String, dynamic> dm = det is Map
         ? Map<String, dynamic>.from(det)
@@ -267,7 +269,7 @@ class Charger {
       }
     }
     return Charger(
-      id: doc.id,
+      id: id,
       kind: ChargerKind.values.firstWhere(
         (k) => k.name == d['kind'],
         orElse: () => ChargerKind.evCharger,
@@ -281,7 +283,7 @@ class Charger {
       seq: (d['seq'] as num?)?.toInt() ?? 1,
       photoUrls: List<String>.from(d['photoUrls'] ?? const []),
       customName: d['customName'] as String?,
-      createdAt: ts is Timestamp ? ts.toDate() : null,
+      createdAt: docDate(d['createdAt']),
       status: (d['status'] as String?) ?? underReview,
       detailsVersion: (d['detailsVersion'] as num?)?.toInt() ?? 0,
       live: d['live'] == true,

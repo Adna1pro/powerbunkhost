@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/doc_date.dart';
 
 /// A person who has logged in. Lives at users/{uid}.
 class AppUser {
@@ -40,11 +41,12 @@ class AppUser {
   /// Drives the red "!" badge on the profile icon.
   bool get isProfileComplete => hasName && hasEmail;
 
-  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
-    final ts = d['createdAt'];
+  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      AppUser.fromMap(doc.id, doc.data() ?? {});
+
+  factory AppUser.fromMap(String uid, Map<String, dynamic> d) {
     return AppUser(
-      uid: doc.id,
+      uid: uid,
       phone: (d['phone'] as String?) ?? '',
       name: (d['name'] as String?) ?? '',
       email: (d['email'] as String?) ?? '',
@@ -52,7 +54,7 @@ class AppUser {
       notifyMe: (d['notifyMe'] as bool?) ?? false,
       phoneVerified: (d['phoneVerified'] as bool?) ?? false,
       accepting: (d['accepting'] as bool?) ?? true,
-      createdAt: ts is Timestamp ? ts.toDate() : null,
+      createdAt: docDate(d['createdAt']),
     );
   }
 

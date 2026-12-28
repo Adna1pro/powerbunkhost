@@ -10,6 +10,8 @@ import 'package:powerbunkhost/core/theme_controller.dart';
 import 'package:powerbunkhost/firebase_options.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
+import 'package:powerbunkhost/services/api/api_client.dart';
+import 'package:powerbunkhost/services/api/api_repositories.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/services/demo_otp_service.dart';
@@ -78,8 +80,12 @@ class PowerbunkHostApp extends StatelessWidget {
               : DemoOtpService(),
         ),
         Provider<AuthService>(create: (_) => AuthService()),
-        Provider<UserRepository>(create: (_) => UserRepository()),
-        Provider<ChargerRepository>(create: (_) => ChargerRepository()),
+        Provider<UserRepository>(
+          create: (_) => kUseApi ? ApiUserRepository() : UserRepository(),
+        ),
+        Provider<ChargerRepository>(
+          create: (_) => kUseApi ? ApiChargerRepository() : ChargerRepository(),
+        ),
         Provider<StationRepository>(create: (_) => StationRepository()),
         Provider<StationIndex>(
           create: (_) => StationIndex()..init(),
@@ -89,20 +95,36 @@ class PowerbunkHostApp extends StatelessWidget {
         // EV list for the vehicle pickers: built-in copy first, then the
         // admin-managed list from Firestore.
         Provider<EvCatalogSync>(
-          create: (_) => EvCatalogSync()..init(),
+          create: (_) =>
+              (kUseApi ? ApiEvCatalogSync() : EvCatalogSync())..init(),
           lazy: false,
         ),
-        Provider<SavedRepository>(create: (_) => SavedRepository()),
-        Provider<VehicleRepository>(create: (_) => VehicleRepository()),
-        Provider<SessionRepository>(create: (_) => SessionRepository()),
-        Provider<RequestRepository>(create: (_) => RequestRepository()),
+        Provider<SavedRepository>(
+          create: (_) => kUseApi ? ApiSavedRepository() : SavedRepository(),
+        ),
+        Provider<VehicleRepository>(
+          create: (_) => kUseApi ? ApiVehicleRepository() : VehicleRepository(),
+        ),
+        Provider<SessionRepository>(
+          create: (_) => kUseApi ? ApiSessionRepository() : SessionRepository(),
+        ),
+        Provider<RequestRepository>(
+          create: (_) => kUseApi ? ApiRequestRepository() : RequestRepository(),
+        ),
         Provider<PublicChargerRepository>(
-          create: (_) => PublicChargerRepository(),
+          create: (_) => kUseApi
+              ? ApiPublicChargerRepository()
+              : PublicChargerRepository(),
         ),
         Provider<OcmService>(create: (_) => OcmService()),
         Provider<GoogleEvService>(create: (_) => GoogleEvService()),
-        Provider<EngagementRepository>(create: (_) => EngagementRepository()),
-        Provider<ReportRepository>(create: (_) => ReportRepository()),
+        Provider<EngagementRepository>(
+          create: (_) =>
+              kUseApi ? ApiEngagementRepository() : EngagementRepository(),
+        ),
+        Provider<ReportRepository>(
+          create: (_) => kUseApi ? ApiReportRepository() : ReportRepository(),
+        ),
         Provider<HostRegistrationService>(
           create: (_) => MockHostRegistrationService(),
         ),

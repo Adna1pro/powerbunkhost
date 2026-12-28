@@ -55,6 +55,10 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    Phone ON; add the SHA-256 fingerprints next to the SHA-1s; then build with
    `--dart-define=REAL_OTP=true`. Without the flag the demo code 123456 works.
 
+> **MySQL instead of Firestore:** see `server/README.md`. Builds without
+> `API_BASE_URL` keep using Firebase, so don't set it for a store release
+> until the server is live on https.
+
 ## 1b. After this update (filters, Green impact, icon)
 
 1. Publish the new Firestore rules (adds `users/{uid}/sessions` for logged
