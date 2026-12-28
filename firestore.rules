@@ -689,7 +689,7 @@ service cloud.firestore {
       allow list: if isActiveTeamAdmin();
     }
     // 15b. A person's own logged views, found across all chargers when they
-    // delete their account. Needs the index in firestore.indexes.json.
+    // delete their account.
     match /{path=**}/events/{eventId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
