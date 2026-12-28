@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Address card under the map: tag, title, subtitle and the "Use this location" button.
 /// While [loading] it shows a shimmer skeleton.
@@ -211,8 +212,7 @@ class _NeedsSearch extends StatelessWidget {
         ),
         if (actionLabel != null && onAction != null) ...[
           const SizedBox(height: 14),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          PbPressable(
             onTap: onAction,
             child: Container(
               height: 46,
@@ -261,8 +261,7 @@ class _UseButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       selected: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.card,

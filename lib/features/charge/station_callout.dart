@@ -5,9 +5,10 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Height of the selected pin (tip to top), logical px.
-const double kSelectedPinHeight = 66;
+const double kSelectedPinHeight = 76;
 
 /// Room the map keeps above the selected pin for the callout.
 const double kCalloutRoom = 196;
@@ -116,7 +117,7 @@ class StationCallout extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: good
-                                ? const Color(0xFF16A34A)
+                                ? PbColors.mintInk
                                 : PbColors.muted,
                           ),
                         ),
@@ -170,7 +171,8 @@ class StationCallout extends StatelessWidget {
                       child: _Action(
                         icon: LucideIcons.navigation,
                         label: 'Directions',
-                        dark: true,
+                        // During a trip the main action is Add stop.
+                        dark: onAddStop == null || isStop,
                         onTap: onDirections,
                       ),
                     ),
@@ -184,6 +186,8 @@ class StationCallout extends StatelessWidget {
                           label: onRequest != null
                               ? 'Request'
                               : (isStop ? 'Remove stop' : 'Add stop'),
+                          dark:
+                              onRequest == null && onAddStop != null && !isStop,
                           onTap: onRequest ?? onAddStop,
                         ),
                       )
@@ -293,8 +297,7 @@ class _Action extends StatelessWidget {
     final Color fg = dark ? PbColors.onBrand : PbColors.ink;
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           height: 42,
@@ -347,8 +350,7 @@ class _Square extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 42,
@@ -385,8 +387,7 @@ class _IconBtn extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: SizedBox(
           width: 36,

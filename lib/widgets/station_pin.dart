@@ -29,15 +29,23 @@ Future<BitmapDescriptor> _toIcon(
 }
 
 /// The charger pin: a brown map pin with a white ring (so it reads on
-/// light, dark and satellite maps) and a bolt. [selected] is 1.3× bigger;
-/// [free] adds a mint dot (a port is free now); [stop] puts the trip stop
+/// light, dark and satellite maps), a bolt, and a shadow on the ground.
+/// [selected] is mint and a third bigger; [free] adds a green dot (a port is
+/// free now); [busy] fades it (all ports in use); [stop] puts the trip stop
 /// number in place of the bolt.
 Future<BitmapDescriptor> buildStationPinIcon({
   bool selected = false,
   bool free = false,
+  bool busy = false,
   int? stop,
 }) async {
-  final double k = selected ? 1.3 : 1;
+  final double k = selected ? 1.5 : 1.12;
+  final Color fill = selected
+      ? PbColors.mint
+      : (busy ? const Color(0xFF94867B) : _pinFill);
+  final Color mark = selected
+      ? PbColors.espresso
+      : (busy ? Colors.white : _onPin);
   final double w = 40 * k, h = 52 * k;
   final ui.PictureRecorder rec = ui.PictureRecorder();
   final Canvas c = Canvas(rec)
@@ -63,6 +71,13 @@ Future<BitmapDescriptor> buildStationPinIcon({
     )
     ..close();
 
+  // Where the pin touches the ground.
+  c.drawOval(
+    Rect.fromCenter(center: tip, width: 15, height: 5),
+    Paint()
+      ..color = const Color(0x59140C06)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6),
+  );
   c.drawShadow(pin, const Color(0xFF000000), 3, true);
   c.drawPath(
     pin,
@@ -72,17 +87,28 @@ Future<BitmapDescriptor> buildStationPinIcon({
       ..strokeWidth = 4
       ..strokeJoin = StrokeJoin.round,
   );
-  c.drawPath(pin, Paint()..color = _pinFill);
+  c.drawPath(pin, Paint()..color = fill);
+  if (selected) {
+    // Mint on a light map needs a brown outline inside the white ring.
+    c.drawPath(
+      pin,
+      Paint()
+        ..color = PbColors.espresso
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
 
   if (stop != null) {
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: '$stop',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: PbText.family,
           fontSize: 17,
           fontWeight: FontWeight.w800,
-          color: _onPin,
+          color: mark,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -98,13 +124,13 @@ Future<BitmapDescriptor> buildStationPinIcon({
       ..lineTo(26.4, 16.6)
       ..lineTo(20.6, 16.6)
       ..close();
-    c.drawPath(bolt.shift(const Offset(0, -1)), Paint()..color = _onPin);
+    c.drawPath(bolt.shift(const Offset(0, -1)), Paint()..color = mark);
   }
   if (free) {
     const Offset dot = Offset(32, 7.5);
-    // Brown ring: mint on white would vanish on a light map.
-    c.drawCircle(dot, 6, Paint()..color = _pinFill);
-    c.drawCircle(dot, 4.4, Paint()..color = _onPin);
+    // A deeper mint than the brand one, so it shows on a light map.
+    c.drawCircle(dot, 6.4, Paint()..color = Colors.white);
+    c.drawCircle(dot, 4.6, Paint()..color = const Color(0xFF2FA37F));
   }
   return _toIcon(rec, w, h);
 }

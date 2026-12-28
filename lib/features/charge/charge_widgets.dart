@@ -6,6 +6,7 @@ import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 /// Small rounded label, e.g. "Public station".
 class ChargePill extends StatelessWidget {
@@ -106,8 +107,7 @@ class ChargePlaceCard extends StatelessWidget {
                   ),
                 ),
               ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              PbPressable(
                 onTap: onClose,
                 child: Padding(
                   padding: const EdgeInsets.all(8),
@@ -170,8 +170,7 @@ class ChargeBarButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 40,
@@ -191,11 +190,12 @@ class ChargeBarButton extends StatelessWidget {
   }
 }
 
-/// One row of the nearby list. [mine] = my charger (orange number),
-/// otherwise a public station (purple number).
-/// One row of the nearby list, Google Maps style: name and distance on the
-/// first line, the specs a driver decides on (power, plugs, ports) below.
-/// Shown as a tappable card with a plug tile on the left.
+/// One charger in the nearby, saved and route lists: name first, then the
+/// specs a driver decides on (free now, distance, power, plugs).
+///
+/// It is drawn as a button, not a list line: a thick lower edge, a mint icon
+/// tile and a filled arrow. While touched it sinks onto its edge, turns
+/// mint, and the arrow moves forward.
 class ChargeRowCard extends StatelessWidget {
   const ChargeRowCard({
     super.key,
@@ -204,7 +204,10 @@ class ChargeRowCard extends StatelessWidget {
     required this.distance,
     required this.selected,
     required this.onTap,
+    this.icon = LucideIcons.zap,
     this.tag,
+    this.nameTag,
+    this.arrow = true,
     this.onOpen,
     this.trailing,
   });
@@ -213,139 +216,181 @@ class ChargeRowCard extends StatelessWidget {
   final Widget? trailing;
 
   final String name;
+  final IconData icon;
 
   /// e.g. "50 kW · CCS2, Type 2 · 2 ports"
   final String meta;
+
+  /// Shown in bold before [meta]; empty hides it.
   final String distance;
   final bool selected;
   final VoidCallback onTap;
 
-  /// Small label after the specs, e.g. the host's charger status.
+  /// Small label before the distance: free ports, or the host's status.
   final Widget? tag;
 
-  /// Set = a chevron that opens the item.
+  /// Small label after the name, e.g. "Powerbunk".
+  final Widget? nameTag;
+
+  /// Shows the arrow button on the right.
+  final bool arrow;
+
+  /// Set = the arrow does something else than the card itself.
   final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    // A card, not a list line: border, soft shadow, a plug tile on the
-    // left, a chevron on the right and a press effect, so each charger
-    // reads as something to tap.
     return Semantics(
       button: true,
       selected: selected,
-      child: PbPressable(
+      child: PbTapCard(
         onTap: onTap,
-        scale: 0.98,
-        child: AnimatedContainer(
-          duration: PbMotion.card,
-          padding: EdgeInsets.fromLTRB(
-            12,
-            12,
-            onOpen != null || trailing != null ? 4 : 12,
-            12,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? PbColors.backdrop : PbColors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? PbColors.brand : PbColors.line,
-              width: selected ? 1.5 : 1,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: selected ? PbColors.brand : PbColors.backdrop,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  LucideIcons.zap,
-                  size: 20,
-                  color: selected ? PbColors.onBrand : PbColors.ink,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: PbText.family,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                              color: PbColors.ink,
-                            ),
+        selected: selected,
+        padding: EdgeInsets.fromLTRB(12, 12, arrow ? 4 : 12, 12),
+        builder: (context, lit, pressed) => Row(
+          children: [
+            PbIconTile(icon, lit: lit),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: PbText.family,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                            color: PbColors.ink,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Text(
-                          distance,
-                          style: PbText.bodySmall.copyWith(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            meta,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: PbText.bodySmall.copyWith(fontSize: 13.5),
-                          ),
-                        ),
-                        if (tag != null) ...[const SizedBox(width: 8), tag!],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[const SizedBox(width: 10), trailing!],
-              if (onOpen != null)
-                Semantics(
-                  button: true,
-                  label: 'Open charger',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onOpen,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Icon(
-                        LucideIcons.chevronRight,
-                        size: 20,
-                        color: PbColors.muted,
                       ),
-                    ),
+                      if (nameTag != null) ...[
+                        const SizedBox(width: 7),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 96),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: nameTag,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-            ],
-          ),
+                  const SizedBox(height: 5),
+                  if (_stacked) ...[
+                    // Wraps instead of overflowing when the phone's text is large.
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [tag!, _line(distance, '')],
+                    ),
+                    const SizedBox(height: 4),
+                    _line('', meta),
+                  ] else
+                    Row(
+                      children: [
+                        if (tag != null) ...[tag!, const SizedBox(width: 7)],
+                        Flexible(child: _line(distance, meta)),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+            if (arrow) _arrow(pressed),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// A long spec line gets its own row under the label, so the plug type is
+  /// never cut off.
+  bool get _stacked => tag != null && meta.length > 12;
+
+  Widget _line(String bold, String rest) => Text.rich(
+    TextSpan(
+      children: [
+        if (bold.isNotEmpty)
+          TextSpan(
+            text: bold,
+            style: TextStyle(fontWeight: FontWeight.w700, color: PbColors.ink),
+          ),
+        if (bold.isNotEmpty && rest.isNotEmpty) const TextSpan(text: ' · '),
+        TextSpan(text: rest),
+      ],
+    ),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: PbText.bodySmall.copyWith(fontSize: 13),
+  );
+
+  Widget _arrow(bool pressed) {
+    final Widget button = Padding(
+      padding: const EdgeInsets.all(8),
+      child: PbArrow(pressed: pressed, filled: true),
+    );
+    if (onOpen == null) return button;
+    return Semantics(
+      button: true,
+      label: 'Open charger',
+      child: PbPressable(onTap: onOpen, child: button),
+    );
+  }
+}
+
+/// "● 1 of 2 free" in mint, or "All in use" in grey.
+class ChargeLiveBadge extends StatelessWidget {
+  const ChargeLiveBadge({super.key, required this.text, required this.free});
+
+  final String text;
+  final bool free;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = free ? PbColors.mintInk : PbColors.muted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: free ? PbColors.mintTint : PbColors.backdrop,
+        borderRadius: BorderRadius.circular(PbRadii.chip),
+        border: Border.all(
+          color: free ? fg.withValues(alpha: 0.25) : Colors.transparent,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (free) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -364,8 +409,7 @@ class ChargeStopButton extends StatelessWidget {
       button: true,
       selected: on,
       label: on ? 'Remove stop' : 'Add as stop',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -443,8 +487,7 @@ class ChargeAddDashed extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Add new charger',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: CustomPaint(
           painter: ChargeDashedRRect(color: PbColors.blue, radius: 20),
@@ -524,8 +567,7 @@ class ChargeProfileButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Profile',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: ClipOval(
           child: Image.network(
@@ -558,8 +600,7 @@ class ChargeRequestBanner extends StatelessWidget {
     final bool ok = request.status == RequestStatus.accepted;
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           height: 44,

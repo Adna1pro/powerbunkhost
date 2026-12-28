@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/widgets/charger_status_badge.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// One charger: name, address, status, and two round actions.
 class ChargerCard extends StatelessWidget {
@@ -83,12 +84,14 @@ class ChargerCard extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    ChargerStatusBadge(charger: charger),
+                    if (ChargerStatusTrack.fits(charger))
+                      ChargerStatusTrack(charger: charger)
+                    else
+                      ChargerStatusBadge(charger: charger),
                     if (detailsLabel != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
+                        child: PbPressable(
                           onTap: onDetails,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -156,8 +159,7 @@ class _RoundAction extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 36,

@@ -94,12 +94,16 @@ Set<Marker> buildChargeMarkers({
 
 /// The route line: a white outline under a coloured line, so it stays
 /// visible on every map type.
-Set<Polyline> buildRoutePolylines(RouteResult? r) {
+/// [drawn] is how much of it to show, 0 to 1 (it grows when it appears).
+Set<Polyline> buildRoutePolylines(RouteResult? r, {double drawn = 1}) {
   if (r == null) return const {};
+  final List<LatLng> points = drawn >= 1 || r.points.length < 3
+      ? r.points
+      : r.points.sublist(0, (r.points.length * drawn).ceil().clamp(2, r.points.length));
   return {
     Polyline(
       polylineId: const PolylineId('route_outline'),
-      points: r.points,
+      points: points,
       color: Colors.white,
       width: 10,
       jointType: JointType.round,
@@ -108,7 +112,7 @@ Set<Polyline> buildRoutePolylines(RouteResult? r) {
     ),
     Polyline(
       polylineId: const PolylineId('route'),
-      points: r.points,
+      points: points,
       color: PbColors.blue,
       width: 6,
       jointType: JointType.round,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// One charging stop on the route, with the drive time to reach it.
 class RouteStopLine {
@@ -109,8 +110,7 @@ class RouteCard extends StatelessWidget {
               Semantics(
                 button: true,
                 label: 'Close route',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: onClose,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -157,8 +157,7 @@ class RouteCard extends StatelessWidget {
                       stops[i].arriveIn!,
                       style: PbText.bodySmall.copyWith(fontSize: 13),
                     ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  PbPressable(
                     onTap: () => onRemoveStop?.call(i),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),

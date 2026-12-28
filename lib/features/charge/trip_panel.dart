@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Google Maps–style From / To box that replaces the search bar once a
 /// place is chosen. Every field is tappable (to change it), "+" on the left
@@ -152,8 +153,7 @@ class _Field extends StatelessWidget {
       child: Semantics(
         button: true,
         label: 'Change $text',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: PbPressable(
           onTap: onTap,
           child: Container(
             height: 42,
@@ -180,8 +180,7 @@ class _Field extends StatelessWidget {
                   ),
                 ),
                 if (onRemove != null)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  PbPressable(
                     onTap: onRemove,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -222,8 +221,7 @@ class _Round extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 36,

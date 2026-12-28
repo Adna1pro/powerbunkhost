@@ -4,6 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// What the host chose in the Save sheet.
 class SaveChoice {
@@ -140,8 +141,7 @@ class _SaveTagSheetState extends State<_SaveTagSheet> {
             if (widget.saved)
               Align(
                 alignment: Alignment.center,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: () =>
                       Navigator.of(context).pop(const SaveChoice.remove()),
                   child: Padding(
@@ -200,8 +200,7 @@ class _TagChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,

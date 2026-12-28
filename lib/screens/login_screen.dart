@@ -6,6 +6,7 @@ import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
 import 'package:powerbunkhost/widgets/pb_glows.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The first screen for anyone who is not logged in.
 ///
@@ -304,8 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (!_signup)
                         Align(
                           alignment: Alignment.centerRight,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
+                          child: PbPressable(
                             onTap: busy ? null : _forgot,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),

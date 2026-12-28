@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Host / Charge bar. Flat white bar with a hairline on top, and a slim
 /// brown indicator that slides under the active tab.
@@ -60,8 +61,7 @@ class PbNavBar extends StatelessWidget {
                     button: true,
                     selected: on,
                     label: label,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                    child: PbPressable(
                       onTap: () => onChanged(i),
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(

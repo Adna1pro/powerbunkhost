@@ -483,8 +483,7 @@ class _Head extends StatelessWidget {
             ),
           ),
           if (action != null)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            PbPressable(
               onTap: onAction,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

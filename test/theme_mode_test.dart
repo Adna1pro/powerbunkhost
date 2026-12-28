@@ -52,6 +52,9 @@ void main() {
       expect(contrast(PbColors.error, PbColors.white), greaterThan(4.5));
       expect(contrast(PbColors.ink, PbColors.mintFill), greaterThan(4.5));
       expect(contrast(Colors.white, PbColors.brandBlock), greaterThan(4.5));
+      expect(contrast(PbColors.mintInk, PbColors.mintTint), greaterThan(4.5));
+      expect(contrast(PbColors.ink, PbColors.mintTint), greaterThan(4.5));
+      expect(contrast(PbColors.ink, PbColors.track), greaterThan(4.5));
     });
   }
 }

@@ -8,6 +8,7 @@ import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/features/charge/station_facets.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// All filters on one scrolling page. Faster than a menu of categories:
 ///  - one-tap smart picks at the top ("Fast & free now"), each with a count,
@@ -780,8 +781,7 @@ class _TextLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PbPressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -816,8 +816,7 @@ class _RoundIcon extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: 40,
@@ -856,8 +855,7 @@ class _PresetChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -919,8 +917,7 @@ class _JumpTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PbPressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -984,8 +981,7 @@ class _Choice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -1084,8 +1080,7 @@ class _Tile extends StatelessWidget {
       button: true,
       selected: on,
       label: '$label, $count around',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -1220,8 +1215,7 @@ class _ToggleRow extends StatelessWidget {
     return Semantics(
       toggled: value,
       label: title,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: () => onChanged(!value),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1304,8 +1298,7 @@ class _Pill extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: !off,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           height: 52,

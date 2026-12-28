@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// White PB logo inside a brown circle. Tappable when [onTap] is set.
 class PbLogoMark extends StatelessWidget {
@@ -13,8 +14,7 @@ class PbLogoMark extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: 'Support',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           width: size,

@@ -25,8 +25,9 @@ class PbPalette {
 ///    sheet or form behind it.
 ///
 /// Light mode is brown with mint on it. Dark mode is black pages, espresso
-/// boxes and mint accents, so buttons are mint with brown on them. Mint text on a white card is too faint to
-/// read (1.7:1), so in light mode mint is only a fill or sits on brown.
+/// boxes and mint accents, so buttons are mint with brown on them. Mint text
+/// on a white card is too faint to read (1.7:1), so in light mode mint is
+/// only a fill or sits on brown.
 class PbColors {
   PbColors._();
 
@@ -58,6 +59,22 @@ class PbColors {
 
   /// Round map buttons and other soft accent fills. [ink] reads on it.
   static Color get mintFill => PbPalette.pick(mint, espresso);
+
+  /// Pale mint: icon tiles, "free now" badges and the look of a card while
+  /// it is touched. [mintInk] is the text or icon on it.
+  static Color get mintTint =>
+      PbPalette.pick(const Color(0xFFE4F2ED), const Color(0xFF23392F));
+  static Color get mintInk => PbPalette.pick(const Color(0xFF1D5A47), mint);
+
+  /// The thick lower edge that makes a card look like a button.
+  static Color get cardEdge =>
+      PbPalette.pick(const Color(0xFFD3CDC8), const Color(0xFF6A5140));
+
+  /// The groove a [brand] thumb slides in, and the number badge on it.
+  static Color get track =>
+      PbPalette.pick(const Color(0xFFF1F1F1), espresso);
+  static Color get countBadge =>
+      PbPalette.pick(const Color(0xFFFFFFFF), const Color(0xFF4A3322));
 
   // Older names for the accent. Headings use indigo, so it stays ink.
   static Color get yellow => brand;

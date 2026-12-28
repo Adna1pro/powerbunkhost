@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Card for a public charging station: name, address, power, connectors,
 /// ports, operator, distance, Save / Share / Report, Directions, and the
@@ -115,8 +116,7 @@ class StationCard extends StatelessWidget {
               Semantics(
                 button: true,
                 label: 'Close',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: onClose,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -229,8 +229,7 @@ class StationCard extends StatelessWidget {
                 const Spacer(),
               Semantics(
                 button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: PbPressable(
                   onTap: onReport,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
@@ -316,8 +315,7 @@ class _ActionPill extends StatelessWidget {
     return Semantics(
       button: true,
       label: text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),

@@ -6,6 +6,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Edit sheet: rename, change details (type / property / location) or delete.
 /// The name saves by itself (0.6s after you stop typing, and again when the
@@ -203,8 +204,7 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                             ),
                           ),
                         ),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
+                        PbPressable(
                           onTap: _deleting ? null : _change,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),

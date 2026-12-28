@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:powerbunkhost/core/brand.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/services/contact_launcher.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 Future<void> showAboutSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -76,10 +78,10 @@ class _AboutSheet extends StatelessWidget {
                   'Charger data includes information from Open Charge Map contributors.',
                   style: PbText.body),
               const _H('Links'),
-              _Link('Website', () => openLink(kWebsite)),
-              _Link('Privacy Policy', () => openLink(kPrivacyUrl)),
-              _Link('Terms of Service', () => openLink(kTermsUrl)),
-              _Link(kSupportEmail, () => emailSupport()),
+              _Link(LucideIcons.globe, 'Website', () => openLink(kWebsite)),
+              _Link(LucideIcons.shieldCheck, 'Privacy Policy', () => openLink(kPrivacyUrl)),
+              _Link(LucideIcons.fileText, 'Terms of Service', () => openLink(kTermsUrl)),
+              _Link(LucideIcons.mail, kSupportEmail, () => emailSupport()),
               const SizedBox(height: 18),
               Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
               TextButton(
@@ -109,17 +111,13 @@ class _H extends StatelessWidget {
 }
 
 class _Link extends StatelessWidget {
-  const _Link(this.t, this.onTap);
+  const _Link(this.icon, this.t, this.onTap);
+  final IconData icon;
   final String t;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Text(t, style: TextStyle(fontFamily: PbText.family, fontSize: 15,
-              fontWeight: FontWeight.w700, color: PbColors.blue)),
-        ),
-      );
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: PbMenuCard(icon: icon, label: t, onTap: onTap),
+  );
 }

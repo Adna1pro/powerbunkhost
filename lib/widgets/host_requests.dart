@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:powerbunkhost/widgets/pb_dialog.dart';
 
 /// What the host did with a request.
 enum HostAnswer { accept, decline, done }
@@ -48,10 +50,8 @@ class HostRequestTile extends StatelessWidget {
                   style: PbText.input.copyWith(fontSize: 16),
                 ),
               ),
-              Text(
-                r.etaLabel,
-                style: PbText.chip.copyWith(color: PbColors.ink),
-              ),
+              const SizedBox(width: 8),
+              ChargeLiveBadge(text: r.etaLabel, free: true),
             ],
           ),
           const SizedBox(height: 3),
@@ -73,14 +73,16 @@ class HostRequestTile extends StatelessWidget {
             children: pending
                 ? [
                     Expanded(
-                      child: _Btn(
+                      child: PbDialogButton(
+                        height: 46,
                         label: 'Decline',
                         onTap: () => onAnswer(r, HostAnswer.decline),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _Btn(
+                      child: PbDialogButton(
+                        height: 46,
                         label: 'Accept',
                         filled: true,
                         onTap: () => onAnswer(r, HostAnswer.accept),
@@ -90,7 +92,8 @@ class HostRequestTile extends StatelessWidget {
                 : [
                     if (r.driverPhone.isNotEmpty) ...[
                       Expanded(
-                        child: _Btn(
+                        child: PbDialogButton(
+                          height: 46,
                           label: 'Call',
                           icon: LucideIcons.phone,
                           onTap: () => launchUrl(
@@ -102,7 +105,8 @@ class HostRequestTile extends StatelessWidget {
                       const SizedBox(width: 10),
                     ],
                     Expanded(
-                      child: _Btn(
+                      child: PbDialogButton(
+                        height: 46,
                         label: 'Charging done',
                         filled: true,
                         onTap: () => onAnswer(r, HostAnswer.done),
@@ -116,61 +120,21 @@ class HostRequestTile extends StatelessWidget {
   }
 }
 
-class _Btn extends StatelessWidget {
-  const _Btn({
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-    this.icon,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color fg = filled ? PbColors.onBrand : PbColors.ink;
-    return Material(
-      color: filled ? PbColors.brand : PbColors.white,
-      shape: StadiumBorder(
-        side: BorderSide(color: PbColors.brand, width: 1.5),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 16, color: fg),
-                const SizedBox(width: 6),
-              ],
-              Text(label, style: PbText.chip.copyWith(fontSize: 14, color: fg)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Pops up when a new request arrives, wherever the host is in the app.
 Future<HostAnswer?> showNewRequestDialog(
   BuildContext context,
   ChargeRequest r,
 ) {
-  return showDialog<HostAnswer>(
-    context: context,
+  HapticFeedback.mediumImpact();
+  return showPbDialog<HostAnswer>(
+    context,
     builder: (ctx) => Dialog(
       backgroundColor: PbColors.sheet,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.card),
+        side: BorderSide(color: PbColors.line),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -202,13 +166,14 @@ Future<HostAnswer?> showNewRequestDialog(
 /// 0 = not given.
 Future<int?> askAmountPaid(BuildContext context) {
   final TextEditingController c = TextEditingController();
-  return showDialog<int>(
-    context: context,
+  return showPbDialog<int>(
+    context,
     builder: (ctx) => AlertDialog(
       backgroundColor: PbColors.sheet,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.card),
+        side: BorderSide(color: PbColors.line),
       ),
       title: Text('Charging done', style: PbText.cardTitle),
       content: Column(
@@ -234,17 +199,25 @@ Future<int?> askAmountPaid(BuildContext context) {
           ),
         ],
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(
-            'Cancel',
-            style: PbText.chip.copyWith(color: PbColors.muted),
-          ),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(int.tryParse(c.text) ?? 0),
-          child: Text('Save', style: PbText.chip.copyWith(color: PbColors.ink)),
+        Row(
+          children: [
+            Expanded(
+              child: PbDialogButton(
+                label: 'Cancel',
+                onTap: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PbDialogButton(
+                label: 'Save',
+                filled: true,
+                onTap: () => Navigator.of(ctx).pop(int.tryParse(c.text) ?? 0),
+              ),
+            ),
+          ],
         ),
       ],
     ),

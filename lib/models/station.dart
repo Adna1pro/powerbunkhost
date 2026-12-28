@@ -151,6 +151,17 @@ class Station {
     return accepting ? 'Available' : 'Not taking requests';
   }
 
+  /// Free to charge right now, as far as we know. False when unknown.
+  bool get isFreeNow {
+    final String? l = liveStatus;
+    return l != null &&
+        (l == 'Available' || (l.endsWith(' free') && !l.startsWith('0 ')));
+  }
+
+  /// Every port is known to be taken.
+  bool get isFull =>
+      (freeNow == 0 && (freeOf ?? 0) > 0) || liveStatus == 'In use';
+
   bool get isOpenStreetMap => source == 'osm';
 
   static const Set<String> _dcTypes = {

@@ -8,6 +8,7 @@ import 'package:powerbunkhost/features/charge/station_facets.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
+import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// Edit these lists to change the options in the trays.
 const List<double> kKwOptions = [7, 25, 60, 120];
@@ -638,8 +639,7 @@ class FiltersCapsule extends StatelessWidget {
     return Semantics(
       button: true,
       label: count == 0 ? 'All filters' : 'All filters, $count on',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
@@ -829,8 +829,7 @@ class _TrayFoot extends StatelessWidget {
             child: Text(text, style: PbText.bodySmall.copyWith(fontSize: 13)),
           ),
           if (action != null)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            PbPressable(
               onTap: onAction,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
@@ -869,8 +868,7 @@ class _Option extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,
@@ -933,8 +931,7 @@ class _Capsule extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PbPressable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: PbMotion.quick,

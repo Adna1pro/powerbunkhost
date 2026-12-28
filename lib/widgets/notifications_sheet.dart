@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
+import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 
 /// Opens the notifications drawer (a bottom sheet).
 ///
@@ -148,29 +149,14 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: PbColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PbRadii.row),
-        side: BorderSide(color: PbColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PbRadii.row),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
+    return PbTapCard(
+      onTap: onTap,
+      radius: PbRadii.row,
+      padding: const EdgeInsets.all(14),
+        builder: (context, lit, pressed) => Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: PbColors.orangeTint,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(_icon, size: 20, color: PbColors.indigo),
-              ),
+              PbIconTile(_icon, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -208,14 +194,11 @@ class _Tile extends StatelessWidget {
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Icon(LucideIcons.chevronRight,
-                      size: 18, color: PbColors.muted),
+                  child: PbArrow(pressed: pressed),
                 ),
               ],
             ],
           ),
-        ),
-      ),
     );
   }
 }
