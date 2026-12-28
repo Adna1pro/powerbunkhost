@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/app_shell.dart';
@@ -30,6 +31,10 @@ import 'package:powerbunkhost/widgets/auth_gate.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
+  // Release builds print nothing to the phone's log (it can show uids, Google
+  // replies and errors to anyone with a USB cable). Debug builds still do.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
+
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   debugPrint('Firebase connected to: ${Firebase.app().options.projectId}');

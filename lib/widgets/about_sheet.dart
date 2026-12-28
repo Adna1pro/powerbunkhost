@@ -83,7 +83,7 @@ class _AboutSheet extends StatelessWidget {
               _Link(LucideIcons.fileText300, 'Terms of Service', () => openLink(kTermsUrl)),
               _Link(LucideIcons.mail300, kSupportEmail, () => emailSupport()),
               const SizedBox(height: 18),
-              Text('© 2026 Powerbunk. All rights reserved.', style: PbText.bodySmall),
+              Text(kCopyright, style: PbText.bodySmall),
               TextButton(
                 onPressed: () => showLicensePage(context: context, applicationName: 'Powerbunk'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),

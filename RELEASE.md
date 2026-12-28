@@ -83,6 +83,14 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    Output: `build/app/outputs/bundle/release/app-release.aab`.
    For a test APK to share directly:
    `flutter build apk --release --dart-define-from-file=env.json`.
+
+   Add `--obfuscate --split-debug-info=<folder outside this repo>` to both.
+   It replaces class and function names in the compiled code, so the app is
+   harder to reverse engineer. Keep that folder for every version you share:
+   without it, crash reports can't be read
+   (`flutter symbolize -i crash.txt -d <folder>/app.android-arm64.symbols`).
+   Never commit it. The keys in `env.json` can still be found inside any APK,
+   so what protects them is their Google Cloud restriction (package + SHA-1).
 3. Play Console → Testing → **Internal testing** → Create release → upload
    the .aab → add testers (emails) → Save → Review → Roll out.
 4. Personal developer accounts made after 13 Nov 2023 must run a **closed

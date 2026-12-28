@@ -261,7 +261,7 @@ class _Footer extends StatelessWidget {
         const SizedBox(height: 18),
         const Divider(color: Color(0x33FFFFFF)),
         const SizedBox(height: 8),
-        const Text('© 2026 Powerbunk. All rights reserved.', style: link),
+        const Text(kCopyright, style: link),
         const SizedBox(height: 10),
         Row(children: [
           PbPressable(onTap: () => openLink(kPrivacyUrl), child: const Text('Privacy Policy', style: link)),
