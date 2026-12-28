@@ -95,16 +95,21 @@ class _NeedlePainter extends CustomPainter {
   bool shouldRepaint(covariant _NeedlePainter old) => true; // colours follow the theme
 }
 
-/// Bottom sheet with the map type tiles and the traffic switch.
+/// Bottom sheet with the map type tiles, the traffic switch and Street View.
+/// [streetViewAt] says which place Street View will show.
 Future<void> showMapLayersSheet(
     BuildContext context, {
       required MapType type,
       required bool traffic,
       required ValueChanged<MapType> onType,
       required ValueChanged<bool> onTraffic,
+      required String streetViewAt,
+      required VoidCallback onStreetView,
     }) {
   return showModalBottomSheet<void>(
     context: context,
+    // As tall as its content, so the last row is never cut on small phones.
+    isScrollControlled: true,
     backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius:
@@ -230,6 +235,49 @@ Future<void> showMapLayersSheet(
                       },
                     ),
                   ],
+                ),
+                Semantics(
+                  button: true,
+                  child: PbPressable(
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      onStreetView();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Street View',
+                                  style: TextStyle(
+                                    fontFamily: PbText.family,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: PbColors.indigo,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  streetViewAt,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PbText.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(LucideIcons.externalLink300,
+                              size: 20, color: PbColors.indigo),
+                          const SizedBox(width: 8),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
