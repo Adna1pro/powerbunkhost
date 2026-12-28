@@ -66,8 +66,27 @@ class ApiUserRepository implements UserRepository {
   Future<AppUser> syncFromAuth(User u) => _sync(u);
 
   @override
-  Future<void> setPhone(String uid, String phoneE164) =>
-      _api.put('/me/phone', {'phone': phoneE164});
+  Future<void> setPhone(
+    String uid,
+    String phoneE164, {
+    bool verified = false, // the server reads this from the sign-in token
+    bool acceptedTerms = false,
+  }) async {
+    await _api.put('/me/phone', {'phone': phoneE164});
+    if (acceptedTerms) await _api.put('/me/terms', {});
+  }
+
+  @override
+  Stream<Set<String>> watchBlocked(String uid) =>
+      _api.watch('/me/blocked').map((v) => {for (final m in _maps(v)) _id(m)});
+
+  @override
+  Future<void> block(String uid, String otherUid) =>
+      _api.put('/me/blocked/${_enc(otherUid)}', {});
+
+  @override
+  Future<void> unblock(String uid, String otherUid) =>
+      _api.delete('/me/blocked/${_enc(otherUid)}');
 
   @override
   Stream<AppUser?> watchUser(String uid) => _api.watch('/me').map(_user);

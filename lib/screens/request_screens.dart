@@ -8,6 +8,7 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/services/api/api_client.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
@@ -113,7 +114,8 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
       if (!mounted) return;
       setState(() => _sending = false);
       final bool refused =
-          e is FirebaseException && e.code == 'permission-denied';
+          (e is FirebaseException && e.code == 'permission-denied') ||
+          (e is ApiException && e.status == 403);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

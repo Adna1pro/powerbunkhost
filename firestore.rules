@@ -617,7 +617,7 @@ service cloud.firestore {
           'resolved',
           'dismissed'
         ];
-      allow delete: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
     // 14. CHARGING STATIONS
     match /stations/{stationId} {

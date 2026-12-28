@@ -146,6 +146,11 @@ test('requests: only to a live charger, each side does only its part', async () 
   const [mine] = await ok('d5', 'GET', '/v1/requests/mine');
   assert.deepEqual([mine.status, mine.amount, mine.price, mine.hostUid, mine.hostPhone], ['done', 300, 15, 'h5', '+9198']);
   assert.equal((await ok('h5', 'GET', '/v1/requests/hosting')).length, 1);
+  await fails(403, 'h5', 'POST', `/v1/requests/${r.id}/status`, { status: 'declined' });
+  // A host who blocks a driver ends the request they had accepted.
+  const r2 = await ok('d5', 'POST', '/v1/requests', send);
+  await ok('h5', 'POST', `/v1/requests/${r2.id}/status`, { status: 'accepted', hostPhone: '+9198' });
+  await ok('h5', 'POST', `/v1/requests/${r2.id}/status`, { status: 'declined' });
 });
 
 test('views are counted once a day and never for the host', async () => {

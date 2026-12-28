@@ -59,6 +59,22 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
 > `API_BASE_URL` keep using Firebase, so don't set it for a store release
 > until the server is live on https.
 
+## 1c. Before the first Play Store release
+
+1. Publish the rules and the index, before anyone gets the new build:
+   `firebase deploy --only firestore`. If it offers to delete indexes that
+   are not in `firestore.indexes.json`, answer No. Until the rules are live,
+   Delete account and Block fail with an error, and so does the last step of
+   phone sign-in in a `REAL_OTP` build.
+2. For Google's reviewers: Firebase console → Authentication → Sign-in method
+   → Phone → Phone numbers for testing. Add a number with a fixed code and
+   give both in Play Console → App content → App access.
+3. To make old versions update: Firestore → `app_config/app_version` →
+   `minBuildAndroid` (number) = the lowest build number that may still run
+   (the number after `+` in pubspec.yaml). No document = all may run. Raise it
+   only when the newer version is live on Google Play. Builds made before this
+   screen existed can't be stopped this way.
+
 ## 1b. After this update (filters, Green impact, icon)
 
 1. Publish the new Firestore rules (adds `users/{uid}/sessions` for logged
@@ -82,9 +98,11 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
 2. Build:
    ```
    flutter clean && flutter pub get
-   flutter build appbundle --release --dart-define-from-file=env.json
+   flutter build appbundle --release --dart-define-from-file=env.json --dart-define=REAL_OTP=true
    ```
-   Output: `build/app/outputs/bundle/release/app-release.aab`.
+   Output: `build/app/outputs/bundle/release/app-release.aab`. Without
+   `REAL_OTP=true` the bundle build stops: the demo code must not reach
+   Google Play.
    For a test APK to share directly:
    `flutter build apk --release --dart-define-from-file=env.json`.
 

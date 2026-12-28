@@ -45,7 +45,7 @@ class HostRequestTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   pending ? '$who wants to charge' : '$who · accepted',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: PbText.input.copyWith(fontSize: 16),
                 ),
