@@ -1,5 +1,6 @@
 import groovy.json.JsonSlurper
 import java.util.Base64
+import java.util.Base64
 import java.util.Properties
 
 // One key for everything: it is read from env.json (project root), so the
@@ -72,6 +73,32 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+// Search and brand logos get their keys from env.json only when Flutter is told
+// to read it. Without that option the app still builds, but search finds
+// nothing and logos show initials. So stop with a clear message instead.
+// Flutter passes the values as a comma-separated list of base64 "NAME=value".
+fun hasDartDefine(name: String): Boolean =
+    (project.findProperty("dart-defines")?.toString() ?: "")
+        .split(",")
+        .filter { it.isNotBlank() }
+        .any { String(Base64.getDecoder().decode(it)).startsWith("$name=") }
+
+gradle.taskGraph.whenReady {
+    val buildsApp = allTasks.any {
+        it.project == project && it.name.startsWith("compileFlutterBuild")
+    }
+    if (buildsApp && rootProject.file("../env.json").exists() &&
+        mapsApiKey().isNotBlank() && !hasDartDefine("MAPS_API_KEY")
+    ) {
+        throw GradleException(
+            "The app was started without its keys, so search and brand logos " +
+                    "would not work. In Android Studio, pick \"Powerbunk\" next to " +
+                    "the Run button. In Terminal, add " +
+                    "--dart-define-from-file=env.json"
+        )
     }
 }
 
