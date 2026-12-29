@@ -1,6 +1,5 @@
 import groovy.json.JsonSlurper
 import java.util.Base64
-import java.util.Base64
 import java.util.Properties
 
 // One key for everything: it is read from env.json (project root), so the
