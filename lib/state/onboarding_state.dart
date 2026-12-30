@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:powerbunkhost/services/side_store.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:powerbunkhost/models/charger.dart';
@@ -12,6 +12,8 @@ import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 
+export 'package:powerbunkhost/services/side_store.dart' show HomeTab;
+
 enum OnboardingStep {
   phone,
   otp,
@@ -23,8 +25,6 @@ enum OnboardingStep {
 }
 
 enum UserRole { user, host }
-
-enum HomeTab { host, charge }
 
 enum PropertyType { individual, commercial }
 
@@ -63,11 +63,12 @@ class OnboardingState extends ChangeNotifier {
         _loc = location ?? LocationService(),
         _places = places ?? PlacesService() {
     _step = initialStep;
-    _loadDefaultTab();
+    _loadSide(FirebaseAuth.instance.currentUser?.uid, open: true);
 
     // Logged out while using the app (deleted account, Log out button...):
     // go back to the phone screen.
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      _loadSide(user?.uid, open: false);
       if (user == null && _step.index >= OnboardingStep.property.index) {
         restart();
       }
@@ -138,35 +139,31 @@ class OnboardingState extends ChangeNotifier {
   HomeTab _tab = HomeTab.charge;
   HomeTab get tab => _tab;
 
-  /// Which tab the app opens on. Chosen in Profile, saved on this phone.
+  /// Which tab the app opens on: the map, unless this person chose Host in
+  /// Profile.
   HomeTab _defaultTab = HomeTab.charge;
   HomeTab get defaultTab => _defaultTab;
-  static const String _defaultTabKey = 'default_tab';
+  final SideStore _sides = const SideStore();
+  String? _sideUid; // whose choice _defaultTab is
 
-  Future<void> _loadDefaultTab() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final HomeTab t =
-      prefs.getString(_defaultTabKey) == 'host' ? HomeTab.host : HomeTab.charge;
-      if (_disposed) return;
-      _defaultTab = t;
-      _tab = t;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Loading default tab failed: $e');
-    }
+  /// Reads which side [uid] opens the app on. Only the app's start moves to
+  /// it ([open]); signing in later leaves the person where they are.
+  Future<void> _loadSide(String? uid, {required bool open}) async {
+    if (uid == _sideUid && !open) return;
+    _sideUid = uid;
+    _defaultTab = HomeTab.charge;
+    final HomeTab t = await _sides.load(uid);
+    if (_disposed || uid != _sideUid) return;
+    _defaultTab = t;
+    if (open) _tab = t;
+    notifyListeners();
   }
 
   Future<void> setDefaultTab(HomeTab t) async {
     if (t == _defaultTab) return;
     _defaultTab = t;
     notifyListeners();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_defaultTabKey, t.name);
-    } catch (e) {
-      debugPrint('Saving default tab failed: $e');
-    }
+    await _sides.save(FirebaseAuth.instance.currentUser?.uid, t);
   }
 
   /// The Driver / Host switch in Profile: shows that side now, and opens the
@@ -277,7 +274,7 @@ class OnboardingState extends ChangeNotifier {
   /// DEVELOPER / TESTING HELPER ONLY: reset everything and go to Screen 1.
   /// Also runs automatically when the user logs out or deletes the account.
   void restart() {
-    _tab = _defaultTab;
+    _tab = HomeTab.charge; // the next person starts on the map
     _resendTimer?.cancel();
     _countryCode = '+91';
     _phone = '';

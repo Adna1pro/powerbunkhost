@@ -23,7 +23,11 @@ class StationCard extends StatelessWidget {
     this.onRequest,
     this.onAddStop,
     this.embedded = false,
+    this.photos,
   });
+
+  /// Pictures of the place, under its name.
+  final Widget? photos;
 
   /// Trip mode: add this charger as a stop on the route.
   final VoidCallback? onAddStop;
@@ -132,6 +136,7 @@ class StationCard extends StatelessWidget {
               ),
             ],
           ),
+          if (photos != null) ...[const SizedBox(height: 12), photos!],
           const SizedBox(height: 12),
           // Wraps onto a second line on narrow phones instead of cutting
           // "Share" off at the card edge. (C1)

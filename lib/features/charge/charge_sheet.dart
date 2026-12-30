@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_drawer.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/features/charge/route_cards.dart';
@@ -87,13 +88,6 @@ class ChargeSheet extends StatelessWidget {
   final ValueChanged<Charger> onOpenCharger;
   final ValueChanged<StationHit> onPickStation;
   final VoidCallback onAdd;
-
-  /// "12 km in · +0.4 km" on the route list. (T1)
-  static String _alongLabel(NearItem it) {
-    final String along = it.km < 0.5 ? 'At start' : '${fmtKm(it.km)} in';
-    final double? off = it.detourKm;
-    return off == null || off < 0.1 ? along : '$along · +${fmtKm(off)}';
-  }
 
   /// A filter or the active vehicle is hiding chargers.
   final bool filtered;
@@ -271,68 +265,21 @@ class ChargeSheet extends StatelessWidget {
             );
           }
           final NearItem it = items[i];
-          final Charger? c = it.charger;
-          if (c != null) {
-            row(
-              i,
-              c.id,
-              ChargeRowCard(
-                icon: LucideIcons.housePlug300,
-                accent: true,
-                name: c.displayName(data.firstName),
-                meta: c.locality.isNotEmpty ? c.locality : 'Your charger',
-                distance: fmtKm(it.km),
-                tag: ChargerStatusBadge(charger: c),
-                selected: c.id == selectedId,
-                onTap: () => onFocusCharger(c),
-                onOpen: () => onOpenCharger(c),
-              ),
-            );
-          } else {
-            final StationHit h = it.hit!;
-            final Station s = h.station;
-            final String? live = s.liveStatus;
-            // Only what fits on one line: two specs, or one after
-            // "1 of 2 free". The rest is on the charger's card.
-            final String specs = [
-              if (s.price != null) '₹${s.price}/kWh',
-              if (s.powerLabel != null) s.powerLabel!,
-              if (s.connectors.isNotEmpty) s.connectorsLabel,
-              if (s.ports > 0 && !s.isPowerbunk)
-                '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
-            ].take(live == null ? 2 : 1).join(' · ');
-            row(
-              i,
-              s.id,
-              ChargeRowCard(
-                name: s.name,
-                meta: specs.isEmpty ? 'Specs not listed' : specs,
-                // On the route list, km = how far along the route, so say
-                // so, plus the detour; never a bare "0 m". (T1)
-                distance: way ? _alongLabel(it) : fmtKm(it.km),
-                tag: live == null
-                    ? null
-                    : ChargeLiveBadge(text: live, free: s.isFreeNow),
-                icon: s.isPowerbunk
-                    ? LucideIcons.housePlug300
-                    : LucideIcons.zap300,
-                accent: s.isPowerbunk,
-                nameTag: isUnverifiedStation(s) && specs.isNotEmpty
-                    ? const ChargeTag('Unverified')
-                    : null,
-                trailing: way
-                    ? ChargeStopButton(
-                        on: stopIds?.contains(s.id) ?? false,
-                        onTap: () => onToggleStop!(h),
-                      )
-                    : null,
-                selected: s.id == selectedId,
-                onTap: () => onPickStation(h),
-                // The route list shows "+ Stop" instead of the arrow. (M9)
-                arrow: !way,
-              ),
-            );
-          }
+          row(
+            i,
+            it.charger?.id ?? it.hit!.station.id,
+            ChargeNearCard(
+              item: it,
+              firstName: data.firstName,
+              selectedId: selectedId,
+              onFocusCharger: onFocusCharger,
+              onOpenCharger: onOpenCharger,
+              onPickStation: onPickStation,
+              onTheWay: way,
+              isStop: way && (stopIds?.contains(it.hit?.station.id) ?? false),
+              onToggleStop: way ? onToggleStop : null,
+            ),
+          );
         }
       }
     }
@@ -354,12 +301,157 @@ class ChargeSheet extends StatelessWidget {
       : '${items.where((i) => i.hit != null).length} in view';
 }
 
+/// One charger of the list: the host's own, or a station.
+class ChargeNearCard extends StatelessWidget {
+  const ChargeNearCard({
+    super.key,
+    required this.item,
+    required this.firstName,
+    required this.selectedId,
+    required this.onFocusCharger,
+    required this.onOpenCharger,
+    required this.onPickStation,
+    this.onTheWay = false,
+    this.isStop = false,
+    this.onToggleStop,
+  });
+
+  final NearItem item;
+  final String firstName;
+  final String? selectedId;
+  final ValueChanged<Charger> onFocusCharger;
+  final ValueChanged<Charger> onOpenCharger;
+  final ValueChanged<StationHit> onPickStation;
+
+  /// On the route list: the distance is along the route, and the card has
+  /// "+ Stop" instead of the arrow. (M9)
+  final bool onTheWay;
+  final bool isStop;
+  final ValueChanged<StationHit>? onToggleStop;
+
+  /// "12 km in · +0.4 km" on the route list. (T1)
+  static String _alongLabel(NearItem it) {
+    final String along = it.km < 0.5 ? 'At start' : '${fmtKm(it.km)} in';
+    final double? off = it.detourKm;
+    return off == null || off < 0.1 ? along : '$along · +${fmtKm(off)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Charger? c = item.charger;
+    if (c != null) {
+      return ChargeRowCard(
+        icon: LucideIcons.housePlug300,
+        accent: true,
+        name: c.displayName(firstName),
+        meta: c.locality.isNotEmpty ? c.locality : 'Your charger',
+        distance: fmtKm(item.km),
+        tag: ChargerStatusBadge(charger: c),
+        selected: c.id == selectedId,
+        onTap: () => onFocusCharger(c),
+        onOpen: () => onOpenCharger(c),
+      );
+    }
+    final StationHit h = item.hit!;
+    final Station s = h.station;
+    final String? live = s.liveStatus;
+    // Only what fits on one line: two specs, or one after
+    // "1 of 2 free". The rest is on the charger's card.
+    final String specs = [
+      if (s.price != null) '₹${s.price}/kWh',
+      if (s.powerLabel != null) s.powerLabel!,
+      if (s.connectors.isNotEmpty) s.connectorsLabel,
+      if (s.ports > 0 && !s.isPowerbunk)
+        '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
+    ].take(live == null ? 2 : 1).join(' · ');
+    return ChargeRowCard(
+      name: s.name,
+      meta: specs.isEmpty ? 'Specs not listed' : specs,
+      // On the route list, km = how far along the route, so say
+      // so, plus the detour; never a bare "0 m". (T1)
+      distance: onTheWay ? _alongLabel(item) : fmtKm(item.km),
+      tag: live == null ? null : ChargeLiveBadge(text: live, free: s.isFreeNow),
+      icon: s.isPowerbunk ? LucideIcons.housePlug300 : LucideIcons.zap300,
+      accent: s.isPowerbunk,
+      nameTag: isUnverifiedStation(s) && specs.isNotEmpty
+          ? const ChargeTag('Unverified')
+          : null,
+      trailing: onTheWay
+          ? ChargeStopButton(on: isStop, onTap: () => onToggleStop!(h))
+          : null,
+      selected: s.id == selectedId,
+      onTap: () => onPickStation(h),
+      arrow: !onTheWay,
+    );
+  }
+}
+
+/// The start of the list, in the closed drawer on the map: the first
+/// charger, and the top of the second one.
+class ChargeNearPreview extends StatelessWidget {
+  const ChargeNearPreview({
+    super.key,
+    required this.loading,
+    required this.cards,
+    required this.emptyText,
+  });
+
+  final bool loading;
+
+  /// The first chargers of the list; two are enough.
+  final List<Widget> cards;
+
+  /// Shown when there are none.
+  final String emptyText;
+
+  static const double _gap = 8;
+  static const double _next = 26;
+
+  /// How high it is on a map of [mapHeight]: less on a small screen, and
+  /// nothing when the map would get too small (a phone on its side, or the
+  /// keyboard is open).
+  static double height(BuildContext context, double mapHeight) {
+    final double card = 26 + MediaQuery.textScalerOf(context).scale(44);
+    final double bar = ChargeDrawer.closedHeight(context);
+    for (final double h in [card + _gap + _next, card + _gap]) {
+      if (bar + h <= mapHeight * 0.34) return h;
+    }
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    // Cut off at the bottom of the screen; it never scrolls by itself.
+    child: SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: loading
+          ? const PbSkeletonRows(count: 2)
+          : cards.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+              child: Text(emptyText, style: PbText.body),
+            )
+          : Column(
+              children: [
+                for (final Widget c in cards)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: _gap),
+                    child: c,
+                  ),
+              ],
+            ),
+    ),
+  );
+}
+
 /// What the closed drawer shows on the map: one line to pull or tap, or
 /// the trip with its Start button.
 class ChargeSheetPeek extends StatelessWidget {
   const ChargeSheetPeek({
     super.key,
     required this.subtitle,
+    this.title = 'Chargers nearby',
+    this.action = 'See all',
     this.eta,
     this.onStart,
     this.routes,
@@ -367,6 +459,10 @@ class ChargeSheetPeek extends StatelessWidget {
 
   /// "20 in view", "Finding chargers…"
   final String subtitle;
+  final String title;
+
+  /// The words beside the arrow.
+  final String action;
 
   /// Set during a trip.
   final TripEta? eta;
@@ -399,7 +495,7 @@ class ChargeSheetPeek extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Chargers nearby',
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: PbText.cardTitle.copyWith(fontSize: 17),
@@ -413,8 +509,12 @@ class ChargeSheetPeek extends StatelessWidget {
                   ],
                 ),
         ),
-        if (trip == null)
-          Icon(LucideIcons.chevronUp300, size: 20, color: PbColors.muted),
+        if (trip == null) ...[
+          const SizedBox(width: 10),
+          Text(action, style: PbText.chip.copyWith(fontSize: 14)),
+          const SizedBox(width: 4),
+          Icon(LucideIcons.chevronUp300, size: 20, color: PbColors.ink),
+        ],
       ],
     );
   }

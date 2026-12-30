@@ -50,6 +50,7 @@ import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
 import 'package:powerbunkhost/services/search_intent.dart';
 import 'package:powerbunkhost/widgets/station_card.dart';
+import 'package:powerbunkhost/widgets/station_photos.dart';
 import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
 import 'package:flutter/foundation.dart';
@@ -65,6 +66,7 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
+import 'package:powerbunkhost/services/station_photo_service.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -87,6 +89,7 @@ class ChargeTab extends StatefulWidget {
     required this.onBell,
     required this.onProfile,
     this.onVoice,
+    this.onShare,
     this.active = true,
   });
 
@@ -104,6 +107,9 @@ class ChargeTab extends StatefulWidget {
 
   /// Voice commands that are not about the map: the dashboard runs them.
   final ValueChanged<VoiceAction>? onVoice;
+
+  /// "Share my charger" on the welcome card: opens the Host side.
+  final VoidCallback? onShare;
 
   @override
   State<ChargeTab> createState() => _ChargeTabState();
@@ -238,14 +244,14 @@ class _ChargeTabState extends State<ChargeTab> {
   final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
   final GlobalKey _filterKey = GlobalKey();
   final GlobalKey _barKey = GlobalKey(); // search bar or trip panel only (M2)
-  final GlobalKey _vehicleKey = GlobalKey(); // the three below: for the tips
-  final GlobalKey _profileKey = GlobalKey();
+  final GlobalKey _profileKey = GlobalKey(); // these two: for the tips
   final GlobalKey _calloutKey = GlobalKey();
   double _barBottom = 100; // the open drawer's list starts below the bar
   bool _drawerOpen = false; // the drawer is full screen, not the map
   StationHit? _calloutFor; // what the card shows (kept while it fades out)
   String? _landedId; // the camera reached this charger: pop its card
   bool _detailOpen = false; // full details are up in the drawer
+  String? _photosFor; // details opened once: its photos may load (they cost)
   int _flySeq = 0;
   Offset _pinFix = Offset.zero; // our maths vs where the map drew the pin
   Size _mapSize = Size.zero;
@@ -264,8 +270,19 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Map padding (bottom) so Google's logo stays above the closed drawer.
   double get _closedPx => ChargeDrawer.closedHeight(context, _cardsPx);
 
-  /// The route cards make the closed drawer higher.
-  double get _cardsPx => _choosing ? RouteCards.height(context) : 0;
+  /// What makes the closed drawer higher: the route cards, or the first
+  /// chargers of the list.
+  double get _cardsPx => _choosing
+      ? RouteCards.height(context)
+      : _dest == null
+      ? ChargeNearPreview.height(context, _mapSize.height)
+      : 0;
+
+  /// With a charger picked, the closed drawer is a slim bar for its details:
+  /// its card is on the map already. The map's own padding stays, so the map
+  /// doesn't jump when a charger is picked or let go.
+  double get _drawerExtra =>
+      _dest == null && _pickedStation != null ? 0 : _cardsPx;
 
   // Live sensors.
   StreamSubscription<Position>? _posSub;
@@ -787,6 +804,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!same) _landedId = null;
     });
     if (log) _engage.log(h.station, 'view');
+    _sheetToTop();
     _closeDrawer();
     final int seq = ++_flySeq;
     // A search keyboard is closing: the map grows back first.
@@ -844,10 +862,22 @@ class _ChargeTabState extends State<ChargeTab> {
     _closeDrawer();
   }
 
-  /// "More details": the full card in the drawer.
+  /// A tap on the card: the full details in the drawer.
   void _openDetails() {
-    setState(() => _detailOpen = true);
+    _showDetails();
     _openDrawer();
+  }
+
+  void _showDetails() => setState(() {
+    _detailOpen = true;
+    _photosFor = _pickedStation?.station.id;
+  });
+
+  /// Back to the map, with the charger still picked and its card on the pin.
+  void _closeDetails() {
+    setState(() => _detailOpen = false);
+    _sheetToTop();
+    _closeDrawer();
   }
 
   /// The charger pins: plain, free now, all in use, picked, and trip stops 1..3.
@@ -1382,14 +1412,20 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// The drawer has two positions: closed (the map) and full screen.
   void _openDrawer() {
+    _sheetToTop();
+    _moveDrawer(1);
+  }
+
+  void _sheetToTop() {
     final ScrollController? sc = _sheetScroll;
     if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
-    _moveDrawer(1);
   }
 
   void _closeDrawer() {
     if (_mapSize.isEmpty) return;
-    _moveDrawer(ChargeDrawer.closedSize(context, _mapSize.height, _cardsPx));
+    _moveDrawer(
+      ChargeDrawer.closedSize(context, _mapSize.height, _drawerExtra),
+    );
   }
 
   void _moveDrawer(double size) {
@@ -1400,14 +1436,20 @@ class _ChargeTabState extends State<ChargeTab> {
   void _onDrawerMoved(double from, double to) {
     final bool open = to > 0.5;
     // Details dragged back down: the card returns to the map.
-    final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.3;
-    if (open == _drawerOpen && !dropDetail) return;
+    final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.4;
+    // Pulled up with a charger picked: these are its details.
+    final bool raiseDetail =
+        !_detailOpen && _pickedStation != null && to > from && to > 0.4;
+    if (open == _drawerOpen && !dropDetail && !raiseDetail) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
         _drawerOpen = _extent.value > 0.5;
         if (dropDetail) _detailOpen = false;
       });
+      if (raiseDetail && _pickedStation != null && _extent.value > 0.4) {
+        _showDetails();
+      }
     });
   }
 
@@ -2528,8 +2570,11 @@ class _ChargeTabState extends State<ChargeTab> {
       case VoiceAction.endTrip:
         if (_needTrip()) _exitTrip();
       case VoiceAction.list:
+        // The list itself, not the details of a picked charger.
         setState(() {
           _showSaved = false;
+          _pickedStation = null;
+          _selectedId = null;
           _detailOpen = false;
         });
         _openDrawer();
@@ -2583,6 +2628,8 @@ class _ChargeTabState extends State<ChargeTab> {
         if (_dest != null) _endTrip();
         setState(() {
           _showSaved = true;
+          _pickedStation = null;
+          _selectedId = null;
           _detailOpen = false;
         });
         _openDrawer();
@@ -2720,6 +2767,9 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _touring = false;
   bool _tourMoved = false; // the tips moved the map: go home afterwards
 
+  /// The sample trip of the tips, kept for the next time they show.
+  ({TripPoint to, List<RouteResult> routes, DateTime at})? _tourTrip;
+
   /// The tips come once, after the question about location is answered.
   Future<void> _armTour(LocationIssue issue) async {
     if (await const TourStore().seen(TourSet.driver) || !mounted) return;
@@ -2764,47 +2814,42 @@ class _ChargeTabState extends State<ChargeTab> {
       welcome: welcome,
       lastLabel: 'Get Started',
       steps: [
-        TourStep(
-          title: 'Search any place',
-          body:
-              'See chargers near it and on the way there. You can add stops '
-              'too.',
-          target: () => rectOf(_barKey),
-        ),
-        TourStep(
-          title: 'Add your EV',
-          body: 'The map then shows only chargers that fit your car or bike.',
-          target: () => rectOf(_vehicleKey),
-          prepare: () async {
-            final BuildContext? chip = _vehicleKey.currentContext;
-            if (chip == null) return;
-            // Only if the row was scrolled past it.
-            await Scrollable.ensureVisible(
-              chip,
-              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-            );
-          },
-        ),
-        if (h != null) ...[
+        if (h != null)
           TourStep(
-            title: 'Tap a pin',
+            title: 'Chargers near you',
             body: 'Each pin is a charger. A green dot means a spot is free now.',
             target: () => _pinRect(h),
             prepare: () => _tourToPin(h),
           ),
+        TourStep(
+          title: 'Search any place',
+          body: 'Look for a charger, an area, or the place you are going to.',
+          target: () => rectOf(_barKey),
+        ),
+        TourStep(
+          title: 'Plan a trip',
+          body:
+              'Pick a destination to see the chargers on your way. Add one as '
+              'a stop.',
+          // The From / To box, or the search bar if there is no sample trip.
+          target: () => rectOf(_barKey),
+          radius: 30,
+          prepare: _tourToTrip,
+          leave: _tourEndTrip,
+        ),
+        if (h != null)
           TourStep(
-            title: 'Go, or ask first',
+            title: 'Know before you go',
             body: h.station.isPowerbunk
-                ? 'Directions takes you there. Request asks the owner if you '
-                      'can charge.'
-                : 'Directions takes you there. Powerbunk hosts also have '
-                      'Request, to ask if you can charge.',
+                ? 'Check the plug, price and free spots. Directions takes you '
+                      'there. Request asks the owner.'
+                : 'Check the plug, price and free spots. Directions takes you '
+                      'there. Powerbunk hosts also have Request.',
             target: () => _calloutShowing ? rectOf(_calloutKey) : null,
             radius: PbRadii.card,
             prepare: () => _tourToCard(h),
             leave: _clearPick,
           ),
-        ],
         TourStep(
           title: 'Your profile',
           body:
@@ -2817,8 +2862,57 @@ class _ChargeTabState extends State<ChargeTab> {
     _touring = false;
     if (!mounted) return;
     if (_pickedStation != null) _clearPick();
+    _tourEndTrip();
     if (_tourMoved && _isHome) _goHome();
     if (end == TourEnd.skipped) _snack(kTourSkipped);
+    if (end == TourEnd.share) widget.onShare?.call();
+  }
+
+  /// Where the sample trip goes: a real charger, far enough away for a drive.
+  TripPoint? _tourPlace() {
+    final LatLng? c = _me;
+    if (c == null || _map == null || !_index.isReady) return null;
+    final StationHit? h = _index
+        .nearest(c.latitude, c.longitude, limit: 1000000)
+        .where((h) => h.km >= 12 && h.km <= 60)
+        .firstOrNull;
+    return h == null
+        ? null
+        : TripPoint(h.station.name, LatLng(h.station.lat, h.station.lng));
+  }
+
+  /// Opens a sample trip for its tip. Without a location, a charger further
+  /// away or the internet, the tip points at the search bar instead.
+  Future<void> _tourToTrip() async {
+    final TripPoint? to = _tourTrip?.to ?? _tourPlace();
+    if (to == null) return;
+    _tourMoved = true;
+    _homeKm = 0;
+    setState(() {
+      _dest = to;
+      _from = const TripPoint.me();
+      _via = const [];
+      _dropRoutes();
+      // Previous, or a replay soon after: don't ask Google again.
+      if (_tourTrip case final t?) {
+        _options = t.routes;
+        _optionsAt = t.at;
+      }
+      _follow = FollowMode.free;
+    });
+    _closeDrawer();
+    // A slow network: the tip comes, and the route is drawn when it's there.
+    await _drive().timeout(const Duration(seconds: 4), onTimeout: () {});
+    if (!mounted || _dest != to) return;
+    if (_routeFailed) return _tourEndTrip();
+    if (_options.isNotEmpty) {
+      _tourTrip = (to: to, routes: _options, at: _optionsAt);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500)); // the camera
+  }
+
+  void _tourEndTrip() {
+    if (_dest != null) _endTrip();
   }
 
   /// The charger the tips are shown on: a Powerbunk host nearby, because it
@@ -2857,6 +2951,9 @@ class _ChargeTabState extends State<ChargeTab> {
   /// numbered bubble.
   Future<void> _tourToPin(StationHit h) async {
     final LatLng p = LatLng(h.station.lat, h.station.lng);
+    // The first tip can come before the pins' pictures are ready.
+    await _until(() => _iconFor(h) != null, const Duration(seconds: 2));
+    if (!mounted) return;
     bool drawn() => _pinHits.any((x) => x.station.id == h.station.id);
     final Rect open = Rect.fromLTRB(
       40,
@@ -3239,7 +3336,6 @@ class _ChargeTabState extends State<ChargeTab> {
                             ),
                             child: ChargeFilterRow(
                               key: _filterKey,
-                              vehicleKey: _vehicleKey,
                               filters: _filters,
                               onOpenAll: _openFilters,
                               tag: _operatorOnly,
@@ -3320,8 +3416,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _closeSearch();
     } else if (_detailOpen || _drawerOpen) {
       // Full-screen drawer: back to the map.
-      setState(() => _detailOpen = false);
-      _closeDrawer();
+      _closeDetails();
     } else if (_pickedStation != null) {
       _clearPick();
       if (_dest == null) _goHome();
@@ -3509,16 +3604,47 @@ class _ChargeTabState extends State<ChargeTab> {
         : ChargeSheet.countLabel(items, _stations.length, _listLimit);
     final bool loading =
         _origin == null || (_stationsLoading && items.isEmpty);
+    final bool picked = !trip && _pickedStation != null;
     return ChargeDrawer(
       controller: _sheetCtl,
       extent: _extent,
-      extra: _cardsPx,
+      extra: _drawerExtra,
+      openLabel: _pickedStation != null
+          ? 'Show the charger details'
+          : 'Show the charger list',
       barBottom: _barBottom,
       onExtent: _onDrawerMoved,
       // The details have their own buttons at the bottom.
       showMapButton: !_detailOpen,
+      preview: _choosing
+          ? null // the route cards are part of the bar
+          : trip || picked || _cardsPx == 0
+          ? const SizedBox.shrink()
+          : ChargeNearPreview(
+              loading: loading,
+              cards: [
+                for (final NearItem it in items.take(2))
+                  ChargeNearCard(
+                    item: it,
+                    firstName: widget.data.firstName,
+                    selectedId: _selectedId,
+                    onFocusCharger: _focusCharger,
+                    onOpenCharger: widget.onEdit,
+                    onPickStation: _pickStation,
+                  ),
+              ],
+              emptyText: _stationsError
+                  ? 'Check your connection and try again.'
+                  : _f.active || _operatorOnly != null
+                  ? 'No chargers match. Change the filters or vehicle.'
+                  : 'No chargers to show',
+            ),
       peek: ChargeSheetPeek(
-        subtitle: loading
+        title: picked ? 'Charger details' : 'Chargers nearby',
+        action: picked ? 'Open' : 'See all',
+        subtitle: picked
+            ? 'Swipe up to see everything'
+            : loading
             ? 'Finding chargers…'
             : (_stationsError && items.isEmpty
                   ? "Couldn't load. Open to try again."
@@ -3579,17 +3705,25 @@ class _ChargeTabState extends State<ChargeTab> {
           if (v.stationId != null) v.stationId!,
       },
       onToggleStop: trip ? _toggleStop : null,
-      detail: picked == null || !_detailOpen
+      detail: picked == null
           ? null
           : StationCard(
               embedded: true,
               station: picked.station,
+              // Google bills for photos, so not before the drawer opens.
+              photos: _photosFor != picked.station.id
+                  ? const StationPhotosWaiting()
+                  : StationPhotos(
+                      key: ValueKey('photos_${picked.station.id}'),
+                      station: picked.station,
+                      service: context.read<StationPhotoService>(),
+                    ),
               distance:
                   _distanceTo(LatLng(picked.station.lat, picked.station.lng)) ??
                   fmtKm(picked.km),
               saved: _saved.containsKey(picked.station.id),
               savedText: _saved[picked.station.id]?.chipText ?? '',
-              onClose: _clearPick,
+              onClose: _closeDetails,
               onDirections: () => _directionsTo(picked.station),
               onSave: () => _saveStation(picked.station),
               onShare: () => _shareStation(picked.station),

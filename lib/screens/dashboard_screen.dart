@@ -559,6 +559,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onBell: _openNotifications,
                           onProfile: _openProfile,
                           onVoice: _onVoice,
+                          // For now only: the app still opens on the map.
+                          onShare: () => context
+                              .read<OnboardingState>()
+                              .setTab(HomeTab.host),
                         ),
                       ],
                     );
