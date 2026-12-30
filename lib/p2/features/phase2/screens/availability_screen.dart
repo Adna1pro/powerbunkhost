@@ -6,7 +6,7 @@ import '../router.dart';
 import '../state/registration_controller.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 4: at set times, or whenever the host is free.
+/// Step 5: at set times, or whenever the host is free.
 class AvailabilityScreen extends ConsumerWidget {
   const AvailabilityScreen({super.key});
 
@@ -16,7 +16,7 @@ class AvailabilityScreen extends ConsumerWidget {
     final ctrl = ref.read(regProvider.notifier);
     void pick(AvMode m) => ctrl.setAvailability(common.copyWith(mode: m));
     return StepLayout(
-      step: 4,
+      step: 5,
       title: 'When can drivers come?',
       description: 'Pick what suits you. You can change it later.',
       missing: 'Pick one to continue.',

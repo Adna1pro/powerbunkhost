@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/p2/core/config/charger_config.dart';
@@ -289,7 +290,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                   onTap: () => Navigator.of(context).pop('details'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Change connectors or other details',
+                    child: Text('Change connectors${kHostPhotos ? ', photos' : ''} or other details',
                         style: PbText.link),
                   ),
                 ),

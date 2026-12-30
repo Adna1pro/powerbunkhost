@@ -294,6 +294,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     registration: c.isSubmitted
         ? ChargerChangeRepository(_repo, _uid, c.id)
         : _repo.registrationFor(_uid, c.id),
+    photos: _repo.photosFor(c.id),
   );
 
   /// Changing a charger always runs both halves again: property, type and

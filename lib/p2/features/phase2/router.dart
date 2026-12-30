@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'data/photo_store.dart';
 import 'models/models.dart';
 import 'state/registration_controller.dart';
 import 'screens/property_details_screen.dart';
+import 'screens/photos_screen.dart';
 import 'screens/unknown_screen.dart';
 import 'screens/compat_screen.dart';
 import 'screens/price_screen.dart';
@@ -21,6 +23,13 @@ void leave(BuildContext c, WidgetRef ref, String next) {
     // Back to the review that is already open, so its Back still works.
     Navigator.of(c).popUntil((r) => r.settings.name == '/review' || r.isFirst);
   } else { c.push(next); }
+}
+/// The photo step, when this build has a place to keep photos.
+void goAfterPlace(BuildContext c, WidgetRef ref) {
+  if (ref.read(photoStoreProvider) == null) { goCompat(c, ref, 0); } else { leave(c, ref, '/photos'); }
+}
+void goAfterPhotos(BuildContext c, WidgetRef ref) {
+  if (ref.read(fromReviewProvider)) { leave(c, ref, '/review'); } else { goCompat(c, ref, 0); }
 }
 
 /// Next charger (from index [from]) that needs a screen: the "I don't know"
@@ -71,6 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(initialLocation: '/prop', routes: [
     GoRoute(path: '/prop', builder: (_, __) => const PropertyDetailsScreen()),
     GoRoute(path: '/list', builder: (_, __) => const _Soon('/list')),
+    GoRoute(path: '/photos', builder: (_, __) => const PhotosScreen()),
     GoRoute(path: '/compat/:i', builder: (_, s) => CompatScreen(index: int.parse(s.pathParameters['i']!))),
     GoRoute(path: '/unknown/:i', builder: (_, s) => UnknownScreen(index: int.parse(s.pathParameters['i']!))),
     GoRoute(path: '/price/:i', builder: (_, s) => PriceScreen(index: int.parse(s.pathParameters['i']!))),

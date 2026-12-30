@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
@@ -77,6 +78,24 @@ class TeamApiClient extends ApiClient {
     return http.Response.fromStream(
       await _http.send(req).timeout(const Duration(seconds: 20)),
     ).timeout(const Duration(seconds: 30));
+  }
+
+  /// Sends a file to a link the server made. The link is the permission, so
+  /// the sign-in token stays out of it.
+  Future<void> sendFile(
+    String url,
+    Map<String, String> headers,
+    Uint8List bytes,
+  ) async {
+    final http.Request req = http.Request('PUT', Uri.parse(url))
+      ..headers.addAll(headers)
+      ..bodyBytes = bytes;
+    final http.Response res = await http.Response.fromStream(
+      await _http.send(req).timeout(const Duration(seconds: 90)),
+    ).timeout(const Duration(seconds: 30));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, 'UPLOAD_FAILED', 'Upload failed.');
+    }
   }
 
   Future<JsonMap> map(String path) async => (await get(path))! as JsonMap;

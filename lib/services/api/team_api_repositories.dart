@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -14,9 +15,10 @@ import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/repositories.dart';
 import 'package:powerbunkhost/p2/features/phase2/models/models.dart'
-    show RegStatus, Registration;
+    show Photo, RegStatus, Registration;
 import 'package:powerbunkhost/services/api/api_client.dart';
 import 'package:powerbunkhost/services/api/team_api_client.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
@@ -416,6 +418,9 @@ class TeamChargerRepository implements ChargerRepository {
   RegistrationRepository registrationFor(String uid, String id) =>
       _TeamRegistrationRepository(this, id);
 
+  @override
+  PhotoStore photosFor(String id) => TeamPhotoStore(_api, _at(id));
+
   /// Saves the answers, or sends them to the final review.
   Future<void> _send(String id, Registration r, {required bool submit}) async {
     final JsonMap m = await _api.record(_at(id));
@@ -434,14 +439,8 @@ class TeamChargerRepository implements ChargerRepository {
       if (!setEquals(hadAmenities, r.amenities)) 'amenities': j['amenities'],
     };
     final JsonMap c = (j['chargers'] as List).first as JsonMap;
-    // Only uploaded photos have an https address; one that is still a file
-    // on this phone means nothing to the server.
-    List<String> uploaded(Object? v) => [
-      for (final Object? p in v! as List)
-        if ('${(p! as Map)['path']}' case final String s
-            when s.startsWith('https://'))
-          s,
-    ];
+    // A photo that is still only on this phone means nothing to the server.
+    List<String> stored(List<Photo> l) => [for (final p in l) ?p.stored];
     try {
       if (patch.isNotEmpty) {
         await _api.patch('/me/properties/${m['propertyId']}', patch);
@@ -461,8 +460,8 @@ class TeamChargerRepository implements ChargerRepository {
             'serial',
           ])
             k: c[k],
-          'photos': uploaded(c['photos']),
-          'parking': uploaded(j['parking']),
+          'photos': stored(r.chargers.first.photos),
+          'parking': stored(r.parking),
           'availability': j['common'],
           'powerKw': null,
         },
@@ -478,6 +477,9 @@ class TeamChargerRepository implements ChargerRepository {
     }
     await _early.write(_api.uid, id, null);
   }
+
+  /// The part of a photo's link that stays the same.
+  static String _file(String url) => url.split('?').first;
 
   static bool _samePlaceAndKind(Charger c, ChargerBasics b) =>
       c.kind == b.kind &&
@@ -521,7 +523,24 @@ class TeamChargerRepository implements ChargerRepository {
   @override
   Future<JsonMap?> loadChangeDetails(String uid, String id) async {
     final Object? d = (await _changes.read(_api.uid, id))?['details'];
-    return d is JsonMap && d.isNotEmpty ? d : null;
+    if (d is! JsonMap || d.isEmpty) return null;
+    // The photo links in it stop working after a few minutes: use new ones.
+    final JsonMap now = await _api.record(_at(id));
+    final Map<String, String> fresh = {
+      for (final Object? u in [...?now['photos'], ...?now['parking']])
+        _file('$u'): '$u',
+    };
+    void renew(Object? photos) {
+      for (final Object? p in (photos as List?) ?? const []) {
+        if (p is Map) p['path'] = fresh[_file('${p['path']}')] ?? p['path'];
+      }
+    }
+
+    renew(d['parking']);
+    for (final Object? c in (d['chargers'] as List?) ?? const []) {
+      if (c is Map) renew(c['photos']);
+    }
+    return d;
   }
 
   @override
@@ -586,6 +605,76 @@ class TeamChargerRepository implements ChargerRepository {
 }
 
 /// Phase 2 answers of a new charger.
+/// Sends a host's photo straight to the storage, then lets the server check it.
+class TeamPhotoStore implements PhotoStore {
+  TeamPhotoStore(this._api, this._charger);
+
+  final TeamApiClient _api;
+  final String _charger;
+
+  /// What the file really is, from its first bytes; names can be wrong.
+  static String? typeOf(Uint8List b) {
+    bool at(int i, List<int> want) =>
+        b.length >= i + want.length &&
+        listEquals(b.sublist(i, i + want.length), want);
+    if (at(0, const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
+    if (at(0, const [0x89, 0x50, 0x4E, 0x47])) return 'image/png';
+    if (at(0, 'RIFF'.codeUnits) && at(8, 'WEBP'.codeUnits)) return 'image/webp';
+    return null;
+  }
+
+  @override
+  Future<StoredPhoto> upload(String path, PhotoKind kind) async {
+    final Uint8List bytes;
+    try {
+      bytes = await File(path).readAsBytes();
+    } on FileSystemException {
+      throw const PhotoRefused('This photo is gone. Choose it again.');
+    }
+    final String? type = typeOf(bytes);
+    if (type == null) {
+      throw const PhotoRefused("This photo type isn't supported. Try another.");
+    }
+    try {
+      final JsonMap go =
+          ((await _api.post('$_charger/photos/uploads', {
+                    'category': kind.name.toUpperCase(),
+                    'contentType': type,
+                    'bytes': bytes.length,
+                  }))!
+                  as JsonMap)['record']
+              as JsonMap;
+      await _api.sendFile(
+        '${go['url']}',
+        Map<String, String>.from(go['headers'] as Map),
+        bytes,
+      );
+      final JsonMap p = await _complete('${go['uploadId']}');
+      return StoredPhoto('${p['id']}', '${p['url']}');
+    } on ApiException catch (e) {
+      // These say what is wrong with the photo, or to wait.
+      if (e.code != 'UPLOAD_FAILED' &&
+          const {413, 422, 429}.contains(e.status)) {
+        throw PhotoRefused(e.message);
+      }
+      rethrow;
+    }
+  }
+
+  /// Asking twice is safe: the server gives the same photo back.
+  Future<JsonMap> _complete(String id) async {
+    final String path = '$_charger/photos/uploads/${_enc(id)}/complete';
+    Object? out;
+    try {
+      out = await _api.post(path, const <String, Object?>{});
+    } catch (e) {
+      if (e is ApiException && e.status < 500) rethrow;
+      out = await _api.post(path, const <String, Object?>{});
+    }
+    return (out! as JsonMap)['record'] as JsonMap;
+  }
+}
+
 class _TeamRegistrationRepository implements RegistrationRepository {
   _TeamRegistrationRepository(this._chargers, this._id);
   final TeamChargerRepository _chargers;

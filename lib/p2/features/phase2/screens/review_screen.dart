@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 import 'package:powerbunkhost/widgets/pb_tip.dart';
+import '../data/photo_store.dart';
 import '../models/gun.dart';
 import '../models/models.dart';
 import '../router.dart';
@@ -14,7 +15,7 @@ import '../widgets/availability_editor.dart';
 import '../widgets/charger_summary_card.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 6: everything on one card, then send it to the team.
+/// Step 7: everything on one card, then send it to the team.
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
@@ -35,19 +36,19 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
 
   Future<void> _send() async {
     setState(() => _sending = true);
-    final bool ok = await ref.read(regProvider.notifier).submitNow();
+    final String? problem = await ref.read(regProvider.notifier).submitNow();
     if (!mounted) return;
-    if (ok) {
+    if (problem == null) {
       context.go('/done');
       return;
     }
     setState(() => _sending = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Couldn't send it. Check your connection and try again."),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(problem)));
   }
+
+  String _photos(int n) => n == 0 ? 'none' : '$n';
 
   String _plug(Charger c) {
     if (c.cat == null) return 'Not picked yet';
@@ -72,7 +73,8 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final Registration r = ref.watch(regProvider);
-    final String? missing = missingFor(r);
+    final bool photos = ref.watch(photoStoreProvider) != null;
+    final String? missing = missingFor(r, photos: photos);
     final bool canSend = missing == null && canSubmit(r);
     final bool many = r.chargers.length > 1;
 
@@ -86,6 +88,14 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
         ].join(', '),
         onEdit: () => _edit('/prop'),
       ),
+      if (photos)
+        _Row(
+          label: 'Photos',
+          value:
+              '${_photos(r.chargers.fold(0, (n, c) => n + c.photos.length))} '
+              'of charger, ${_photos(r.parking.length)} of parking',
+          onEdit: () => _edit('/photos'),
+        ),
       for (var i = 0; i < r.chargers.length; i++) ...[
         _Row(
           label: many ? 'Plug, charger ${i + 1}' : 'Plug',
@@ -126,7 +136,7 @@ class _ReviewState extends ConsumerState<ReviewScreen> {
     ];
 
     return StepLayout(
-      step: 6,
+      step: 7,
       title: 'One last look',
       description: 'Is everything right? Then send it to us.',
       label: 'Send for review',

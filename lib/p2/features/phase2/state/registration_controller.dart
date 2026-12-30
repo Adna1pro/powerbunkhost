@@ -1,7 +1,9 @@
 // lib/features/phase2/state/registration_controller.dart
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:powerbunkhost/services/api/api_client.dart' show ApiException;
 import '../../../core/config/charger_config.dart';
+import '../data/photo_store.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
 import 'gun_actions.dart';
@@ -33,10 +35,19 @@ bool gate(Charger c) {
 
 /// The first thing still needed before the answers can be sent, in words the
 /// host can act on. Null = nothing.
-String? missingFor(Registration r) {
+String? missingFor(Registration r, {bool photos = false}) {
   if (!nameOk(r.name)) return 'Give your place a name, at least 3 characters.';
   if (r.vehicles.isEmpty) return 'Pick what can park at your place.';
   if (r.chargers.isEmpty) return 'Add a charger first.';
+  if (photos) {
+    final sets = [r.parking, for (final c in r.chargers) c.photos];
+    if (sets.any((p) => p.isEmpty || p.length > 3)) {
+      return 'Add 1 to 3 photos of your charger and of the parking spot.';
+    }
+    if (sets.expand((p) => p).any((x) => x.state != PhotoState.ok)) {
+      return "One of your photos isn't added yet. Tap Edit next to Photos.";
+    }
+  }
   for (final c in r.chargers) {
     if (c.cat == null) {
       return switch (c.p1) {
@@ -65,7 +76,8 @@ String? missingFor(Registration r) {
   return null;
 }
 
-bool ready(Registration r) => missingFor(r) == null;
+bool ready(Registration r, {bool photos = false}) =>
+    missingFor(r, photos: photos) == null;
 
 /// Not sent yet, or sent back to the host.
 bool canSubmit(Registration r) =>
@@ -82,6 +94,7 @@ FutureProvider<void>((ref) => ref.read(regProvider.notifier).init());
 
 class RegistrationController extends Notifier<Registration> {
   Timer? _timer;
+  bool _closed = false;
   late Registration _latest;
 
   @override
@@ -89,6 +102,7 @@ class RegistrationController extends Notifier<Registration> {
     final repo = ref.read(registrationRepoProvider);
     // Leaving Phase 2 with a save still waiting: send it now.
     ref.onDispose(() {
+      _closed = true;
       if (_timer?.isActive ?? false) {
         _timer!.cancel();
         repo.save(_latest).catchError((_) {});
@@ -148,17 +162,26 @@ class RegistrationController extends Notifier<Registration> {
         .timeout(const Duration(seconds: 15));
   }
 
-  /// Submit for the team's final check. true = saved on the server.
-  Future<bool> submitNow() async {
-    if (!ready(state) || !canSubmit(state)) return false;
+  /// Submit for the team's final check. Null = saved on the server,
+  /// otherwise what went wrong, in words for the host.
+  Future<String?> submitNow() async {
+    final String? missing = missingFor(
+      state,
+      photos: ref.read(photoStoreProvider) != null,
+    );
+    if (missing != null) return missing;
+    if (!canSubmit(state)) return 'You already sent this.';
     final Registration before = state;
     _adopt(state.copyWith(status: RegStatus.finalReview, clearCorrection: true));
     try {
       await flush();
-      return true;
-    } catch (_) {
+      return null;
+    } catch (e) {
       _adopt(before);
-      return false;
+      // 400 = the server says what is wrong with the answers.
+      return e is ApiException && e.status == 400
+          ? e.message
+          : "Couldn't send it. Check your connection and try again.";
     }
   }
 
@@ -170,6 +193,17 @@ class RegistrationController extends Notifier<Registration> {
     final l = List<Charger>.of(state.chargers);
     l[i] = withSyncedGuns(f(l[i]));
     _set(state.copyWith(chargers: l));
+  }
+
+  List<Photo> _photos(int ci) => ci < 0 ? state.parking : state.chargers[ci].photos;
+
+  void _setPhotos(int ci, List<Photo> l, {bool save = true}) {
+    final cs = List<Charger>.of(state.chargers);
+    if (ci >= 0) cs[ci] = cs[ci].copyWith(photos: l);
+    final Registration r = ci < 0
+        ? state.copyWith(parking: l)
+        : state.copyWith(chargers: cs);
+    save ? _set(r) : _adopt(r);
   }
 
   // ---------- step 1 ----------
@@ -185,6 +219,60 @@ class RegistrationController extends Notifier<Registration> {
     if (state.status == RegStatus.p1Review || state.status == RegStatus.p1Approved) {
       _set(state.copyWith(status: RegStatus.draft));
     }
+  }
+
+  // ---------- photos ----------
+  /// Uploads the file at [path] as a photo of charger [ci], or of the
+  /// parking spot (-1). Null = it is stored, or was removed meanwhile.
+  /// Otherwise what went wrong, in words for the host.
+  Future<String?> addPhoto(int ci, String path, [int? replaceIdx]) async {
+    final PhotoStore? store = ref.read(photoStoreProvider);
+    if (store == null) return null;
+    final list = List<Photo>.of(_photos(ci));
+    final bool replace =
+        replaceIdx != null && replaceIdx >= 0 && replaceIdx < list.length;
+    if (!replace && list.length >= 3) return null;
+    final sending = Photo(
+      path: path,
+      old: replace ? list[replaceIdx].stored : null,
+    );
+    replace ? list[replaceIdx] = sending : list.add(sending);
+    _setPhotos(ci, list, save: false);
+    Photo done;
+    String? problem;
+    try {
+      final StoredPhoto p = await store.upload(
+        path,
+        ci < 0 ? PhotoKind.parking : PhotoKind.charger,
+      );
+      done = Photo(path: path, state: PhotoState.ok, id: p.id);
+    } catch (e) {
+      problem = e is PhotoRefused
+          ? e.message
+          : "Couldn't add the photo. Check your connection and try again.";
+      done = Photo(path: path, state: PhotoState.failed, old: sending.old);
+    }
+    if (_closed || ci >= state.chargers.length) return null;
+    // The host may have removed or added others while this one was sending.
+    final now = List<Photo>.of(_photos(ci));
+    final int at = now.indexWhere((p) => identical(p, sending));
+    if (at < 0) return null;
+    now[at] = done;
+    _setPhotos(ci, now, save: problem == null);
+    return problem;
+  }
+
+  void removePhoto(int ci, int idx) {
+    final l = List<Photo>.of(_photos(ci));
+    if (idx < 0 || idx >= l.length) return;
+    l.removeAt(idx);
+    _setPhotos(ci, l);
+  }
+
+  Future<String?> retryPhoto(int ci, int idx) async {
+    final l = _photos(ci);
+    if (idx < 0 || idx >= l.length) return null;
+    return addPhoto(ci, l[idx].path, idx);
   }
 
   // ---------- compatibility ----------

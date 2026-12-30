@@ -17,23 +17,45 @@ T _en<T extends Enum>(List<T> v, Object? n, T fb) {
   return fb;
 }
 
-/// Not asked for in version 1. Kept so answers saved earlier still load,
-/// and ready for when photos come back.
 class Photo {
+  /// A file on this phone, or a web address.
   final String path;
   final PhotoState state;
-  const Photo({required this.path, this.state = PhotoState.uploading});
 
-  Photo copyWith({String? path, PhotoState? state}) =>
-      Photo(path: path ?? this.path, state: state ?? this.state);
+  /// The server's id, once the photo is stored there.
+  final String? id;
 
-  Map<String, dynamic> toJson() => {'path': path, 'state': state.name};
+  /// What the server still has in this place while a new photo for it is on
+  /// its way, so a failed upload never loses the old photo.
+  final String? old;
+
+  const Photo({
+    required this.path,
+    this.state = PhotoState.uploading,
+    this.id,
+    this.old,
+  });
+
+  bool get onWeb => path.startsWith('http');
+
+  /// How the server knows this photo. Null = it doesn't have it yet.
+  String? get stored =>
+      state == PhotoState.ok ? id ?? (onWeb ? path : old) : old;
+
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'state': state.name,
+    'id': ?id,
+    'old': ?old,
+  };
 
   factory Photo.fromJson(Map<String, dynamic> j) {
     final s = _en(PhotoState.values, j['state'], PhotoState.ok);
     return Photo(
       path: j['path'] as String,
       state: s == PhotoState.uploading ? PhotoState.failed : s,
+      id: j['id'] as String?,
+      old: j['old'] as String?,
     );
   }
 }

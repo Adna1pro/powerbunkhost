@@ -67,6 +67,8 @@ class FakePublic extends FakeNothing implements PublicChargerRepository {
   final List<Station> list;
   @override
   Stream<List<Station>> watch() => Stream.value(list);
+  @override
+  void near(double lat, double lng) {}
 }
 
 class FakeIndex extends StationIndex {

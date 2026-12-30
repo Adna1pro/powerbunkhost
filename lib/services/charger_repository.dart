@@ -6,6 +6,7 @@ import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/charger_change.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/repositories.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
 
@@ -64,6 +65,9 @@ class ChargerRepository {
   /// Where the Phase 2 answers of a new charger are kept.
   RegistrationRepository registrationFor(String uid, String id) =>
       FirestoreRegistrationRepository(_col(uid).doc(id));
+
+  /// Where this charger's photos go. Null = this server can't keep photos.
+  PhotoStore? photosFor(String id) => null;
 
   /// Saves a new charger and its "added" notification together.
   Future<Charger> addCharger(

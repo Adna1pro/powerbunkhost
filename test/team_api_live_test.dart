@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/p2/features/phase2/models/gun.dart';
 import 'package:powerbunkhost/p2/features/phase2/models/models.dart' as p2;
 import 'package:powerbunkhost/services/api/team_api_client.dart';
@@ -58,6 +60,15 @@ Future<void> _decide(
   });
 }
 
+/// A plain grey picture, big enough for the server.
+Future<List<int>> _png() async {
+  final rec = ui.PictureRecorder();
+  ui.Canvas(rec).drawColor(const ui.Color(0xFF888888), ui.BlendMode.src);
+  final img = await rec.endRecording().toImage(600, 400);
+  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -95,27 +106,31 @@ void main() {
 
       // 2. Details, draft then final review.
       final reg = chargers.registrationFor('host', id);
-      const photo = p2.Photo(
-        path: 'https://example.invalid/a.jpg',
-        state: p2.PhotoState.ok,
-      );
-      const p2.Registration full = p2.Registration(
+      final file = File('${Directory.systemTemp.createTempSync().path}/a.png')
+        ..writeAsBytesSync(await _png());
+      final store = chargers.photosFor(id);
+      final a = await store.upload(file.path, PhotoKind.charger);
+      final b = await store.upload(file.path, PhotoKind.parking);
+      expect((await http.get(Uri.parse(a.url))).statusCode, 200);
+      p2.Photo kept(StoredPhoto p) =>
+          p2.Photo(path: file.path, state: p2.PhotoState.ok, id: p.id);
+      final p2.Registration full = p2.Registration(
         name: 'Blue gate',
-        vehicles: {'4w'},
-        amenities: {'wifi'},
-        parking: [photo],
-        common: p2.Availability(mode: p2.AvMode.flex),
+        vehicles: const {'4w'},
+        amenities: const {'wifi'},
+        parking: [kept(b)],
+        common: const p2.Availability(mode: p2.AvMode.flex),
         status: p2.RegStatus.draft,
         chargers: [
           p2.Charger(
             id: 'c1',
             p1: p2.Phase1Charger.wallbox,
             cat: p2.ChargerCat.acWallbox,
-            conn: ['type2'],
+            conn: const ['type2'],
             price: 13,
-            guns: [Gun(id: 'A', connector: 'type2')],
+            guns: const [Gun(id: 'A', connector: 'type2')],
             serial: 'ABC123',
-            photos: [photo],
+            photos: [kept(a)],
           ),
         ],
       );
@@ -124,7 +139,12 @@ void main() {
       final back = (await reg.load())!;
       expect((back.name, back.common.mode), ('Blue gate', p2.AvMode.flex));
       expect(back.vehicles, {'4w'});
-      expect(back.parking.single.path, photo.path);
+      // Links the server made work, and are accepted again when saved.
+      expect(back.parking.single.path, contains(b.id));
+      expect(
+        (await http.get(Uri.parse(back.parking.single.path))).statusCode,
+        200,
+      );
       await reg.save(back.copyWith(status: p2.RegStatus.finalReview));
       expect((await now(id)).stage, ChargerStage.finalCheck);
 

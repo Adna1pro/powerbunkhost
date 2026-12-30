@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
@@ -70,7 +71,7 @@ class ChangeChargerSheet extends StatelessWidget {
                   const _Part(
                     LucideIcons.list300,
                     'Then, the details',
-                    'Name, plug, price, hours and extras',
+                    'Name, ${kHostPhotos ? 'photos, ' : ''}plug, price, hours and extras',
                   ),
                   const SizedBox(height: 14),
                   _Part(

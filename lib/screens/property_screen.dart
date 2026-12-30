@@ -1,5 +1,6 @@
 // lib/screens/property_screen.dart
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
@@ -46,10 +47,12 @@ class PropertyScreen extends StatelessWidget {
             const SizedBox(height: 16),
             PbTip(
               s.property == PropertyType.commercial
-                  ? "This was a home charger. We'll ask for the price, hours "
-                        'and place details again.'
+                  ? "This was a home charger. We'll ask for the price, hours"
+                        '${kHostPhotos ? ', photos' : ''} and place details '
+                        'again.'
                   : "This was a business charger. We'll ask for the price, "
-                        'hours and place details again.',
+                        'hours${kHostPhotos ? ', photos' : ''} and place '
+                        'details again.',
             ),
           ],
         ],
