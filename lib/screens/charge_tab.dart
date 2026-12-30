@@ -50,6 +50,7 @@ import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
 import 'package:powerbunkhost/services/search_intent.dart';
 import 'package:powerbunkhost/widgets/station_card.dart';
+import 'package:powerbunkhost/widgets/station_photos.dart';
 import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
 import 'package:flutter/foundation.dart';
@@ -65,6 +66,7 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
+import 'package:powerbunkhost/services/station_photo_service.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -3583,6 +3585,11 @@ class _ChargeTabState extends State<ChargeTab> {
           : StationCard(
               embedded: true,
               station: picked.station,
+              photos: StationPhotos(
+                key: ValueKey('photos_${picked.station.id}'),
+                station: picked.station,
+                service: context.read<StationPhotoService>(),
+              ),
               distance:
                   _distanceTo(LatLng(picked.station.lat, picked.station.lng)) ??
                   fmtKm(picked.km),

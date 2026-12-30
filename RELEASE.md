@@ -50,6 +50,14 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
      "2 of 4 free" where Google has it. Billed as *Text Search Enterprise +
      Atmosphere*; each area is asked at most once per 30 min. Turn it off
      with `--dart-define=GOOGLE_EV=false`.
+   - Station photos, only when a station's details open: one *Text Search
+     Pro* per station and phone to find it on Google (35,000 a month free in
+     India, then $9.60 per 1,000), then one *Place Details Photos* per
+     picture looked at (7,000 a month free, then $2.10 per 1,000). Turn it
+     off with `--dart-define=STATION_PHOTOS=false`. To cap the bill, set a
+     daily quota on "GetPhotoMediaRequest" and "SearchTextRequest" in Google
+     Cloud → Places API (New) → Quotas. Past the cap the app shows its
+     "Couldn't load photos" panel.
    - Routes (traffic-aware, up to 3 stops): drive and arrival times.
    - Geocoding: long-press on the map drops a pin with its address, and
      backs up Text Search.
