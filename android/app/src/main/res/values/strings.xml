@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="copyright" translatable="false">© 2026 Adithiya Natarajan. All rights reserved.</string>
+    <string name="shortcut_voice">Voice search</string>
+    <string name="shortcut_voice_long">Find chargers by voice</string>
 </resources>

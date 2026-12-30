@@ -3,6 +3,7 @@
 ///   "Tata Power Velachery"               → operator, place "Velachery"
 ///   "chargers near me"                   → near me
 ///   "to Guindy", "Guindy to OMR"         → a route
+///   "chargers on my way to Bangalore"    → a route
 /// Only the place words ever go to Google, so Google is asked the right
 /// question ("Adyar"), not the whole sentence.
 class SearchIntent {
@@ -285,11 +286,27 @@ const Set<String> _filler = {
   'looking',
   'look',
   'give',
+  'only',
+  'just',
 };
 
 final RegExp _kw = RegExp(r'\b(\d{1,3})\s*kw\b');
 final RegExp _routeStart = RegExp(
   r'^(?:route|routes|directions?|navigate|navigation|take me|go|drive|way|on the way|chargers on the way|charging on the way|en route)\s+to\s+(.+)$',
+);
+
+/// "fast chargers on my way to Bangalore", "along the route from A to B".
+/// What comes before it says which chargers, never where the trip starts.
+final RegExp _onTheWay = RegExp(
+  r'^(.*?)\b(?:on|along|in|near)\s+(?:my|the|our)\s+'
+  r'(?:way|route|trip|drive|road|journey)\s+(?:from\s+(.+?)\s+)?to\s+(.+)$',
+);
+
+/// "Bangalore, show me chargers on the way".
+final RegExp _wayAfter = RegExp(
+  r'\s+(?:and\s+)?(?:show|find|give|with)?(?:\s+me)?(?:\s+the)?\s*'
+  r'((?:\w+\s+)?(?:chargers|charging(?:\s+(?:stations|points))?))\s+'
+  r'(?:on|along)\s+(?:my|the)\s+(?:way|route)$',
 );
 final RegExp _fromTo = RegExp(r'^(?:from\s+)?(.+?)\s+to\s+(.+)$');
 
@@ -369,14 +386,29 @@ SearchIntent parseSearch(String input) {
   ).hasMatch(q);
   q = q.replaceAll(RegExp(r' (near me|around me|close to me|near here) '), ' ');
 
-  // Route: "to X", "route to X", "X to Y".
+  // "close to Guindy" is a place, not a trip.
+  q = q.replaceAll(RegExp(r' (?:close|closer|next|nearer|closest) to '), ' near ');
+
+  // Route: "to X", "route to X", "X to Y", "chargers on my way to X".
   bool route = false;
-  String from = '', to = '';
-  final String t = q.trim().replaceAll(RegExp(r'\s+'), ' ');
+  String from = '', to = '', which = '';
+  String t = q.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final Match? after = _wayAfter.firstMatch(t);
+  if (after != null && RegExp(r'\bto ').hasMatch(t.substring(0, after.start))) {
+    which = after.group(1)!;
+    t = t.substring(0, after.start);
+  }
+  final Match? way = _onTheWay.firstMatch(t);
   final Match? rs =
+      way ??
       _routeStart.firstMatch(t) ??
       (t.startsWith('to ') ? RegExp(r'^to\s+(.+)$').firstMatch(t) : null);
-  if (rs != null) {
+  if (way != null) {
+    route = true;
+    which = way.group(1)!;
+    from = way.group(2) ?? '';
+    to = way.group(3)!;
+  } else if (rs != null) {
     route = true;
     to = rs.group(rs.groupCount)!;
   } else {
@@ -406,6 +438,7 @@ SearchIntent parseSearch(String input) {
     return keep.join(' ');
   }
 
+  clean(which); // "fast" and "chargers" count, the rest says nothing
   final String place = clean(route ? to : t);
   final String routeFrom = route ? clean(from) : '';
   if (plugs.isNotEmpty ||

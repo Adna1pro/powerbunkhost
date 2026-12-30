@@ -26,6 +26,9 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Voice search" when the app icon is held -->
+            <meta-data android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts"/>
         </activity>
         <meta-data android:name="com.powerbunk.COPYRIGHT"
             android:value="@string/copyright"/>
