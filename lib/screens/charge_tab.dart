@@ -87,6 +87,7 @@ class ChargeTab extends StatefulWidget {
     required this.onBell,
     required this.onProfile,
     this.onVoice,
+    this.onShare,
     this.active = true,
   });
 
@@ -104,6 +105,9 @@ class ChargeTab extends StatefulWidget {
 
   /// Voice commands that are not about the map: the dashboard runs them.
   final ValueChanged<VoiceAction>? onVoice;
+
+  /// "Share my charger" on the welcome card: opens the Host side.
+  final VoidCallback? onShare;
 
   @override
   State<ChargeTab> createState() => _ChargeTabState();
@@ -238,8 +242,7 @@ class _ChargeTabState extends State<ChargeTab> {
   final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
   final GlobalKey _filterKey = GlobalKey();
   final GlobalKey _barKey = GlobalKey(); // search bar or trip panel only (M2)
-  final GlobalKey _vehicleKey = GlobalKey(); // the three below: for the tips
-  final GlobalKey _profileKey = GlobalKey();
+  final GlobalKey _profileKey = GlobalKey(); // these two: for the tips
   final GlobalKey _calloutKey = GlobalKey();
   double _barBottom = 100; // the open drawer's list starts below the bar
   bool _drawerOpen = false; // the drawer is full screen, not the map
@@ -2719,6 +2722,9 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _touring = false;
   bool _tourMoved = false; // the tips moved the map: go home afterwards
 
+  /// The sample trip of the tips, kept for the next time they show.
+  ({TripPoint to, List<RouteResult> routes, DateTime at})? _tourTrip;
+
   /// The tips come once, after the question about location is answered.
   Future<void> _armTour(LocationIssue issue) async {
     if (await const TourStore().seen(TourSet.driver) || !mounted) return;
@@ -2763,47 +2769,42 @@ class _ChargeTabState extends State<ChargeTab> {
       welcome: welcome,
       lastLabel: 'Get Started',
       steps: [
-        TourStep(
-          title: 'Search any place',
-          body:
-              'See chargers near it and on the way there. You can add stops '
-              'too.',
-          target: () => rectOf(_barKey),
-        ),
-        TourStep(
-          title: 'Add your EV',
-          body: 'The map then shows only chargers that fit your car or bike.',
-          target: () => rectOf(_vehicleKey),
-          prepare: () async {
-            final BuildContext? chip = _vehicleKey.currentContext;
-            if (chip == null) return;
-            // Only if the row was scrolled past it.
-            await Scrollable.ensureVisible(
-              chip,
-              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-            );
-          },
-        ),
-        if (h != null) ...[
+        if (h != null)
           TourStep(
-            title: 'Tap a pin',
+            title: 'Chargers near you',
             body: 'Each pin is a charger. A green dot means a spot is free now.',
             target: () => _pinRect(h),
             prepare: () => _tourToPin(h),
           ),
+        TourStep(
+          title: 'Search any place',
+          body: 'Look for a charger, an area, or the place you are going to.',
+          target: () => rectOf(_barKey),
+        ),
+        TourStep(
+          title: 'Plan a trip',
+          body:
+              'Pick a destination to see the chargers on your way. Add one as '
+              'a stop.',
+          // The From / To box, or the search bar if there is no sample trip.
+          target: () => rectOf(_barKey),
+          radius: 30,
+          prepare: _tourToTrip,
+          leave: _tourEndTrip,
+        ),
+        if (h != null)
           TourStep(
-            title: 'Go, or ask first',
+            title: 'Know before you go',
             body: h.station.isPowerbunk
-                ? 'Directions takes you there. Request asks the owner if you '
-                      'can charge.'
-                : 'Directions takes you there. Powerbunk hosts also have '
-                      'Request, to ask if you can charge.',
+                ? 'Check the plug, price and free spots. Directions takes you '
+                      'there. Request asks the owner.'
+                : 'Check the plug, price and free spots. Directions takes you '
+                      'there. Powerbunk hosts also have Request.',
             target: () => _calloutShowing ? rectOf(_calloutKey) : null,
             radius: PbRadii.card,
             prepare: () => _tourToCard(h),
             leave: _clearPick,
           ),
-        ],
         TourStep(
           title: 'Your profile',
           body:
@@ -2816,8 +2817,57 @@ class _ChargeTabState extends State<ChargeTab> {
     _touring = false;
     if (!mounted) return;
     if (_pickedStation != null) _clearPick();
+    _tourEndTrip();
     if (_tourMoved && _isHome) _goHome();
     if (end == TourEnd.skipped) _snack(kTourSkipped);
+    if (end == TourEnd.share) widget.onShare?.call();
+  }
+
+  /// Where the sample trip goes: a real charger, far enough away for a drive.
+  TripPoint? _tourPlace() {
+    final LatLng? c = _me;
+    if (c == null || _map == null || !_index.isReady) return null;
+    final StationHit? h = _index
+        .nearest(c.latitude, c.longitude, limit: 1000000)
+        .where((h) => h.km >= 12 && h.km <= 60)
+        .firstOrNull;
+    return h == null
+        ? null
+        : TripPoint(h.station.name, LatLng(h.station.lat, h.station.lng));
+  }
+
+  /// Opens a sample trip for its tip. Without a location, a charger further
+  /// away or the internet, the tip points at the search bar instead.
+  Future<void> _tourToTrip() async {
+    final TripPoint? to = _tourTrip?.to ?? _tourPlace();
+    if (to == null) return;
+    _tourMoved = true;
+    _homeKm = 0;
+    setState(() {
+      _dest = to;
+      _from = const TripPoint.me();
+      _via = const [];
+      _dropRoutes();
+      // Previous, or a replay soon after: don't ask Google again.
+      if (_tourTrip case final t?) {
+        _options = t.routes;
+        _optionsAt = t.at;
+      }
+      _follow = FollowMode.free;
+    });
+    _closeDrawer();
+    // A slow network: the tip comes, and the route is drawn when it's there.
+    await _drive().timeout(const Duration(seconds: 4), onTimeout: () {});
+    if (!mounted || _dest != to) return;
+    if (_routeFailed) return _tourEndTrip();
+    if (_options.isNotEmpty) {
+      _tourTrip = (to: to, routes: _options, at: _optionsAt);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500)); // the camera
+  }
+
+  void _tourEndTrip() {
+    if (_dest != null) _endTrip();
   }
 
   /// The charger the tips are shown on: a Powerbunk host nearby, because it
@@ -2856,6 +2906,9 @@ class _ChargeTabState extends State<ChargeTab> {
   /// numbered bubble.
   Future<void> _tourToPin(StationHit h) async {
     final LatLng p = LatLng(h.station.lat, h.station.lng);
+    // The first tip can come before the pins' pictures are ready.
+    await _until(() => _iconFor(h) != null, const Duration(seconds: 2));
+    if (!mounted) return;
     bool drawn() => _pinHits.any((x) => x.station.id == h.station.id);
     final Rect open = Rect.fromLTRB(
       40,
@@ -3238,7 +3291,6 @@ class _ChargeTabState extends State<ChargeTab> {
                             ),
                             child: ChargeFilterRow(
                               key: _filterKey,
-                              vehicleKey: _vehicleKey,
                               filters: _filters,
                               onOpenAll: _openFilters,
                               tag: _operatorOnly,

@@ -8,7 +8,13 @@ import 'package:powerbunkhost/features/tour/welcome_card.dart';
 import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
-enum TourEnd { done, skipped }
+enum TourEnd {
+  done,
+  skipped,
+
+  /// "Share my charger" on the welcome card.
+  share,
+}
 
 /// Shows [steps] one after another on top of the page that is open. The page
 /// stays where it is: it only gets darker, with a hole around the button the
@@ -231,9 +237,9 @@ class _TourViewState extends State<TourView>
                   child: Align(
                     alignment: Alignment.bottomCenter,
                     child: WelcomeCard(
-                      tips: widget.steps.length,
                       onSkip: _skip,
-                      onStart: _next,
+                      onFind: _next,
+                      onShare: () => _close(TourEnd.share),
                     ),
                   ),
                 ),
