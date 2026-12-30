@@ -12,6 +12,8 @@ import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/api/api_client.dart';
 import 'package:powerbunkhost/services/api/api_repositories.dart';
+import 'package:powerbunkhost/services/api/team_api_client.dart';
+import 'package:powerbunkhost/services/api/team_api_repositories.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/services/demo_otp_service.dart';
@@ -76,16 +78,22 @@ class PowerbunkHostApp extends StatelessWidget {
         // Real SMS once Firebase phone sign-in is set up:
         // flutter run --dart-define=REAL_OTP=true …
         Provider<OtpService>(
-          create: (_) => kRealOtp
-              ? FirebaseOtpService()
-              : DemoOtpService(),
+          create: (_) => kRealOtp ? FirebaseOtpService() : DemoOtpService(),
         ),
         Provider<AuthService>(create: (_) => AuthService()),
         Provider<UserRepository>(
-          create: (_) => kUseApi ? ApiUserRepository() : UserRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamUserRepository()
+              : kUseApi
+              ? ApiUserRepository()
+              : UserRepository(),
         ),
         Provider<ChargerRepository>(
-          create: (_) => kUseApi ? ApiChargerRepository() : ChargerRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamChargerRepository()
+              : kUseApi
+              ? ApiChargerRepository()
+              : ChargerRepository(),
         ),
         Provider<StationRepository>(create: (_) => StationRepository()),
         Provider<StationIndex>(
@@ -101,30 +109,55 @@ class PowerbunkHostApp extends StatelessWidget {
           lazy: false,
         ),
         Provider<SavedRepository>(
-          create: (_) => kUseApi ? ApiSavedRepository() : SavedRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamSavedRepository()
+              : kUseApi
+              ? ApiSavedRepository()
+              : SavedRepository(),
         ),
         Provider<VehicleRepository>(
-          create: (_) => kUseApi ? ApiVehicleRepository() : VehicleRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamVehicleRepository()
+              : kUseApi
+              ? ApiVehicleRepository()
+              : VehicleRepository(),
         ),
         Provider<SessionRepository>(
-          create: (_) => kUseApi ? ApiSessionRepository() : SessionRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamSessionRepository()
+              : kUseApi
+              ? ApiSessionRepository()
+              : SessionRepository(),
         ),
         Provider<RequestRepository>(
-          create: (_) => kUseApi ? ApiRequestRepository() : RequestRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamRequestRepository()
+              : kUseApi
+              ? ApiRequestRepository()
+              : RequestRepository(),
         ),
         Provider<PublicChargerRepository>(
-          create: (_) => kUseApi
+          create: (_) => kUseTeamApi
+              ? TeamPublicChargerRepository()
+              : kUseApi
               ? ApiPublicChargerRepository()
               : PublicChargerRepository(),
         ),
         Provider<OcmService>(create: (_) => OcmService()),
         Provider<GoogleEvService>(create: (_) => GoogleEvService()),
         Provider<EngagementRepository>(
-          create: (_) =>
-              kUseApi ? ApiEngagementRepository() : EngagementRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamEngagementRepository()
+              : kUseApi
+              ? ApiEngagementRepository()
+              : EngagementRepository(),
         ),
         Provider<ReportRepository>(
-          create: (_) => kUseApi ? ApiReportRepository() : ReportRepository(),
+          create: (_) => kUseTeamApi
+              ? TeamReportRepository()
+              : kUseApi
+              ? ApiReportRepository()
+              : ReportRepository(),
         ),
         Provider<HostRegistrationService>(
           create: (_) => MockHostRegistrationService(),

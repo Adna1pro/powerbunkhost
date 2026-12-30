@@ -58,6 +58,12 @@ npm run import -- --firestore data/firestore-<time>.jsonl --stations data/statio
 flutter run --dart-define-from-file=env.json --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
+To use the team's API instead of this server, build with
+`--dart-define=POWERBUNK_API_BASE=https://<host>/api/v1` (add `REAL_OTP=true`:
+that server only accepts a phone number checked by SMS). It wins over
+`API_BASE_URL`. The code is in `lib/services/api/team_api_*.dart`; calls marked
+`NOT YET` are waiting for the team's server.
+
 `10.0.2.2` is your Mac as seen from the Android emulator. On a real phone use
 the Mac's Wi-Fi address (`http://192.168.x.x:3000`). Plain http works in debug
 builds only.

@@ -90,6 +90,8 @@ class _Vehicles extends _Nothing implements VehicleRepository {
 
 class _Public extends _Nothing implements PublicChargerRepository {
   @override
+  void near(double lat, double lng) {}
+  @override
   Stream<List<Station>> watch() => const Stream.empty();
 }
 

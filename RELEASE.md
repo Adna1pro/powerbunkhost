@@ -59,7 +59,7 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    `--dart-define=REAL_OTP=true`. Without the flag the demo code 123456 works.
 
 > **MySQL instead of Firestore:** see `server/README.md`. Builds without
-> `API_BASE_URL` keep using Firebase, so don't set it for a store release
+> `API_BASE_URL` or `POWERBUNK_API_BASE` keep using Firebase, so don't set it for a store release
 > until the server is live on https.
 
 ## 1c. Before the first Play Store release
