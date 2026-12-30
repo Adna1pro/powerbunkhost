@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android restores an app's saved data after a reinstall. The small settings
+     (side to open on, tips already seen) stay out, so a new install starts
+     like a new install. Android 11 and older. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSharedPreferences.xml"/>
+</full-backup-content>
