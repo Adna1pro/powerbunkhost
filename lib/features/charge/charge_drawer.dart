@@ -8,7 +8,8 @@ import 'package:powerbunkhost/widgets/pb_motion.dart';
 import 'package:powerbunkhost/widgets/pb_pressable.dart';
 
 /// The drawer over the map. It has two positions and nothing between:
-///  - closed: a slim bar at the bottom ([peek]), the map is free;
+///  - closed: a bar at the bottom ([peek]) and the start of the list
+///    ([preview]), the map is free;
 ///  - open: full screen, with the list under the search bar.
 ///
 /// Pull or tap the bar to open it. To close it, pull down from the top of
@@ -24,6 +25,7 @@ class ChargeDrawer extends StatefulWidget {
     this.onExtent,
     this.showMapButton = true,
     this.extra = 0,
+    this.preview,
   });
 
   final DraggableScrollableController controller;
@@ -42,8 +44,12 @@ class ChargeDrawer extends StatefulWidget {
   final void Function(double from, double to)? onExtent;
   final bool showMapButton;
 
-  /// More room in the closed drawer, for the route cards.
+  /// More room in the closed drawer, for the route cards or [preview].
   final double extra;
+
+  /// The start of the list under [peek], [extra] high. It runs on to the
+  /// bottom edge of the screen, so it looks cut off: there is more.
+  final Widget? preview;
 
   static const double _handle = 24;
 
@@ -223,10 +229,26 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
                             left: 24,
                             right: 24,
                             top: ChargeDrawer._handle - 2,
-                            bottom: MediaQuery.paddingOf(context).bottom + 6,
+                            bottom:
+                                MediaQuery.paddingOf(context).bottom +
+                                6 +
+                                (widget.preview == null ? 0 : widget.extra),
                             child: Opacity(
                               opacity: (1 - t / 0.2).clamp(0.0, 1.0),
                               child: widget.peek,
+                            ),
+                          ),
+                        if (t < 0.3 && widget.preview != null)
+                          Positioned(
+                            left: 20,
+                            right: 20,
+                            top:
+                                ChargeDrawer.closedHeight(context) -
+                                MediaQuery.paddingOf(context).bottom,
+                            bottom: 0,
+                            child: Opacity(
+                              opacity: (1 - t / 0.2).clamp(0.0, 1.0),
+                              child: widget.preview,
                             ),
                           ),
                       ],

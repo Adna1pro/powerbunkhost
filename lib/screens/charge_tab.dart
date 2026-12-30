@@ -264,8 +264,13 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Map padding (bottom) so Google's logo stays above the closed drawer.
   double get _closedPx => ChargeDrawer.closedHeight(context, _cardsPx);
 
-  /// The route cards make the closed drawer higher.
-  double get _cardsPx => _choosing ? RouteCards.height(context) : 0;
+  /// What makes the closed drawer higher: the route cards, or the first
+  /// chargers of the list.
+  double get _cardsPx => _choosing
+      ? RouteCards.height(context)
+      : _dest == null
+      ? ChargeNearPreview.height(context, _mapSize.height)
+      : 0;
 
   // Live sensors.
   StreamSubscription<Position>? _posSub;
@@ -1399,7 +1404,7 @@ class _ChargeTabState extends State<ChargeTab> {
   void _onDrawerMoved(double from, double to) {
     final bool open = to > 0.5;
     // Details dragged back down: the card returns to the map.
-    final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.3;
+    final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.4;
     if (open == _drawerOpen && !dropDetail) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -3516,6 +3521,27 @@ class _ChargeTabState extends State<ChargeTab> {
       onExtent: _onDrawerMoved,
       // The details have their own buttons at the bottom.
       showMapButton: !_detailOpen,
+      preview: trip || _cardsPx == 0
+          ? null
+          : ChargeNearPreview(
+              loading: loading,
+              cards: [
+                for (final NearItem it in items.take(2))
+                  ChargeNearCard(
+                    item: it,
+                    firstName: widget.data.firstName,
+                    selectedId: _selectedId,
+                    onFocusCharger: _focusCharger,
+                    onOpenCharger: widget.onEdit,
+                    onPickStation: _pickStation,
+                  ),
+              ],
+              emptyText: _stationsError
+                  ? 'Check your connection and try again.'
+                  : _f.active || _operatorOnly != null
+                  ? 'No chargers match. Change the filters or vehicle.'
+                  : 'No chargers to show',
+            ),
       peek: ChargeSheetPeek(
         subtitle: loading
             ? 'Finding chargers…'
