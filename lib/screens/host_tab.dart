@@ -364,14 +364,14 @@ class _HostTabState extends State<HostTab> {
                 alignment: Alignment.centerLeft,
                 child: Row(
                   children: [
-                    if (widget.onMap != null) ...[
-                      _MapButton(onTap: widget.onMap!),
-                      const SizedBox(width: 12),
-                    ],
                     PbWordmark(
                       height: PbWordmark.barHeight,
                       color: PbColors.ink,
                     ),
+                    if (widget.onMap != null) ...[
+                      const SizedBox(width: 12),
+                      _MapButton(onTap: widget.onMap!),
+                    ],
                   ],
                 ),
               ),
@@ -776,7 +776,14 @@ class _MapButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           boxShadow: PbColors.cardShadow,
         ),
-        child: Text('Go to map', style: PbText.chip.copyWith(fontSize: 14.5)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.map300, size: 18, color: PbColors.indigo),
+            const SizedBox(width: 8),
+            Text('Go to map', style: PbText.chip.copyWith(fontSize: 14.5)),
+          ],
+        ),
       ),
     ),
   );

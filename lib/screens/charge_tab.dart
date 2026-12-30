@@ -251,6 +251,7 @@ class _ChargeTabState extends State<ChargeTab> {
   StationHit? _calloutFor; // what the card shows (kept while it fades out)
   String? _landedId; // the camera reached this charger: pop its card
   bool _detailOpen = false; // full details are up in the drawer
+  String? _photosFor; // details opened once: its photos may load (they cost)
   int _flySeq = 0;
   Offset _pinFix = Offset.zero; // our maths vs where the map drew the pin
   Size _mapSize = Size.zero;
@@ -276,6 +277,12 @@ class _ChargeTabState extends State<ChargeTab> {
       : _dest == null
       ? ChargeNearPreview.height(context, _mapSize.height)
       : 0;
+
+  /// With a charger picked, the closed drawer is a slim bar for its details:
+  /// its card is on the map already. The map's own padding stays, so the map
+  /// doesn't jump when a charger is picked or let go.
+  double get _drawerExtra =>
+      _dest == null && _pickedStation != null ? 0 : _cardsPx;
 
   // Live sensors.
   StreamSubscription<Position>? _posSub;
@@ -796,6 +803,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!same) _landedId = null;
     });
     if (log) _engage.log(h.station, 'view');
+    _sheetToTop();
     _closeDrawer();
     final int seq = ++_flySeq;
     // A search keyboard is closing: the map grows back first.
@@ -853,10 +861,22 @@ class _ChargeTabState extends State<ChargeTab> {
     _closeDrawer();
   }
 
-  /// "More details": the full card in the drawer.
+  /// A tap on the card: the full details in the drawer.
   void _openDetails() {
-    setState(() => _detailOpen = true);
+    _showDetails();
     _openDrawer();
+  }
+
+  void _showDetails() => setState(() {
+    _detailOpen = true;
+    _photosFor = _pickedStation?.station.id;
+  });
+
+  /// Back to the map, with the charger still picked and its card on the pin.
+  void _closeDetails() {
+    setState(() => _detailOpen = false);
+    _sheetToTop();
+    _closeDrawer();
   }
 
   /// The charger pins: plain, free now, all in use, picked, and trip stops 1..3.
@@ -1391,14 +1411,20 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// The drawer has two positions: closed (the map) and full screen.
   void _openDrawer() {
+    _sheetToTop();
+    _moveDrawer(1);
+  }
+
+  void _sheetToTop() {
     final ScrollController? sc = _sheetScroll;
     if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
-    _moveDrawer(1);
   }
 
   void _closeDrawer() {
     if (_mapSize.isEmpty) return;
-    _moveDrawer(ChargeDrawer.closedSize(context, _mapSize.height, _cardsPx));
+    _moveDrawer(
+      ChargeDrawer.closedSize(context, _mapSize.height, _drawerExtra),
+    );
   }
 
   void _moveDrawer(double size) {
@@ -1410,13 +1436,19 @@ class _ChargeTabState extends State<ChargeTab> {
     final bool open = to > 0.5;
     // Details dragged back down: the card returns to the map.
     final bool dropDetail = _detailOpen && to < from - 0.001 && to < 0.4;
-    if (open == _drawerOpen && !dropDetail) return;
+    // Pulled up with a charger picked: these are its details.
+    final bool raiseDetail =
+        !_detailOpen && _pickedStation != null && to > from && to > 0.4;
+    if (open == _drawerOpen && !dropDetail && !raiseDetail) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
         _drawerOpen = _extent.value > 0.5;
         if (dropDetail) _detailOpen = false;
       });
+      if (raiseDetail && _pickedStation != null && _extent.value > 0.4) {
+        _showDetails();
+      }
     });
   }
 
@@ -2537,8 +2569,11 @@ class _ChargeTabState extends State<ChargeTab> {
       case VoiceAction.endTrip:
         if (_needTrip()) _exitTrip();
       case VoiceAction.list:
+        // The list itself, not the details of a picked charger.
         setState(() {
           _showSaved = false;
+          _pickedStation = null;
+          _selectedId = null;
           _detailOpen = false;
         });
         _openDrawer();
@@ -2592,6 +2627,8 @@ class _ChargeTabState extends State<ChargeTab> {
         if (_dest != null) _endTrip();
         setState(() {
           _showSaved = true;
+          _pickedStation = null;
+          _selectedId = null;
           _detailOpen = false;
         });
         _openDrawer();
@@ -3378,8 +3415,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _closeSearch();
     } else if (_detailOpen || _drawerOpen) {
       // Full-screen drawer: back to the map.
-      setState(() => _detailOpen = false);
-      _closeDrawer();
+      _closeDetails();
     } else if (_pickedStation != null) {
       _clearPick();
       if (_dest == null) _goHome();
@@ -3567,16 +3603,22 @@ class _ChargeTabState extends State<ChargeTab> {
         : ChargeSheet.countLabel(items, _stations.length, _listLimit);
     final bool loading =
         _origin == null || (_stationsLoading && items.isEmpty);
+    final bool picked = !trip && _pickedStation != null;
     return ChargeDrawer(
       controller: _sheetCtl,
       extent: _extent,
-      extra: _cardsPx,
+      extra: _drawerExtra,
+      openLabel: _pickedStation != null
+          ? 'Show the charger details'
+          : 'Show the charger list',
       barBottom: _barBottom,
       onExtent: _onDrawerMoved,
       // The details have their own buttons at the bottom.
       showMapButton: !_detailOpen,
-      preview: trip || _cardsPx == 0
-          ? null
+      preview: _choosing
+          ? null // the route cards are part of the bar
+          : trip || picked || _cardsPx == 0
+          ? const SizedBox.shrink()
           : ChargeNearPreview(
               loading: loading,
               cards: [
@@ -3597,7 +3639,11 @@ class _ChargeTabState extends State<ChargeTab> {
                   : 'No chargers to show',
             ),
       peek: ChargeSheetPeek(
-        subtitle: loading
+        title: picked ? 'Charger details' : 'Chargers nearby',
+        action: picked ? 'Open' : 'See all',
+        subtitle: picked
+            ? 'Swipe up to see everything'
+            : loading
             ? 'Finding chargers…'
             : (_stationsError && items.isEmpty
                   ? "Couldn't load. Open to try again."
@@ -3658,22 +3704,25 @@ class _ChargeTabState extends State<ChargeTab> {
           if (v.stationId != null) v.stationId!,
       },
       onToggleStop: trip ? _toggleStop : null,
-      detail: picked == null || !_detailOpen
+      detail: picked == null
           ? null
           : StationCard(
               embedded: true,
               station: picked.station,
-              photos: StationPhotos(
-                key: ValueKey('photos_${picked.station.id}'),
-                station: picked.station,
-                service: context.read<StationPhotoService>(),
-              ),
+              // Google bills for photos, so not before the drawer opens.
+              photos: _photosFor != picked.station.id
+                  ? const StationPhotosWaiting()
+                  : StationPhotos(
+                      key: ValueKey('photos_${picked.station.id}'),
+                      station: picked.station,
+                      service: context.read<StationPhotoService>(),
+                    ),
               distance:
                   _distanceTo(LatLng(picked.station.lat, picked.station.lng)) ??
                   fmtKm(picked.km),
               saved: _saved.containsKey(picked.station.id),
               savedText: _saved[picked.station.id]?.chipText ?? '',
-              onClose: _clearPick,
+              onClose: _closeDetails,
               onDirections: () => _directionsTo(picked.station),
               onSave: () => _saveStation(picked.station),
               onShare: () => _shareStation(picked.station),

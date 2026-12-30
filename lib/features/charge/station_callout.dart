@@ -64,145 +64,157 @@ class StationCallout extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          decoration: BoxDecoration(
-            color: PbColors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: PbColors.floatShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        s.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: PbText.family,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.2,
-                          color: PbColors.ink,
+        // The whole card opens the details; its buttons keep their own job.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true, // the "More details" button says it
+          onTap: onDetails,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+            decoration: BoxDecoration(
+              color: PbColors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: PbColors.floatShadow,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: PbText.family,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                            color: PbColors.ink,
+                          ),
                         ),
                       ),
                     ),
+                    _IconBtn(
+                      icon: LucideIcons.x300,
+                      label: 'Close',
+                      onTap: onClose,
+                    ),
+                  ],
+                ),
+                if (meta.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      children: [
+                        if (live != null) ...[
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: good ? PbColors.freeDot : PbColors.muted,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PbText.bodySmall.copyWith(fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  _IconBtn(icon: LucideIcons.x300, label: 'Close', onTap: onClose),
-                ],
-              ),
-              if (meta.isNotEmpty)
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      if (s.isUnverified)
+                        const _Fact(
+                          icon: LucideIcons.circleAlert300,
+                          text: 'PB unverified station',
+                        ),
+                      if (s.powerLabel case final String p)
+                        _Fact(icon: LucideIcons.zap300, text: p),
+                      if (s.connectors.isNotEmpty)
+                        _Fact(
+                          icon: LucideIcons.plug300,
+                          text: s.connectors.length > 2
+                              ? '${s.connectors.take(2).join(', ')} +${s.connectors.length - 2}'
+                              : s.connectorsLabel,
+                        ),
+                      // Price only when known. (M7)
+                      if (s.price != null)
+                        _Fact(
+                          icon: LucideIcons.indianRupee300,
+                          text: '${s.price}/kWh',
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Row(
                     children: [
-                      if (live != null) ...[
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: good
-                                ? PbColors.freeDot
-                                : PbColors.muted,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
                       Expanded(
-                        child: Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: PbText.bodySmall.copyWith(fontSize: 13),
+                        child: _Action(
+                          icon: LucideIcons.navigation300,
+                          label: 'Directions',
+                          // During a trip the main action is Add stop.
+                          dark: onAddStop == null || isStop,
+                          onTap: onDirections,
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (onRequest != null || onAddStop != null || isStop)
+                        Expanded(
+                          child: _Action(
+                            icon: onRequest != null
+                                ? LucideIcons.plugZap300
+                                : (isStop
+                                      ? LucideIcons.minus300
+                                      : LucideIcons.plus300),
+                            label: onRequest != null
+                                ? 'Request'
+                                : (isStop ? 'Remove stop' : 'Add stop'),
+                            dark:
+                                onRequest == null &&
+                                onAddStop != null &&
+                                !isStop,
+                            onTap: onRequest ?? onAddStop,
+                          ),
+                        )
+                      else
+                        _Square(
+                          icon: saved
+                              ? LucideIcons.bookmarkCheck300
+                              : LucideIcons.bookmark300,
+                          label: saved ? 'Saved' : 'Save',
+                          on: saved,
+                          onTap: onSave,
+                        ),
+                      const SizedBox(width: 8),
+                      _Square(
+                        icon: LucideIcons.chevronsUp300,
+                        label: 'More details',
+                        onTap: onDetails,
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 10),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    if (s.isUnverified)
-                      const _Fact(
-                        icon: LucideIcons.circleAlert300,
-                        text: 'PB unverified station',
-                      ),
-                    if (s.powerLabel case final String p)
-                      _Fact(icon: LucideIcons.zap300, text: p),
-                    if (s.connectors.isNotEmpty)
-                      _Fact(
-                        icon: LucideIcons.plug300,
-                        text: s.connectors.length > 2
-                            ? '${s.connectors.take(2).join(', ')} +${s.connectors.length - 2}'
-                            : s.connectorsLabel,
-                      ),
-                    // Price only when known. (M7)
-                    if (s.price != null)
-                      _Fact(
-                        icon: LucideIcons.indianRupee300,
-                        text: '${s.price}/kWh',
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _Action(
-                        icon: LucideIcons.navigation300,
-                        label: 'Directions',
-                        // During a trip the main action is Add stop.
-                        dark: onAddStop == null || isStop,
-                        onTap: onDirections,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (onRequest != null || onAddStop != null || isStop)
-                      Expanded(
-                        child: _Action(
-                          icon: onRequest != null
-                              ? LucideIcons.plugZap300
-                              : (isStop ? LucideIcons.minus300 : LucideIcons.plus300),
-                          label: onRequest != null
-                              ? 'Request'
-                              : (isStop ? 'Remove stop' : 'Add stop'),
-                          dark:
-                              onRequest == null && onAddStop != null && !isStop,
-                          onTap: onRequest ?? onAddStop,
-                        ),
-                      )
-                    else
-                      _Square(
-                        icon: saved
-                            ? LucideIcons.bookmarkCheck300
-                            : LucideIcons.bookmark300,
-                        label: saved ? 'Saved' : 'Save',
-                        on: saved,
-                        onTap: onSave,
-                      ),
-                    const SizedBox(width: 8),
-                    _Square(
-                      icon: LucideIcons.chevronsUp300,
-                      label: 'More details',
-                      onTap: onDetails,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         // Pointer down to the pin.
