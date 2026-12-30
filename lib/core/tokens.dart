@@ -104,6 +104,14 @@ class PbColors {
   static Color get brandBlock =>
       PbPalette.pick(_black, const Color(0xFF26262B));
 
+  /// First-time tips: the card, its second button, the dark layer over the
+  /// page and the ring around the button a tip is about.
+  static Color get tip => PbPalette.pick(_white, const Color(0xFF26262B));
+  static Color get tipSoft =>
+      PbPalette.pick(const Color(0xFFF0F0F0), const Color(0xFF3A3A40));
+  static const Color scrim = Color(0xFF000000);
+  static const Color ring = _white;
+
   /// Light grey for disabled or placeholder bits.
   static Color get faint =>
       PbPalette.pick(const Color(0xFFB0B3BB), const Color(0xFF6A6A70));

@@ -496,6 +496,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         PbFadeOnChange(
                           value: tab == HomeTab.host,
                           child: HostTab(
+                          active: tab == HomeTab.host,
                           data: data,
                           onAdd: _add,
                           onEdit: _edit,

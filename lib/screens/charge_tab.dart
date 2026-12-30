@@ -40,6 +40,9 @@ import 'package:powerbunkhost/features/charge/station_callout.dart';
 import 'package:powerbunkhost/features/charge/route_cards.dart';
 import 'package:powerbunkhost/features/charge/trip_logic.dart';
 import 'package:powerbunkhost/features/charge/trip_panel.dart';
+import 'package:powerbunkhost/features/tour/tour_overlay.dart';
+import 'package:powerbunkhost/features/tour/tour_steps.dart';
+import 'package:powerbunkhost/features/tour/tour_store.dart';
 import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
 import 'package:powerbunkhost/services/search_intent.dart';
@@ -227,6 +230,9 @@ class _ChargeTabState extends State<ChargeTab> {
   final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
   final GlobalKey _filterKey = GlobalKey();
   final GlobalKey _barKey = GlobalKey(); // search bar or trip panel only (M2)
+  final GlobalKey _vehicleKey = GlobalKey(); // the three below: for the tips
+  final GlobalKey _profileKey = GlobalKey();
+  final GlobalKey _calloutKey = GlobalKey();
   double _barBottom = 100; // the open drawer's list starts below the bar
   bool _drawerOpen = false; // the drawer is full screen, not the map
   StationHit? _calloutFor; // what the card shows (kept while it fades out)
@@ -326,6 +332,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (mounted) setState(() => _beamIcon = i);
     });
     _loadPins();
+    TourLauncher.driver = _replayTour;
     _locate().then(_afterFirstLocate);
   }
 
@@ -349,6 +356,8 @@ class _ChargeTabState extends State<ChargeTab> {
 
   @override
   void dispose() {
+    if (TourLauncher.driver == _replayTour) TourLauncher.driver = null;
+    _tourStarter.stop();
     widget.focus.removeListener(_onFocus);
     _searchFocus.removeListener(_onSearchFocus);
     _stopSensors();
@@ -488,6 +497,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _frameIfReady();
     _loadStations(r.position ?? _fallback, isMe: r.position != null);
     _loadGoogleEv(r.position ?? _fallback);
+    _armTour(r.issue);
   }
 
   /// Google's EV stations around [p]: adds missing ones and live
@@ -756,7 +766,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// A charger was picked (pin, list or search): the drawer drops, the
   /// camera flies to it, then its card pops up next to the pin.
-  void _pickStation(StationHit h) {
+  void _pickStation(StationHit h, {bool log = true}) {
     final bool same = _pickedStation?.station.id == h.station.id;
     _homeKm = 0;
     setState(() {
@@ -766,7 +776,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _detailOpen = false;
       if (!same) _landedId = null;
     });
-    _engage.log(h.station, 'view');
+    if (log) _engage.log(h.station, 'view');
     _closeDrawer();
     final int seq = ++_flySeq;
     // A search keyboard is closing: the map grows back first.
@@ -941,9 +951,9 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   /// Lines our maths up with where the map really drew the pin.
-  Future<void> _calibrate() async {
+  Future<void> _calibrate([StationHit? of]) async {
     final GoogleMapController? m = _map;
-    final StationHit? h = _calloutFor;
+    final StationHit? h = of ?? _calloutFor;
     if (m == null || h == null) return;
     final LatLng p = LatLng(h.station.lat, h.station.lng);
     try {
@@ -1016,6 +1026,7 @@ class _ChargeTabState extends State<ChargeTab> {
               }
             },
             child: StationCallout(
+              key: _calloutKey,
               station: s,
               distance:
                   _distanceTo(LatLng(s.lat, s.lng)) ??
@@ -2400,6 +2411,188 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
+  // ---------- first-time tips ----------
+
+  late final TourStarter _tourStarter = TourStarter(
+    ready: _calm,
+    start: _startTour,
+  );
+  DateTime _tourFrom = DateTime(0);
+  bool _touring = false;
+  bool _tourMoved = false; // the tips moved the map: go home afterwards
+
+  /// The tips come once, after the question about location is answered.
+  Future<void> _armTour(LocationIssue issue) async {
+    if (await const TourStore().seen(TourSet.driver) || !mounted) return;
+    // A message about location is showing: leave time to read it.
+    _tourFrom = DateTime.now().add(
+      Duration(seconds: issue == LocationIssue.none ? 0 : 4),
+    );
+    _tourStarter.arm();
+  }
+
+  /// The plain map is on screen and nobody is in the middle of something.
+  bool _calm() {
+    if (!mounted || !widget.active || !_isHome || _touring) return false;
+    if (_drawerOpen || _searchFocus.hasFocus || _listening) return false;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return false;
+    final Duration waited = DateTime.now().difference(_tourFrom);
+    // Pins first, but a slow network must not hold the tips back for long.
+    return !waited.isNegative &&
+        ((_framed && !_stationsLoading) || waited.inSeconds >= 8);
+  }
+
+  /// "App tutorial" in Profile.
+  void _replayTour() {
+    if (!mounted || _dest != null) return;
+    if (_searchFocus.hasFocus || _search.text.isNotEmpty) _closeSearch();
+    if (_pickedStation != null || _selectedId != null) _clearPick();
+    if (_drawerOpen) _closeDrawer();
+    _startTour(welcome: false);
+  }
+
+  Future<void> _startTour({bool welcome = true}) async {
+    if (_touring) return;
+    _touring = true;
+    _tourMoved = false;
+    _tourStarter.stop();
+    const TourStore().markSeen(TourSet.driver);
+    // No charger to show (offline, for example): those two tips are left out.
+    final StationHit? h = _tourCharger();
+    final TourEnd? end = await showTour(
+      context,
+      welcome: welcome,
+      lastLabel: 'Get Started',
+      steps: [
+        TourStep(
+          title: 'Search any place',
+          body:
+              'See chargers near it and on the way there. You can add stops '
+              'too.',
+          target: () => rectOf(_barKey),
+        ),
+        TourStep(
+          title: 'Add your EV',
+          body: 'The map then shows only chargers that fit your car or bike.',
+          target: () => rectOf(_vehicleKey),
+          prepare: () async {
+            final BuildContext? chip = _vehicleKey.currentContext;
+            if (chip == null) return;
+            // Only if the row was scrolled past it.
+            await Scrollable.ensureVisible(
+              chip,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+            );
+          },
+        ),
+        if (h != null) ...[
+          TourStep(
+            title: 'Tap a pin',
+            body: 'Each pin is a charger. A green dot means a spot is free now.',
+            target: () => _pinRect(h),
+            prepare: () => _tourToPin(h),
+          ),
+          TourStep(
+            title: 'Go, or ask first',
+            body: h.station.isPowerbunk
+                ? 'Directions takes you there. Request asks the owner if you '
+                      'can charge.'
+                : 'Directions takes you there. Powerbunk hosts also have '
+                      'Request, to ask if you can charge.',
+            target: () => _calloutShowing ? rectOf(_calloutKey) : null,
+            radius: PbRadii.card,
+            prepare: () => _tourToCard(h),
+            leave: _clearPick,
+          ),
+        ],
+        TourStep(
+          title: 'Your profile',
+          body:
+              'Your vehicles and requests. Have a charger? Switch to Host '
+              'here to earn.',
+          target: () => rectOf(_profileKey),
+        ),
+      ],
+    );
+    _touring = false;
+    if (!mounted) return;
+    if (_pickedStation != null) _clearPick();
+    if (_tourMoved && _isHome) _goHome();
+    if (end == TourEnd.skipped) _snack(kTourSkipped);
+  }
+
+  /// The charger the tips are shown on: a Powerbunk host nearby, because it
+  /// has the Request button, else the closest one.
+  StationHit? _tourCharger() {
+    if (_map == null || !_index.isReady) return null;
+    final LatLng c = _me ?? _cam.target;
+    final List<StationHit> near = _index
+        .nearest(c.latitude, c.longitude, limit: 1000000)
+        .where((h) => _f.matchesStation(h.station) && _opOk(h.station))
+        .toList();
+    return near
+            .where((h) => h.station.isPowerbunk && h.km <= 10)
+            .firstOrNull ??
+        near.firstOrNull;
+  }
+
+  /// The pin itself is drawn by Google Maps, so its place is worked out.
+  Rect? _pinRect(StationHit h) {
+    final RenderObject? map = context.findRenderObject();
+    if (map is! RenderBox || !map.hasSize) return null;
+    final Offset tip =
+        mapScreenOf(
+          LatLng(h.station.lat, h.station.lng),
+          _cam,
+          _mapCentre,
+        ) +
+        _pinFix;
+    return Rect.fromCircle(
+      center: map.localToGlobal(tip - const Offset(0, 20)),
+      radius: 29,
+    );
+  }
+
+  /// Makes sure the pin is in the open part of the map, and not inside a
+  /// numbered bubble.
+  Future<void> _tourToPin(StationHit h) async {
+    final LatLng p = LatLng(h.station.lat, h.station.lng);
+    bool drawn() => _pinHits.any((x) => x.station.id == h.station.id);
+    final Rect open = Rect.fromLTRB(
+      40,
+      _chromeBottom() + 60,
+      _mapSize.width - 40,
+      _mapSize.height - _closedPx - 40,
+    );
+    if (!drawn() || !open.contains(mapScreenOf(p, _cam, _mapCentre))) {
+      const Duration d = Duration(milliseconds: 650);
+      _homeKm = 0;
+      _tourMoved = true;
+      await _map?.animateCamera(
+        CameraUpdate.newLatLngZoom(p, math.max(_cam.zoom, 14.5)),
+        duration: d,
+      );
+      await Future<void>.delayed(d);
+      await _until(drawn, const Duration(seconds: 2));
+    }
+    await _calibrate(h);
+  }
+
+  Future<void> _tourToCard(StationHit h) async {
+    _tourMoved = true;
+    _pickStation(h, log: false); // the host's view count stays honest
+    await _until(() => _calloutShowing, const Duration(seconds: 3));
+    await Future<void>.delayed(const Duration(milliseconds: 380)); // its pop
+  }
+
+  Future<void> _until(bool Function() ok, Duration limit) async {
+    const Duration step = Duration(milliseconds: 50);
+    for (Duration t = Duration.zero; t < limit; t += step) {
+      if (!mounted || ok()) return;
+      await Future<void>.delayed(step);
+    }
+  }
+
   // ---------- build ----------
 
   /// Stations to draw as single pins. In a trip: the stops, and the chargers
@@ -2712,6 +2905,7 @@ class _ChargeTabState extends State<ChargeTab> {
                             onLogoTap: () => SupportLauncher.open?.call(),
                             onBell: widget.onBell,
                             onProfile: widget.onProfile,
+                            profileKey: _profileKey,
                           ),
                         if (!_searchFocus.hasFocus &&
                             !_listening &&
@@ -2731,6 +2925,7 @@ class _ChargeTabState extends State<ChargeTab> {
                             ),
                             child: ChargeFilterRow(
                               key: _filterKey,
+                              vehicleKey: _vehicleKey,
                               filters: _filters,
                               onOpenAll: _openFilters,
                               tag: _operatorOnly,

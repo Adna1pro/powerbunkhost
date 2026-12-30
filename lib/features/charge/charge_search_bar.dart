@@ -22,6 +22,7 @@ class ChargeSearchBar extends StatelessWidget {
     required this.onLogoTap,
     required this.onBell,
     required this.onProfile,
+    this.profileKey,
   });
 
   final TextEditingController controller;
@@ -39,6 +40,9 @@ class ChargeSearchBar extends StatelessWidget {
   final VoidCallback onLogoTap;
   final VoidCallback onBell;
   final VoidCallback onProfile;
+
+  /// Lets the first-time tips find the profile button.
+  final Key? profileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +117,7 @@ class ChargeSearchBar extends StatelessWidget {
           const SizedBox(width: 4),
           PbBadged(
             label: data.profileIncomplete ? '!' : null,
-            child: ChargeProfileButton(onTap: onProfile),
+            child: ChargeProfileButton(key: profileKey, onTap: onProfile),
           ),
         ],
       ),

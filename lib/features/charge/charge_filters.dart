@@ -340,7 +340,11 @@ class ChargeFilterRow extends StatefulWidget {
     this.tag,
     this.onClearTag,
     this.onOpenAll,
+    this.vehicleKey,
   });
+
+  /// Lets the first-time tips find the vehicle chip.
+  final Key? vehicleKey;
 
   /// Opens the full Filters screen (the first chip, with a count).
   final VoidCallback? onOpenAll;
@@ -427,6 +431,7 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                 ],
                 if (widget.onAddVehicle != null) ...[
                   _Capsule(
+                    key: widget.vehicleKey,
                     label:
                         v?.shortName ??
                         (widget.vehicles.isEmpty ? 'My EV' : 'Any EV'),
@@ -908,6 +913,7 @@ class _Option extends StatelessWidget {
 /// A chip in the row. [arrow] = opens a tray; it turns while [open].
 class _Capsule extends StatelessWidget {
   const _Capsule({
+    super.key,
     required this.label,
     required this.on,
     required this.onTap,

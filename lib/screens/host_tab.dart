@@ -2,6 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/tour/tour_overlay.dart';
+import 'package:powerbunkhost/features/tour/tour_steps.dart';
+import 'package:powerbunkhost/features/tour/tour_store.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/home_data.dart';
@@ -32,7 +35,12 @@ class HostTab extends StatefulWidget {
     this.onMap,
     this.onAnswer,
     this.onAccepting,
+    this.active = false,
   });
+
+  /// True while the Host side is the one on screen; its first-time tips
+  /// only start then.
+  final bool active;
 
   /// Accept / decline / done on a charging request.
   final void Function(ChargeRequest, HostAnswer)? onAnswer;
@@ -56,6 +64,157 @@ class HostTab extends StatefulWidget {
 }
 
 class _HostTabState extends State<HostTab> {
+  // ---------- first-time tips ----------
+
+  final GlobalKey _listKey = GlobalKey(); // "List my charging space" or Add
+  final GlobalKey _acceptKey = GlobalKey();
+  final GlobalKey _earnedKey = GlobalKey();
+  final ScrollController _scroll = ScrollController();
+  late final TourStarter _tourStarter = TourStarter(
+    ready: () =>
+        mounted && _tourDue != null && (ModalRoute.isCurrentOf(context) ?? true),
+    start: () => _startTour(_tourDue!),
+  );
+
+  /// The tips already shown on this phone; null until that is known.
+  Set<TourSet>? _toursSeen;
+  bool _touring = false;
+
+  bool get _hasLive => data.chargers.any(_isLive);
+
+  /// The tips this host should see now, if any.
+  TourSet? get _tourDue {
+    final Set<TourSet>? seen = _toursSeen;
+    if (!widget.active || seen == null || data.loading || data.hasError) {
+      return null;
+    }
+    final TourSet? now = data.isEmpty
+        ? TourSet.hostStart
+        : _hasLive
+        ? TourSet.hostLive
+        : null;
+    return seen.contains(now) ? null : now;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    TourLauncher.host = _replayTour;
+    _loadToursSeen();
+  }
+
+  Future<void> _loadToursSeen() async {
+    const TourStore store = TourStore();
+    final Set<TourSet> seen = {
+      for (final TourSet s in TourSet.values)
+        if (await store.seen(s)) s,
+    };
+    if (!mounted) return;
+    _toursSeen = seen;
+    _armTour();
+  }
+
+  void _armTour() => _tourDue == null ? _tourStarter.stop() : _tourStarter.arm();
+
+  @override
+  void didUpdateWidget(HostTab old) {
+    super.didUpdateWidget(old);
+    _armTour();
+  }
+
+  @override
+  void dispose() {
+    if (TourLauncher.host == _replayTour) TourLauncher.host = null;
+    _tourStarter.stop();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _replayTour() {
+    if (!mounted || data.loading || data.hasError) return;
+    _startTour(_hasLive ? TourSet.hostLive : TourSet.hostStart);
+  }
+
+  Future<void> _startTour(TourSet set) async {
+    if (_touring) return;
+    _touring = true;
+    _tourStarter.stop();
+    _toursSeen?.add(set);
+    const TourStore().markSeen(set);
+    final TourEnd? end = await showTour(
+      context,
+      steps: set == TourSet.hostLive
+          ? [
+              TourStep(
+                title: 'You are live',
+                body:
+                    'Drivers can now ask to charge, and you accept or '
+                    'decline. Switch off to pause.',
+                target: () => rectOf(_acceptKey),
+                radius: PbRadii.row + 6,
+                prepare: () => _reveal(_acceptKey, fromTop: true),
+              ),
+              TourStep(
+                title: 'Your earnings',
+                body:
+                    'Drivers pay you at the charger. Tap Charging done, add '
+                    'the amount, and it shows here.',
+                target: () => rectOf(_earnedKey),
+                radius: PbRadii.row + 6,
+                prepare: () => _reveal(_earnedKey),
+              ),
+            ]
+          : [
+              TourStep(
+                title: 'List your charger',
+                body:
+                    'Tell us where it is, the plug and your price. We check '
+                    'it, then drivers can find it.',
+                target: () => rectOf(_listKey),
+                onTarget: widget.onAdd,
+              ),
+            ],
+    );
+    _touring = false;
+    if (!mounted) return;
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(0, duration: PbMotion.sheet, curve: PbMotion.curve);
+    }
+    if (end == TourEnd.skipped) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(pbSnack(kTourSkipped));
+    }
+  }
+
+  /// Scrolls the list until [key]'s widget is in the middle of it. Rows far
+  /// down don't exist until the list gets near them.
+  Future<void> _reveal(GlobalKey key, {bool fromTop = false}) async {
+    if (!_scroll.hasClients) return;
+    final ScrollPosition pos = _scroll.position;
+    if (fromTop && pos.pixels > 0) pos.jumpTo(0);
+    while (mounted &&
+        key.currentContext == null &&
+        pos.pixels < pos.maxScrollExtent) {
+      await pos.animateTo(
+        (pos.pixels + pos.viewportDimension * 0.8).clamp(
+          0,
+          pos.maxScrollExtent,
+        ),
+        duration: PbMotion.quick,
+        curve: Curves.linear,
+      );
+    }
+    final BuildContext? c = key.currentContext;
+    if (c == null || !c.mounted) return;
+    await Scrollable.ensureVisible(
+      c,
+      alignment: 0.5,
+      duration: pbReduceMotion(c) ? Duration.zero : PbMotion.slide,
+      curve: PbMotion.curve,
+    );
+  }
+
   /// null = "All" (overview of every live charger).
   String? _selectedId;
 
@@ -160,6 +319,7 @@ class _HostTabState extends State<HostTab> {
           if (!hasChargers)
             PbFooter(
               child: PbButton(
+                key: _listKey,
                 label: 'List my charging space',
                 icon: LucideIcons.plus300,
                 gradient: true,
@@ -185,7 +345,7 @@ class _HostTabState extends State<HostTab> {
           ),
         ),
         const SizedBox(width: 12),
-        _AddButton(onTap: widget.onAdd),
+        _AddButton(key: _listKey, onTap: widget.onAdd),
       ],
     ),
   );
@@ -274,6 +434,7 @@ class _HostTabState extends State<HostTab> {
         : all.where(_isLive).toList();
 
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(
         24,
         0,
@@ -290,7 +451,11 @@ class _HostTabState extends State<HostTab> {
           const SizedBox(height: 10),
         ],
         if (live > 0) ...[
-          _AcceptingSwitch(on: data.accepting, onChanged: widget.onAccepting),
+          _AcceptingSwitch(
+            key: _acceptKey,
+            on: data.accepting,
+            onChanged: widget.onAccepting,
+          ),
           const SizedBox(height: 14),
         ],
         if (all.length > 1) ...[
@@ -372,7 +537,11 @@ class _HostTabState extends State<HostTab> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _Stat(value: _earned(scope), label: 'This month'),
+                child: _Stat(
+                  key: _earnedKey,
+                  value: _earned(scope),
+                  label: 'This month',
+                ),
               ),
             ],
           ),
@@ -427,6 +596,7 @@ class _HostTabState extends State<HostTab> {
 /// a charger is live.
 class _AcceptingSwitch extends StatelessWidget {
   const _AcceptingSwitch({
+    super.key,
     required this.on,
     required this.onChanged,
   });
@@ -532,7 +702,7 @@ class _Chip extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  const _Stat({super.key, required this.value, required this.label});
 
   final String value;
   final String label;
@@ -582,7 +752,7 @@ class _Stat extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap});
+  const _AddButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
