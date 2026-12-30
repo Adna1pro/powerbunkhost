@@ -18,7 +18,6 @@ Future<void> showNotificationsSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: PbColors.cream,
     constraints: BoxConstraints(
       maxHeight: MediaQuery.of(context).size.height * 0.82,
     ),

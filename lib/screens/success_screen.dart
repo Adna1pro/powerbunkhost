@@ -385,8 +385,7 @@ class _BatteryPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BatteryPainter old) =>
-      old.fill != fill || old.shimmer != shimmer;
+  bool shouldRepaint(covariant _BatteryPainter old) => true; // colours follow the theme
 }
 
 /// Filled lightning bolt in ink (24x24 icon grid scaled to the box).

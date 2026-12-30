@@ -86,7 +86,6 @@ class SupportTab extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.sheet,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop))),
       builder: (sheet) => _HelpSheet(

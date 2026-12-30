@@ -16,6 +16,11 @@ ThemeData buildTheme() {
       surfaceTint: Colors.transparent,
     ),
     scaffoldBackgroundColor: PbColors.sheet,
+    // Set here, not per sheet, so an open sheet follows a light/dark switch.
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: PbColors.sheet,
+      surfaceTintColor: Colors.transparent,
+    ),
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: Tk.text, displayColor: Tk.text),

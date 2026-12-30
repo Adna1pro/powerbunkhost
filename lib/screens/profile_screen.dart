@@ -345,7 +345,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final String? digits = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),

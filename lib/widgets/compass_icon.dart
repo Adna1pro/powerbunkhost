@@ -70,5 +70,5 @@ class _CompassPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CompassPainter old) => old.locked != locked;
+  bool shouldRepaint(covariant _CompassPainter old) => true; // colours follow the theme
 }

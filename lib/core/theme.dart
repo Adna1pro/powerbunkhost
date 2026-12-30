@@ -4,6 +4,22 @@ import 'package:flutter/services.dart';
 
 import 'tokens.dart';
 
+/// Status and navigation bar for the current theme: dark icons on the light
+/// page, light icons on the dark one.
+SystemUiOverlayStyle get pbSystemUi {
+  final Brightness icons = PbPalette.isDark
+      ? Brightness.light
+      : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    // iOS names the bar's background, not its icons.
+    statusBarBrightness: PbPalette.isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: PbColors.cream,
+    systemNavigationBarIconBrightness: icons,
+  );
+}
+
 /// Material 3 theme built from tokens. Screens inherit this automatically.
 /// Reads [PbPalette.isDark], so call it again after the theme changes.
 ThemeData buildPbTheme() {
@@ -58,13 +74,12 @@ ThemeData buildPbTheme() {
       backgroundColor: PbColors.cream,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-      ),
+      systemOverlayStyle: pbSystemUi,
     ),
 
+    // Sheets take their background from here, not from a colour passed to
+    // showModalBottomSheet: that one would stay as it was if the phone
+    // switched between light and dark while the sheet is open.
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: PbColors.cream,
       surfaceTintColor: Colors.transparent,

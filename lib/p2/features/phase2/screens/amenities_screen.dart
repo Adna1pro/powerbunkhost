@@ -65,7 +65,6 @@ class AmenitiesScreen extends ConsumerWidget {
             onTap: () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
-              backgroundColor: PbColors.cream,
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(
                   top: Radius.circular(PbRadii.sheetTop),

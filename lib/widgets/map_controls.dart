@@ -110,7 +110,6 @@ Future<void> showMapLayersSheet(
     context: context,
     // As tall as its content, so the last row is never cut on small phones.
     isScrollControlled: true,
-    backgroundColor: PbColors.sheet,
     shape: const RoundedRectangleBorder(
       borderRadius:
       BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),

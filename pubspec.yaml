@@ -74,12 +74,17 @@ flutter:
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
 
+# The opening screen follows the phone: light by day, dark in dark mode.
 flutter_native_splash:
-  color: "#0A0A0A"
-  image: assets/brand/pb_logo_white.png
+  color: "#F7F7F7"
+  image: assets/brand/pb_logo_black.png
+  color_dark: "#0A0A0B"
+  image_dark: assets/brand/pb_logo_white.png
   android: true
   ios: false
   web: false
   android_12:
-    color: "#0A0A0A"
-    image: assets/brand/app_icon_fg.png
+    color: "#F7F7F7"
+    image: assets/brand/app_icon_fg_black.png
+    color_dark: "#0A0A0B"
+    image_dark: assets/brand/app_icon_fg.png

@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
@@ -127,7 +128,7 @@ class _AuthGateState extends State<AuthGate> {
           }
           kind = 'loading';
           body = _error == null
-              ? const _Loading()
+              ? const PbLoadingScreen()
               : _RouteError(message: _error!, onRetry: _retry);
         } else if (_routedKey != _routeKeyOf(user)) {
           final String key = _routeKeyOf(user);
@@ -140,7 +141,7 @@ class _AuthGateState extends State<AuthGate> {
           }
           kind = 'loading';
           body = _error == null
-              ? const _Loading()
+              ? const PbLoadingScreen()
               : _RouteError(message: _error!, onRetry: _retry);
         } else {
           _resync(user);
@@ -157,33 +158,31 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
-class _Loading extends StatelessWidget {
-  const _Loading();
+/// Shown while the login and account load.
+@visibleForTesting
+class PbLoadingScreen extends StatelessWidget {
+  const PbLoadingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.black,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
+    // The same page colour and logo as the system splash before it, so the
+    // app opens light or dark in one piece.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: pbSystemUi,
       child: ColoredBox(
-        color: Colors.black,
+        color: PbColors.cream,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PbWordmark(height: 80),
-              SizedBox(height: 28),
+              PbWordmark(height: 80, color: PbColors.ink),
+              const SizedBox(height: 28),
               SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: PbColors.ink,
                 ),
               ),
             ],
