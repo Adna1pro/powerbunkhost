@@ -358,19 +358,25 @@ class _HostTabState extends State<HostTab> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                if (widget.onMap != null) ...[
-                  PbIconButton(
-                    icon: LucideIcons.map300,
-                    label: 'Back to map',
-                    onTap: widget.onMap,
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                PbWordmark(height: PbWordmark.barHeight, color: PbColors.ink),
-              ],
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    if (widget.onMap != null) ...[
+                      _MapButton(onTap: widget.onMap!),
+                      const SizedBox(width: 12),
+                    ],
+                    PbWordmark(
+                      height: PbWordmark.barHeight,
+                      color: PbColors.ink,
+                    ),
+                  ],
+                ),
+              ),
             ),
+            const SizedBox(width: 8),
             Row(
               children: [
                 PbBadged(
@@ -749,6 +755,31 @@ class _Stat extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: PbPressable(
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: PbColors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: PbColors.cardShadow,
+        ),
+        child: Text('Go to map', style: PbText.chip.copyWith(fontSize: 14.5)),
+      ),
+    ),
+  );
 }
 
 class _AddButton extends StatelessWidget {

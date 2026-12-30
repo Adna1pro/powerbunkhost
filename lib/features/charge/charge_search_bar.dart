@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
+import 'package:powerbunkhost/features/charge/search_hints.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/widgets/pb_badged.dart';
 import 'package:powerbunkhost/widgets/pb_logo_mark.dart';
@@ -48,6 +49,12 @@ class ChargeSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     // One slot: mic (also while listening) when the box is empty, else clear.
     final bool showMic = listening || controller.text.isEmpty;
+    final TextStyle hint = TextStyle(
+      fontFamily: PbText.family,
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      color: PbColors.muted,
+    );
     return Container(
       height: 56,
       padding: const EdgeInsets.fromLTRB(18, 0, 8, 0),
@@ -77,14 +84,12 @@ class ChargeSearchBar extends StatelessWidget {
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
-                hintText: listening ? 'Listening…' : 'Search chargers',
+                hintText: listening ? 'Listening…' : null,
+                hint: listening
+                    ? null
+                    : SearchHints(controller: controller, style: hint),
                 hintMaxLines: 1,
-                hintStyle: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: PbColors.muted,
-                ),
+                hintStyle: hint,
               ),
             ),
           ),
