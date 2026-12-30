@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/widgets/theme_picker.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/tour/tour_store.dart';
 import 'package:powerbunkhost/services/account_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
@@ -492,6 +493,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const ThemePicker(),
     const SizedBox(height: 28),
     const _Section('Help'),
+    _tutorialCard(),
+    const SizedBox(height: 12),
     PbMenuCard(
         icon: LucideIcons.phone300,
         label: 'Support',
@@ -504,6 +507,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: () => showAboutSheet(context),
     ),
   ];
+
+  Widget _tutorialCard() => PbMenuCard(
+    icon: LucideIcons.circleQuestionMark300,
+    label: 'App tutorial',
+    detail: 'See how Powerbunk works',
+    onTap: _tutorial,
+  );
+
+  /// Back to the map or the Host side, and its tips once more.
+  Future<void> _tutorial() async {
+    final bool host = context.read<OnboardingState>().tab == HomeTab.host;
+    _closeToRoot();
+    // This page slides away first, so the tips land on a still screen.
+    await Future<void>.delayed(PbMotion.screen);
+    (host ? TourLauncher.host : TourLauncher.driver)?.call();
+  }
 
   List<Widget> _accountView() {
     final String email = _savedEmail.isNotEmpty
@@ -611,6 +630,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 28),
       const _Section('Help'),
+      _tutorialCard(),
+      const SizedBox(height: 12),
       PbMenuCard(
         icon: LucideIcons.phone300,
         label: 'Support',
