@@ -9,6 +9,9 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
 1. **env.json** (project root, next to pubspec.yaml). Copy `env.example.json`
    and fill in real values. `OCM_API_KEY` turns on live Open Charge Map
    results for areas outside the stations file.
+   The app only gets these values when it is started with them: pick
+   **Powerbunk** next to Android Studio's Run button, or run
+   `flutter run --dart-define-from-file=env.json`.
 2. **Firebase console → Authentication → Sign-in method**: Anonymous ON,
    Google ON.
 3. **Firestore rules**: Firebase console → Firestore → database `powerbunk`
