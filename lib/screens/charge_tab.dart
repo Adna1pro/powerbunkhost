@@ -43,6 +43,9 @@ import 'package:powerbunkhost/features/charge/trip_panel.dart';
 import 'package:powerbunkhost/features/tour/tour_overlay.dart';
 import 'package:powerbunkhost/features/tour/tour_steps.dart';
 import 'package:powerbunkhost/features/tour/tour_store.dart';
+import 'package:powerbunkhost/features/voice/voice_card.dart';
+import 'package:powerbunkhost/features/voice/voice_command.dart';
+import 'package:powerbunkhost/features/voice/voice_link.dart';
 import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
 import 'package:powerbunkhost/services/search_intent.dart';
@@ -63,6 +66,7 @@ import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
 import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -82,6 +86,7 @@ class ChargeTab extends StatefulWidget {
     required this.onEdit,
     required this.onBell,
     required this.onProfile,
+    this.onVoice,
     this.active = true,
   });
 
@@ -96,6 +101,9 @@ class ChargeTab extends StatefulWidget {
   final void Function(Charger) onEdit;
   final VoidCallback onBell;
   final VoidCallback onProfile;
+
+  /// Voice commands that are not about the map: the dashboard runs them.
+  final ValueChanged<VoiceAction>? onVoice;
 
   @override
   State<ChargeTab> createState() => _ChargeTabState();
@@ -333,7 +341,8 @@ class _ChargeTabState extends State<ChargeTab> {
     });
     _loadPins();
     TourLauncher.driver = _replayTour;
-    _locate().then(_afterFirstLocate);
+    final Future<void> located = _locate().then(_afterFirstLocate);
+    _listenIfAsked(located);
   }
 
   @override
@@ -2261,7 +2270,8 @@ class _ChargeTabState extends State<ChargeTab> {
   ///   "chargers near Adyar"  → trip mode at Adyar, chargers around it
   ///   "fast CCS2 near me"    → filters on, nearby list
   ///   "Guindy to OMR"        → route with chargers on the way
-  Future<void> _smartSearch(String text) async {
+  /// With [keepTrip] a trip stays open when only filters were asked for.
+  Future<void> _smartSearch(String text, {bool keepTrip = false}) async {
     final String raw = text.trim();
     if (raw.isEmpty) return;
     final SearchIntent it = parseSearch(raw);
@@ -2281,33 +2291,16 @@ class _ChargeTabState extends State<ChargeTab> {
     }
 
     _remember(raw);
-    // Filters the driver typed become chips they can remove.
-    ChargeFilters f = _filters;
-    if (it.fast) f = f.withType('DC');
-    if (it.minKw != null) f = f.withKw(it.minKw);
-    if (it.plugs.isNotEmpty) f = f.withPlugs(it.plugs);
-    if (it.freeNow) f = f.copyWith(freeNow: true);
-    if (it.openNow) f = f.copyWith(openNow: true);
-    if (it.minRating != null) f = f.copyWith(minRating: it.minRating);
-    if (it.places.isNotEmpty) {
-      f = f.copyWith(places: {...f.places, ...it.places});
+    _applyIntent(it);
+
+    // By voice during a trip, "only fast chargers" filters the trip.
+    if (keepTrip && _dest != null && it.place.isEmpty && it.hasFilters) {
+      _search.clear();
+      _autoPick();
+      _openDrawer();
+      return;
     }
-    if (it.vehicles.isNotEmpty) {
-      f = f.copyWith(vehicles: {...f.vehicles, ...it.vehicles});
-    }
-    final ChargeSort? sort = switch (it.sort) {
-      'cheapest' => ChargeSort.cheapest,
-      'rating' => ChargeSort.rating,
-      'fastest' => ChargeSort.fastest,
-      'nearest' => ChargeSort.nearest,
-      _ => null,
-    };
-    if (sort != null) f = f.copyWith(sort: sort);
-    setState(() {
-      _filters = f;
-      _operatorOnly = it.operator ?? _operatorOnly;
-      _searching = true;
-    });
+    setState(() => _searching = true);
 
     if (it.place.isEmpty) {
       // "fast chargers near me", "tata power": the nearby list, filtered.
@@ -2343,6 +2336,35 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
+  void _applyIntent(SearchIntent it) {
+    // Filters the driver typed become chips they can remove.
+    ChargeFilters f = _filters;
+    if (it.fast) f = f.withType('DC');
+    if (it.minKw != null) f = f.withKw(it.minKw);
+    if (it.plugs.isNotEmpty) f = f.withPlugs(it.plugs);
+    if (it.freeNow) f = f.copyWith(freeNow: true);
+    if (it.openNow) f = f.copyWith(openNow: true);
+    if (it.minRating != null) f = f.copyWith(minRating: it.minRating);
+    if (it.places.isNotEmpty) {
+      f = f.copyWith(places: {...f.places, ...it.places});
+    }
+    if (it.vehicles.isNotEmpty) {
+      f = f.copyWith(vehicles: {...f.vehicles, ...it.vehicles});
+    }
+    final ChargeSort? sort = switch (it.sort) {
+      'cheapest' => ChargeSort.cheapest,
+      'rating' => ChargeSort.rating,
+      'fastest' => ChargeSort.fastest,
+      'nearest' => ChargeSort.nearest,
+      _ => null,
+    };
+    if (sort != null) f = f.copyWith(sort: sort);
+    setState(() {
+      _filters = f;
+      _operatorOnly = it.operator ?? _operatorOnly;
+    });
+  }
+
   void _useRecent(String text) {
     _search.text = text;
     _search.selection = TextSelection.collapsed(offset: text.length);
@@ -2353,16 +2375,20 @@ class _ChargeTabState extends State<ChargeTab> {
 
   Future<void> _toggleVoice() async {
     if (_listening) {
-      await _speech.stop();
+      // Stopped before a word was said: nothing to wait for.
+      if (_search.text.trim().isEmpty) {
+        _awaitingWords = false;
+        await _speech.cancel();
+      } else {
+        await _speech.stop();
+      }
       if (mounted) setState(() => _listening = false);
       return;
     }
     if (!_speechReady) {
       _speechReady = await _speech.initialize(
         onStatus: _onSpeechStatus,
-        onError: (e) {
-          if (mounted) setState(() => _listening = false);
-        },
+        onError: (_) => _heardNothing(),
       );
       if (!_speechReady) {
         _snack(
@@ -2380,9 +2406,17 @@ class _ChargeTabState extends State<ChargeTab> {
         _localeId = hasIndia ? 'en_IN' : null; // null = phone's default
       } catch (_) {}
     }
+    if (!mounted) return;
+    // The plugin keeps the listeners of the first map screen: after listing a
+    // charger this is a new one.
+    _speech
+      ..statusListener = _onSpeechStatus
+      ..errorListener = (_) => _heardNothing();
     _searchFocus.unfocus();
+    if (_drawerOpen) _closeDrawer();
     _search.clear();
     _onQuery('');
+    _awaitingWords = true;
     setState(() => _listening = true);
     await _speech.listen(
       onResult: _onSpeech,
@@ -2400,15 +2434,279 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
-  void _onSpeech(dynamic r) {
-    final String words = (r.recognizedWords as String?) ?? '';
-    _search.text = words;
-    _search.selection = TextSelection.collapsed(offset: words.length);
-    _onQuery(words);
-    if (r.finalResult == true && mounted) {
-      setState(() => _listening = false);
-      if (words.trim().isNotEmpty) _smartSearch(words);
+  bool _awaitingWords = false; // the mic was on and nothing has run yet
+
+  /// The phone gave up: silence, or it could not make out the last words.
+  void _heardNothing() {
+    if (!mounted || !_awaitingWords) return;
+    final String words = _search.text.trim();
+    if (words.isNotEmpty) {
+      _say(words);
+      return;
     }
+    _awaitingWords = false;
+    setState(() => _listening = false);
+    _snack(
+      "I didn't catch that.",
+      label: 'Examples',
+      onTap: () => _runVoice(const VoiceCommand(VoiceAction.help)),
+    );
+  }
+
+  void _onSpeech(SpeechRecognitionResult r) {
+    if (!mounted || !_awaitingWords) return;
+    final String words = r.recognizedWords;
+    setState(() {
+      _search.text = words;
+      _search.selection = TextSelection.collapsed(offset: words.length);
+    });
+    if (r.finalResult && words.trim().isNotEmpty) _say(words);
+  }
+
+  /// Runs [words] as if they had just been spoken.
+  void _say(String words) {
+    _awaitingWords = false;
+    if (_listening) {
+      _speech.cancel();
+      setState(() => _listening = false);
+    }
+    _runVoice(parseVoice(words));
+  }
+
+  /// "Voice search" on the app's icon: listen as soon as the app is open.
+  Future<void> _listenIfAsked(Future<void> located) async {
+    if (!await VoiceLink.take() || !mounted) return;
+    _voicePending = true;
+    // The app may start on the Host side.
+    widget.onVoice?.call(VoiceAction.map);
+    // One question at a time: location first, then the microphone.
+    if (await Geolocator.checkPermission() == LocationPermission.denied) {
+      await located;
+    }
+    _voicePending = false;
+    if (mounted && !_listening) await _toggleVoice();
+  }
+
+  bool _voicePending = false; // holds the first-time tips back
+
+  Future<void> _runVoice(VoiceCommand c) async {
+    if (c.action == VoiceAction.search) {
+      final String q = c.text;
+      if (q.isEmpty) {
+        _search.clear();
+        setState(() {});
+        return;
+      }
+      await _smartSearch(
+        q[0].toUpperCase() + q.substring(1),
+        keepTrip: true,
+      );
+      // A trip hides the search bar: leave no old words in it.
+      if (mounted && _dest != null) _search.clear();
+      return;
+    }
+    _closeSearch();
+    switch (c.action) {
+      case VoiceAction.search:
+        break;
+      case VoiceAction.nearest:
+        await _toNearest(parseSearch(c.text));
+      case VoiceAction.planTrip:
+        if (_dest != null) {
+          _startEdit(_Edit.to);
+        } else {
+          _searchFocus.requestFocus();
+          _snack('Where to? Say or type a place.');
+        }
+      case VoiceAction.addStop:
+        await _addStopByName(c.text);
+      case VoiceAction.swapTrip:
+        if (_needTrip()) _swap();
+      case VoiceAction.startNavigation:
+        if (_needTrip()) await _startNavigation();
+      case VoiceAction.endTrip:
+        if (_needTrip()) _exitTrip();
+      case VoiceAction.list:
+        setState(() {
+          _showSaved = false;
+          _detailOpen = false;
+        });
+        _openDrawer();
+
+      case VoiceAction.directions:
+        if (_needPick() case final Station s) _directionsTo(s);
+      case VoiceAction.details:
+        if (_needPick() != null) _openDetails();
+      case VoiceAction.save:
+        if (_needPick() case final Station s) await _saveStation(s);
+      case VoiceAction.share:
+        if (_needPick() case final Station s) await _shareStation(s);
+      case VoiceAction.report:
+        if (_needPick() case final Station s) await _reportStation(s);
+      case VoiceAction.streetView:
+        if (_needPick() case final Station s) {
+          _openStreetView(s.name, LatLng(s.lat, s.lng));
+        }
+      case VoiceAction.request:
+        // Opens the form. Sending it stays a tap.
+        if (_needPick() case final Station s) {
+          if (s.isPowerbunk) {
+            await openRequestCharge(context, s);
+          } else {
+            _snack('Only Powerbunk hosts take requests. Try Directions.');
+          }
+        }
+
+      case VoiceAction.locate:
+        setState(() => _follow = FollowMode.free); // = the first tap
+        await _onLocate();
+      case VoiceAction.trafficOn:
+        setState(() => _traffic = true);
+      case VoiceAction.trafficOff:
+        setState(() => _traffic = false);
+      case VoiceAction.satelliteOn:
+        setState(() => _mapType = MapType.satellite);
+      case VoiceAction.satelliteOff:
+        setState(() => _mapType = MapType.normal);
+      case VoiceAction.filters:
+        await _openFilters();
+      case VoiceAction.clearFilters:
+        setState(() => _operatorOnly = null);
+        _setFilters(const ChargeFilters());
+      case VoiceAction.map:
+        if (_detailOpen) setState(() => _detailOpen = false);
+        _closeDrawer();
+
+      case VoiceAction.saved:
+        // The trip's list has no Saved side.
+        if (_dest != null) _endTrip();
+        setState(() {
+          _showSaved = true;
+          _detailOpen = false;
+        });
+        _openDrawer();
+      case VoiceAction.vehicles:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const VehiclesScreen()),
+        );
+      case VoiceAction.addVehicle:
+        await openAddVehicle(context);
+      case VoiceAction.myRequests:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
+        );
+      case VoiceAction.notifications:
+        widget.onBell();
+      case VoiceAction.profile:
+        widget.onProfile();
+      case VoiceAction.addCharger:
+        widget.onAdd();
+      case VoiceAction.tutorial:
+        if (_dest != null) _exitTrip();
+        _replayTour();
+      case VoiceAction.help:
+        final String? e = await showVoiceHelp(context);
+        if (e != null && mounted) _say(e);
+      case VoiceAction.impact ||
+          VoiceAction.host ||
+          VoiceAction.startAccepting ||
+          VoiceAction.stopAccepting ||
+          VoiceAction.support ||
+          VoiceAction.darkMode ||
+          VoiceAction.lightMode:
+        widget.onVoice?.call(c.action);
+    }
+  }
+
+  bool _needTrip() {
+    if (_dest != null) return true;
+    _snack('Start a trip first. Say “chargers on my way to” and a place.');
+    return false;
+  }
+
+  Station? _needPick() {
+    final Station? s = _pickedStation?.station;
+    if (s == null) _snack('Tap a charger on the map first, then say it again.');
+    return s;
+  }
+
+  /// "Take me to the nearest fast charger": directions to the closest one
+  /// that fits, is not known to be closed or full, and takes drivers.
+  Future<void> _toNearest(SearchIntent it) async {
+    _applyIntent(it);
+    _rebuildClusters();
+    if (_me == null) {
+      final LocationResult r = await _locate();
+      if (!mounted) return;
+      if (r.position == null) {
+        _explain(r.issue);
+        return;
+      }
+    }
+    await _index.init();
+    if (!mounted) return;
+    final LatLng me = _me!;
+    final List<Station> fits = [
+      for (final StationHit h in _index.nearest(
+        me.latitude,
+        me.longitude,
+        limit: 1000000,
+      ))
+        if (_f.matchesStation(h.station) && _opOk(h.station)) h.station,
+    ];
+    final Station? best =
+        fits
+            .where(
+              (s) =>
+                  s.openNow != false &&
+                  s.freeNow != 0 &&
+                  (!s.isPowerbunk || s.accepting),
+            )
+            .firstOrNull ??
+        fits.firstOrNull;
+    if (best == null) {
+      _snack('No charger fits that. Try “clear filters”.');
+      return;
+    }
+    _directionsTo(best);
+  }
+
+  /// "Add a stop at Vellore", "add this charger as a stop".
+  Future<void> _addStopByName(String name) async {
+    if (!_needTrip()) return;
+    if (name == VoiceCommand.thisCharger) {
+      final StationHit? h = _pickedStation;
+      if (_needPick() == null) return;
+      if (_via.any((v) => v.stationId == h!.station.id)) {
+        _snack('That charger is already a stop.');
+      } else {
+        _toggleStop(h!);
+      }
+      return;
+    }
+    if (_via.length >= _maxStops) {
+      _snack('Up to $_maxStops stops. Remove one first.');
+      return;
+    }
+    if (name.isEmpty) {
+      _startEdit(_Edit.newStop);
+      return;
+    }
+    final int trip = _routeSeq;
+    final PlaceResult? p = await _places.resolve(
+      name,
+      near: _me ?? _cam.target,
+    );
+    // The trip was ended or changed while we looked the place up.
+    if (!mounted || _dest == null || trip != _routeSeq) return;
+    if (p == null) {
+      _snack("Couldn't find “$name”. Try another name.");
+      return;
+    }
+    setState(
+      () => _via = [..._via, TripPoint(p.name.isEmpty ? name : p.name, p.pos)],
+    );
+    await _drive();
   }
 
   // ---------- first-time tips ----------
@@ -2434,7 +2732,8 @@ class _ChargeTabState extends State<ChargeTab> {
   /// The plain map is on screen and nobody is in the middle of something.
   bool _calm() {
     if (!mounted || !widget.active || !_isHome || _touring) return false;
-    if (_drawerOpen || _searchFocus.hasFocus || _listening) return false;
+    if (_drawerOpen || _searchFocus.hasFocus) return false;
+    if (_listening || _voicePending) return false;
     if (!(ModalRoute.isCurrentOf(context) ?? true)) return false;
     final Duration waited = DateTime.now().difference(_tourFrom);
     // Pins first, but a slow network must not hold the tips back for long.
@@ -2777,7 +3076,9 @@ class _ChargeTabState extends State<ChargeTab> {
                       e > 0.5 ||
                       (pin != null &&
                           pin.dy - kSelectedPinHeight >
-                              box.maxHeight * (1 - e) - 12 - 158);
+                              box.maxHeight * (1 - e) -
+                              12 -
+                              (_dest != null ? 214 : 158));
                   return Positioned(
                     right: 16,
                     bottom: box.maxHeight * e + 12,
@@ -2789,6 +3090,18 @@ class _ChargeTabState extends State<ChargeTab> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // A trip replaces the search bar and its mic.
+                            if (_dest != null && _editing == _Edit.none) ...[
+                              MapControlButton(
+                                icon: LucideIcons.mic300,
+                                label: _listening
+                                    ? 'Stop listening'
+                                    : 'Voice commands',
+                                active: _listening,
+                                onTap: _toggleVoice,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
                             MapControlButton(
                               icon: LucideIcons.layers300,
                               label: 'Map layers',
@@ -2969,7 +3282,19 @@ class _ChargeTabState extends State<ChargeTab> {
                         ],
                       ],
                     ),
-                    _dropdown(),
+                    if (_listening)
+                      VoiceCard(
+                        heard: _search.text.trim(),
+                        examples: _pickedStation != null
+                            ? kVoicePicked
+                            : _dest != null
+                            ? kVoiceTrip
+                            : kVoiceHome,
+                        onExample: _say,
+                        onStop: _toggleVoice,
+                      )
+                    else
+                      _dropdown(),
                   ],
                 ),
               ),
@@ -3118,7 +3443,7 @@ class _ChargeTabState extends State<ChargeTab> {
       );
     }
     return ChargeSearchDropdown(
-      active: _searchFocus.hasFocus || _listening,
+      active: _searchFocus.hasFocus,
       query: q,
       recents: editing ? const [] : _recents,
       hits: hits,

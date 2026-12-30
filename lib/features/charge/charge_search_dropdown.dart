@@ -42,7 +42,7 @@ class ChargeSearchDropdown extends StatelessWidget {
   final List<SavedCharger> saved;
   final ValueChanged<SavedCharger>? onPickSaved;
 
-  /// True while the search box has focus or voice is listening.
+  /// True while the search box has focus.
   final bool active;
 
   /// What is typed in the box (already trimmed).

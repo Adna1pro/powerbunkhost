@@ -29,6 +29,9 @@ import 'package:powerbunkhost/widgets/notifications_sheet.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:provider/provider.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
+import 'package:powerbunkhost/core/theme_controller.dart';
+import 'package:powerbunkhost/features/voice/voice_command.dart';
+import 'package:powerbunkhost/screens/green_impact_screen.dart';
 
 /// The host's home after onboarding: Host / Charge / Support tabs.
 /// Owns the live Firestore streams and passes the data down to the tabs.
@@ -196,12 +199,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _setAccepting(bool on) async {
+  Future<bool> _setAccepting(bool on) async {
     try {
       await _users.setAccepting(_uid, on);
+      return true;
     } catch (e) {
       debugPrint('Accepting switch failed: $e');
       if (mounted) _toast("Couldn't change that. Check your connection.");
+      return false;
+    }
+  }
+
+  /// Voice commands the map hands over (see ChargeTab.onVoice).
+  Future<void> _onVoice(VoiceAction a) async {
+    if (!mounted) return;
+    switch (a) {
+      case VoiceAction.map:
+        _toMap();
+      case VoiceAction.host:
+        context.read<OnboardingState>().setTab(HomeTab.host);
+      case VoiceAction.startAccepting || VoiceAction.stopAccepting:
+        if (!_chargersNow.any((c) => c.live)) {
+          _toast('You have no live charger yet.');
+          return;
+        }
+        final bool on = a == VoiceAction.startAccepting;
+        if (await _setAccepting(on) && mounted) {
+          _toast(
+            on
+                ? 'On. Drivers can send you requests.'
+                : 'Paused. Drivers can\'t send you requests.',
+          );
+        }
+      case VoiceAction.impact:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GreenImpactScreen()),
+        );
+      case VoiceAction.support:
+        _openSupport();
+      case VoiceAction.darkMode:
+        await context.read<ThemeController>().setMode(ThemeMode.dark);
+      case VoiceAction.lightMode:
+        await context.read<ThemeController>().setMode(ThemeMode.light);
+      default:
+        break; // the map runs the others itself
     }
   }
 
@@ -517,6 +558,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onEdit: _edit,
                           onBell: _openNotifications,
                           onProfile: _openProfile,
+                          onVoice: _onVoice,
                         ),
                       ],
                     );
