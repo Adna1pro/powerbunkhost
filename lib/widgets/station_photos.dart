@@ -23,8 +23,27 @@ class StationPhotos extends StatefulWidget {
 
   static const double _panelHeight = 116;
 
+  static double _photoHeight(double width) =>
+      (width * 9 / 16).clamp(140.0, 260.0);
+
   @override
   State<StationPhotos> createState() => _StationPhotosState();
+}
+
+/// The empty space for the photos, before they are asked for.
+class StationPhotosWaiting extends StatelessWidget {
+  const StationPhotosWaiting({super.key});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Container(
+      height: StationPhotos._photoHeight(box.maxWidth),
+      decoration: BoxDecoration(
+        color: PbColors.backdrop,
+        borderRadius: BorderRadius.circular(PbRadii.field),
+      ),
+    ),
+  );
 }
 
 class _StationPhotosState extends State<StationPhotos> {
@@ -63,7 +82,7 @@ class _StationPhotosState extends State<StationPhotos> {
       final bool panel = _failed || (photos != null && photos.isEmpty);
       final double height = panel
           ? StationPhotos._panelHeight
-          : (box.maxWidth * 9 / 16).clamp(140.0, 260.0);
+          : StationPhotos._photoHeight(box.maxWidth);
       return AnimatedContainer(
         duration: pbReduceMotion(context) ? Duration.zero : PbMotion.card,
         curve: PbMotion.curve,

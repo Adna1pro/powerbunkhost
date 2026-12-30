@@ -26,6 +26,7 @@ class ChargeDrawer extends StatefulWidget {
     this.showMapButton = true,
     this.extra = 0,
     this.preview,
+    this.openLabel = 'Show the charger list',
   });
 
   final DraggableScrollableController controller;
@@ -50,6 +51,9 @@ class ChargeDrawer extends StatefulWidget {
   /// The start of the list under [peek], [extra] high. It runs on to the
   /// bottom edge of the screen, so it looks cut off: there is more.
   final Widget? preview;
+
+  /// What a screen reader says for opening the drawer.
+  final String openLabel;
 
   static const double _handle = 24;
 
@@ -76,6 +80,7 @@ class ChargeDrawer extends StatefulWidget {
 class _ChargeDrawerState extends State<ChargeDrawer> {
   double _min = 0;
   double _height = 0;
+  double _extra = 0; // [ChargeDrawer.extra], on its way to a new value
 
   bool get _isOpen => widget.extent.value > 0.5;
 
@@ -105,7 +110,7 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
   /// The map changed height (keyboard, rotation, text size): a closed
   /// drawer stays exactly at its closed height.
   void _measure(double height) {
-    final double min = ChargeDrawer.closedSize(context, height, widget.extra);
+    final double min = ChargeDrawer.closedSize(context, height, _extra);
     final bool wasClosed = (widget.extent.value - _min).abs() < 0.01;
     final bool changed = _min == 0 || (min - _min).abs() > 0.0005;
     _height = height;
@@ -120,7 +125,17 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween<double>(end: widget.extra),
+    duration: pbReduceMotion(context) ? Duration.zero : PbMotion.sheet,
+    curve: PbMotion.curve,
+    builder: (context, extra, _) {
+      _extra = extra;
+      return _layout();
+    },
+  );
+
+  Widget _layout() => LayoutBuilder(
     builder: (context, box) {
       _measure(box.maxHeight);
       return Stack(
@@ -203,11 +218,11 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
                 top: 0,
                 // Closed: the whole bar opens the drawer. Open: the handle.
                 height: t < 0.5
-                    ? ChargeDrawer.closedHeight(context, widget.extra)
+                    ? ChargeDrawer.closedHeight(context, _extra)
                     : ChargeDrawer._handle + 4,
                 child: Semantics(
                   button: true,
-                  label: _isOpen ? 'Show the map' : 'Show the charger list',
+                  label: _isOpen ? 'Show the map' : widget.openLabel,
                   onTap: () => _go(!_isOpen),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -229,10 +244,16 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
                             left: 24,
                             right: 24,
                             top: ChargeDrawer._handle - 2,
-                            bottom:
-                                MediaQuery.paddingOf(context).bottom +
-                                6 +
-                                (widget.preview == null ? 0 : widget.extra),
+                            // Its final size, also while the drawer is still growing
+                            // or shrinking to it.
+                            height:
+                                ChargeDrawer.closedHeight(
+                                  context,
+                                  widget.preview == null ? widget.extra : 0,
+                                ) -
+                                MediaQuery.paddingOf(context).bottom -
+                                ChargeDrawer._handle -
+                                4,
                             child: Opacity(
                               opacity: (1 - t / 0.2).clamp(0.0, 1.0),
                               child: widget.peek,

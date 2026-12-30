@@ -450,6 +450,8 @@ class ChargeSheetPeek extends StatelessWidget {
   const ChargeSheetPeek({
     super.key,
     required this.subtitle,
+    this.title = 'Chargers nearby',
+    this.action = 'See all',
     this.eta,
     this.onStart,
     this.routes,
@@ -457,6 +459,10 @@ class ChargeSheetPeek extends StatelessWidget {
 
   /// "20 in view", "Finding chargers…"
   final String subtitle;
+  final String title;
+
+  /// The words beside the arrow.
+  final String action;
 
   /// Set during a trip.
   final TripEta? eta;
@@ -489,7 +495,7 @@ class ChargeSheetPeek extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Chargers nearby',
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: PbText.cardTitle.copyWith(fontSize: 17),
@@ -505,7 +511,7 @@ class ChargeSheetPeek extends StatelessWidget {
         ),
         if (trip == null) ...[
           const SizedBox(width: 10),
-          Text('See all', style: PbText.chip.copyWith(fontSize: 14)),
+          Text(action, style: PbText.chip.copyWith(fontSize: 14)),
           const SizedBox(width: 4),
           Icon(LucideIcons.chevronUp300, size: 20, color: PbColors.ink),
         ],

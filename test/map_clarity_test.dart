@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
@@ -30,8 +31,11 @@ import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/station_index.dart';
+import 'package:powerbunkhost/services/station_photo_service.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/widgets/pb_wordmark.dart';
+import 'package:powerbunkhost/widgets/station_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,7 +71,17 @@ HomeData _home({int notifs = 0}) => HomeData(
   notifCount: notifs,
 );
 
+class _Photos extends FakeNothing implements StationPhotoService {
+  final List<String> asked = [];
+  @override
+  Future<List<StationPhoto>> photosOf(Station s) async {
+    asked.add(s.id);
+    return const [];
+  }
+}
+
 void main() {
+  late _Photos photos;
   final GlobalKey shot = GlobalKey();
 
   setUpAll(() async {
@@ -174,6 +188,7 @@ void main() {
           Provider<GoogleEvService>.value(value: FakeGoogle()),
           Provider<EngagementRepository>.value(value: FakeEngagement()),
           Provider<UserRepository>.value(value: FakeUsers()),
+          Provider<StationPhotoService>.value(value: photos = _Photos()),
           Provider<RequestRepository>.value(value: FakeRequests()),
           Provider<VehicleRepository>.value(value: FakeVehicles()),
           Provider<PublicChargerRepository>.value(value: FakePublic(const [])),
@@ -247,15 +262,10 @@ void main() {
 
     testWidgets('a tap on the charger picks it on the map', (t) async {
       await map(t);
-      final double closed = drawer(t);
       await t.tap(inPreview('Tata Power 1'));
       await run(t, 2500);
-      expect(drawer(t), closeTo(closed, 0.001));
       final StationCallout card = t.widget(find.byType(StationCallout));
       expect(card.station.id, '1');
-      final Rect r = t.getRect(find.byType(StationCallout));
-      expect(r.bottom, lessThan(t.getRect(preview).top));
-      await snap(t, 'picked');
     });
 
     testWidgets('nothing could be loaded: says what to do', (t) async {
@@ -287,6 +297,116 @@ void main() {
         }
       });
     }
+  });
+
+  group('a picked charger', () {
+    Finder inDrawer(Finder f) =>
+        find.descendant(of: find.byType(ChargeSheet), matching: f);
+
+    Future<double> pick(WidgetTester t) async {
+      await map(t);
+      final double home = drawer(t);
+      await t.tap(inPreview('Tata Power 1'));
+      await run(t, 2500);
+      return home;
+    }
+
+    void onMap(WidgetTester t) {
+      expect(drawer(t), lessThan(0.2));
+      expect(find.byType(StationCallout).hitTestable(), findsOneWidget);
+    }
+
+    testWidgets('its details wait in the drawer, no photos asked', (t) async {
+      final double home = await pick(t);
+      expect(drawer(t), lessThan(home)); // slim: the card is on the map
+      expect(find.text('Charger details').hitTestable(), findsOneWidget);
+      expect(find.text('Chargers nearby').hitTestable(), findsNothing);
+      expect(inDrawer(find.byType(StationCard)), findsOneWidget);
+      expect(photos.asked, isEmpty); // Google bills for them
+      await snap(t, 'picked');
+    });
+
+    testWidgets('swipe up shows them, Back returns to the card', (t) async {
+      final double home = await pick(t);
+      await t.flingFrom(
+        t.getCenter(find.text('Charger details')),
+        const Offset(0, -120),
+        900,
+      );
+      await run(t, 1200);
+      expect(drawer(t), 1);
+      expect(
+        inDrawer(find.text('Report a problem')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(photos.asked, ['1']);
+      await snap(t, 'details');
+      await t.binding.handlePopRoute();
+      await run(t, 1200);
+      onMap(t);
+      // Once more: nothing picked, and the nearby chargers are back.
+      await t.binding.handlePopRoute();
+      await run(t, 1200);
+      expect(find.byType(StationCallout).hitTestable(), findsNothing);
+      expect(drawer(t), closeTo(home, 0.001));
+      expect(find.text('Chargers nearby').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the X on the details returns to the card', (t) async {
+      await pick(t);
+      await t.tap(find.text('Charger details'));
+      await run(t, 1200);
+      await t.tap(inDrawer(find.bySemanticsLabel('Close')));
+      await run(t, 1200);
+      onMap(t);
+    });
+
+    testWidgets('a tap anywhere on the map card opens them', (t) async {
+      for (final String where in ['name', 'distance', 'plug', 'edge']) {
+        await t.pumpWidget(const SizedBox());
+        await pick(t);
+        final Finder card = find.byType(StationCallout);
+        Offset on(Finder f) =>
+            t.getCenter(find.descendant(of: card, matching: f));
+        await t.tapAt(switch (where) {
+          'name' => on(find.text('Tata Power 1')),
+          'distance' => on(find.textContaining('1 of 2 free')),
+          'plug' => on(find.text('CCS2')),
+          _ => t.getTopLeft(card) + const Offset(8, 60),
+        });
+        await run(t, 1200);
+        expect(drawer(t), 1, reason: where);
+      }
+    });
+
+    testWidgets('the buttons on the card keep their own job', (t) async {
+      final double home = await pick(t);
+      await t.tap(
+        find.descendant(
+          of: find.byType(StationCallout),
+          matching: find.bySemanticsLabel('Close'),
+        ),
+      );
+      await run(t, 1200);
+      expect(find.byType(StationCallout).hitTestable(), findsNothing);
+      expect(drawer(t), closeTo(home, 0.001));
+    });
+
+    testWidgets('the next one starts at the top of its details', (t) async {
+      await pick(t);
+      await t.tap(find.text('Charger details'));
+      await run(t, 1200);
+      await t.dragFrom(const Offset(195, 600), const Offset(0, -200));
+      await run(t, 600);
+      await t.binding.handlePopRoute();
+      await run(t, 1200);
+      await t.tap(find.text('Charger details'));
+      await run(t, 1200);
+      expect(
+        inDrawer(find.bySemanticsLabel('Close')).hitTestable(),
+        findsOneWidget,
+      );
+    });
   });
 
   group('search hints', () {
@@ -479,6 +599,10 @@ void main() {
     testWidgets('"Go to map" in words opens the map', (t) async {
       final int Function() went = await host(t);
       await snap(t, 'host');
+      final Rect words = t.getRect(find.text('Go to map'));
+      final Rect icon = t.getRect(find.byIcon(LucideIcons.map300));
+      expect(t.getRect(find.byType(PbWordmark)).right, lessThan(icon.left));
+      expect(icon.right, lessThan(words.left));
       await t.tap(find.text('Go to map'));
       expect(went(), 1);
     });
