@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/screens/dashboard_screen.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
@@ -77,16 +78,7 @@ class _AppShellState extends State<AppShell> {
     final Key currentKey = ValueKey(step);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness:
-            PbPalette.isDark ? Brightness.light : Brightness.dark,
-        statusBarBrightness:
-            PbPalette.isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: PbColors.cream,
-        systemNavigationBarIconBrightness:
-            PbPalette.isDark ? Brightness.light : Brightness.dark,
-      ),
+      value: pbSystemUi,
       child: PopScope(
         canPop: !canGoBack,
         onPopInvokedWithResult: (didPop, _) {

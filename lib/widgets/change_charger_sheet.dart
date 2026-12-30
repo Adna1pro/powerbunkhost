@@ -13,7 +13,6 @@ Future<ChangeChoice?> showChangeChargerSheet(BuildContext context, Charger c) =>
     showModalBottomSheet<ChangeChoice>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),

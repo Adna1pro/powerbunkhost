@@ -15,7 +15,6 @@ Future<void> showPbBottomSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: false,
-    backgroundColor: PbColors.cream,
     barrierColor: const Color(0x8C14101F), // ink at 55%
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(

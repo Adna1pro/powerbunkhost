@@ -373,7 +373,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final String? result = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),
@@ -404,7 +403,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final String? r = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PbRadii.sheetTop),

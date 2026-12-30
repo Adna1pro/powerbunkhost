@@ -150,11 +150,15 @@ class PowerbunkHostApp extends StatelessWidget {
           title: 'Powerbunk',
           debugShowCheckedModeBanner: false,
           theme: buildPbTheme(),
-          builder: (context, child) =>
-              PbThemeScope(
-                controller: theme,
-                child: UpdateGate(child: child!),
-              ),
+          builder: (context, child) => PbThemeScope(
+            controller: theme,
+            // Bar icons for pages that don't set their own, so they also
+            // follow when the phone switches while such a page is open.
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: pbSystemUi,
+              child: UpdateGate(child: child!),
+            ),
+          ),
           home: const AuthGate(child: AppShell()),
         ),
       ),

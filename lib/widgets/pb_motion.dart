@@ -140,7 +140,7 @@ class _PulsePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PulsePainter old) => old.t != t;
+  bool shouldRepaint(_PulsePainter old) => true; // colours follow the theme
 }
 
 /// Grey rows shaped like the real cards, with a darker band passing over
