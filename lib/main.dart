@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/app_shell.dart';
 import 'package:powerbunkhost/services/station_index.dart';
+import 'package:powerbunkhost/services/station_photo_service.dart';
 import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/theme_controller.dart';
 import 'package:powerbunkhost/firebase_options.dart';
@@ -119,6 +120,7 @@ class PowerbunkHostApp extends StatelessWidget {
         ),
         Provider<OcmService>(create: (_) => OcmService()),
         Provider<GoogleEvService>(create: (_) => GoogleEvService()),
+        Provider<StationPhotoService>(create: (_) => StationPhotoService()),
         Provider<EngagementRepository>(
           create: (_) =>
               kUseApi ? ApiEngagementRepository() : EngagementRepository(),
