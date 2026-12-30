@@ -729,8 +729,7 @@ class TeamEngagementRepository implements EngagementRepository {
   }
 
   /// Totals over all of the host's chargers; the server has no per-charger
-  /// numbers. The handover doesn't show the answer's field names, so check
-  /// these against the real server.
+  /// numbers.
   @override
   Future<Map<String, int>> totals(List<String> chargerIds) async {
     final Map<String, int> out = {
@@ -739,10 +738,8 @@ class TeamEngagementRepository implements EngagementRepository {
     if (chargerIds.isEmpty) return out;
     try {
       final JsonMap m = await _api.map('/me/charger-engagement/summary');
-      final Object? r = m['record'] ?? m['summary'] ?? m;
-      return {
-        for (final k in out.keys) k: ((r! as Map)[k] as num?)?.toInt() ?? 0,
-      };
+      final JsonMap r = m['counts'] as JsonMap;
+      return {for (final k in out.keys) k: (r[k] as num?)?.toInt() ?? 0};
     } catch (e) {
       debugPrint('[engagement] totals: $e');
       return out;
