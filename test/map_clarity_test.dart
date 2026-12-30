@@ -357,9 +357,16 @@ void main() {
           ),
           findsOneWidget,
         );
-        // Up to 150 ms into the next change.
-        await t.pump(Duration(milliseconds: i == 0 ? 3050 : 2400));
-        if (i == 0) await snap(t, 'hint-moving');
+        await t.pump(Duration(milliseconds: i == 0 ? 3000 : 2350));
+        await t.pump(const Duration(milliseconds: 50));
+        if (i == 0) {
+          // Halfway: the old hint is above the new one, not on top of it.
+          await snap(t, 'hint-moving');
+          expect(
+            t.getCenter(find.text(kSearchHints[0])).dy,
+            lessThan(t.getCenter(find.text(kSearchHints[1])).dy - 8),
+          );
+        }
         await t.pump(const Duration(milliseconds: 600));
       }
     });
