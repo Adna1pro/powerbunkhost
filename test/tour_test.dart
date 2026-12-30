@@ -1,4 +1,5 @@
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,10 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
     show GoogleMapsFlutterPlatform, LatLng;
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/station_callout.dart';
+import 'package:powerbunkhost/features/charge/trip_panel.dart';
 import 'package:powerbunkhost/features/tour/tour_overlay.dart';
 import 'package:powerbunkhost/features/tour/tour_store.dart';
 import 'package:powerbunkhost/models/charge_request.dart';
@@ -156,6 +160,32 @@ Station _station(
   freeOf: free == null ? null : 2,
 );
 
+/// A road from the driver, past "way", to "there", the way Google sends it.
+final String _line = () {
+  final StringBuffer out = StringBuffer();
+  int lat = 0, lng = 0;
+  void put(int v) {
+    int n = v < 0 ? ~(v << 1) : v << 1;
+    for (; n >= 32; n >>= 5) {
+      out.writeCharCode((32 | (n & 31)) + 63);
+    }
+    out.writeCharCode(n + 63);
+  }
+
+  for (final (int a, int b) in [
+    (1300000, 8020000),
+    (1296000, 8020300),
+    (1292000, 8021500),
+    (1288000, 8021700),
+    (1284000, 8023000),
+  ]) {
+    put(a - lat);
+    put(b - lng);
+    (lat, lng) = (a, b);
+  }
+  return out.toString();
+}();
+
 Charger _charger(String id, {bool live = false}) => Charger(
   id: id,
   kind: ChargerKind.acCharger,
@@ -271,6 +301,8 @@ void main() {
     _station('3', 12.988, 80.212, free: 2),
     _station('4', 13.018, 80.216),
     _station('5', 12.983, 80.188),
+    _station('way', 12.92, 80.215, free: 1),
+    _station('there', 12.84, 80.23, free: 1),
   ];
 
   Future<_Index> charge(
@@ -280,6 +312,7 @@ void main() {
     Size size = const Size(390, 844),
     double text = 1,
     VoidCallback? onProfile,
+    VoidCallback? onShare,
   }) async {
     screen(t, size, text: text);
     final _Index index = _Index()..addArea(stations ?? around);
@@ -310,10 +343,18 @@ void main() {
             onEdit: (_) {},
             onBell: () {},
             onProfile: onProfile ?? () {},
+            onShare: onShare,
           ),
         ),
       ),
     );
+    // Drawing the pins' pictures takes real time.
+    for (int i = 0; i < 40; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await t.pump();
+    }
     await run(t, 2000);
     return index;
   }
@@ -326,41 +367,76 @@ void main() {
     await run(t, ms);
   }
 
+  int asked = 0; // calls to Google for a route
+
+  /// A test in which Google Routes answers.
+  void online(String name, Future<void> Function(WidgetTester) body) =>
+      testWidgets(name, (t) {
+        asked = 0;
+        return http.runWithClient(
+          () => body(t),
+          () => MockClient((r) async {
+            if (!r.url.host.startsWith('routes.')) return http.Response('', 404);
+            asked++;
+            return http.Response(
+              jsonEncode({
+                'routes': [
+                  {
+                    'duration': '2520s',
+                    'distanceMeters': 21000,
+                    'polyline': {'encodedPolyline': _line},
+                    'legs': [
+                      {'duration': '2520s'},
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+        );
+      });
+
   group('driver tips', () {
     for (final bool dark in [false, true]) {
-      testWidgets('all of them, ${dark ? 'dark' : 'light'}', (t) async {
+      online('all of them, ${dark ? 'dark' : 'light'}', (t) async {
         PbPalette.isDark = dark;
         final String n = dark ? 'dark' : 'light';
         await charge(t);
         expect(find.text('Welcome to Powerbunk'), findsOneWidget);
-        expect(find.textContaining('Here are 5 quick tips'), findsOneWidget);
+        expect(find.text('What would you like to do?'), findsOneWidget);
         await run(t, 1400);
         await snap(t, '$n-0');
 
-        await tap(t, 'Show me');
-        expect(find.text('Search any place'), findsOneWidget);
+        await tap(t, 'Find a charger', 1800);
+        expect(find.text('Chargers near you'), findsOneWidget);
         expect(find.text('1 of 5'), findsOneWidget);
         expect(find.text('Previous'), findsNothing);
-        expect(target(t).height, 68);
-        await snap(t, '$n-1');
-
-        await tap(t, 'Next');
-        expect(find.text('Add your EV'), findsOneWidget);
-        expect(target(t).contains(t.getCenter(find.text('My EV'))), isTrue);
-        await snap(t, '$n-2');
-
-        await tap(t, 'Next', 1800);
-        expect(find.text('Tap a pin'), findsOneWidget);
         // On the pin of the host, where the map really drew it.
         final Offset pin = map.at(const LatLng(13.009, 80.201)) + FakeMap.off;
         expect(
           (target(t).center - pin + const Offset(0, 20)).distance,
           lessThan(2),
         );
+        await snap(t, '$n-1');
+
+        await tap(t, 'Next');
+        expect(find.text('Search any place'), findsOneWidget);
+        expect(target(t).height, 68);
+        await snap(t, '$n-2');
+
+        await tap(t, 'Next', 2400);
+        expect(find.text('Plan a trip'), findsOneWidget);
+        expect(
+          target(t).contains(t.getCenter(find.byType(TripPanel))),
+          isTrue,
+        );
+        expect(asked, 1);
         await snap(t, '$n-3');
 
         await tap(t, 'Next', 2400);
-        expect(find.text('Go, or ask first'), findsOneWidget);
+        expect(find.text('Know before you go'), findsOneWidget);
+        expect(find.byType(TripPanel), findsNothing); // the trip is gone
         expect(find.textContaining('Request asks'), findsOneWidget);
         expect(
           target(t).contains(t.getCenter(find.byType(StationCallout))),
@@ -368,6 +444,11 @@ void main() {
         );
         await snap(t, '$n-4');
         expect(log.logged, isEmpty); // the tips are not a real visit
+
+        await tap(t, 'Previous', 2400);
+        expect(find.byType(TripPanel), findsOneWidget);
+        expect(asked, 1); // the same route again, without asking Google
+        await tap(t, 'Next', 2400);
 
         await tap(t, 'Next');
         expect(find.text('Your profile'), findsOneWidget);
@@ -383,9 +464,6 @@ void main() {
         expect(find.text('Skip'), findsNothing);
         await snap(t, '$n-5');
 
-        await tap(t, 'Previous', 2400);
-        expect(find.text('Go, or ask first'), findsOneWidget);
-        await tap(t, 'Next');
         await tap(t, 'Get Started');
         expect(find.byType(TourView), findsNothing);
         expect(find.textContaining('You can see the tips again'), findsNothing);
@@ -412,36 +490,70 @@ void main() {
       await charge(t);
       expect(find.byType(TourView), findsNothing);
       TourLauncher.driver!();
-      await run(t, 900);
-      expect(find.text('Search any place'), findsOneWidget);
+      await run(t, 1800);
+      expect(find.text('Chargers near you'), findsOneWidget);
       expect(find.text('1 of 5'), findsOneWidget);
+    });
+
+    testWidgets('Share my charger opens the Host side, once', (t) async {
+      int shared = 0;
+      await charge(t, onShare: () => shared++);
+      await tap(t, 'Share my charger');
+      expect(find.byType(TourView), findsNothing);
+      expect(find.textContaining('You can see the tips again'), findsNothing);
+      expect(shared, 1);
+      await run(t, 3000);
+      expect(find.byType(TourView), findsNothing);
     });
 
     testWidgets('tapping the button itself goes on; Back goes back', (t) async {
       int profile = 0;
       await charge(t, onProfile: () => profile++);
-      await tap(t, 'Show me');
+      await tap(t, 'Find a charger', 1800);
       await t.tapAt(target(t).center);
       await run(t, 900);
-      expect(find.text('Add your EV'), findsOneWidget);
+      expect(find.text('Search any place'), findsOneWidget);
       await t.binding.handlePopRoute();
-      await run(t, 900);
-      expect(find.text('Search any place'), findsOneWidget);
+      await run(t, 1800);
+      expect(find.text('Chargers near you'), findsOneWidget);
       // The page under the dark layer can't be tapped.
-      await t.tapAt(const Offset(350, 700));
+      await t.tapAt(const Offset(350, 76));
       await run(t, 300);
-      expect(find.text('Search any place'), findsOneWidget);
+      expect(find.text('Chargers near you'), findsOneWidget);
       expect(profile, 0);
       await t.binding.handlePopRoute();
       await run(t, 600);
       expect(find.byType(TourView), findsNothing);
     });
 
+    online('Skip on the trip tip: the plain map again', (t) async {
+      await charge(t);
+      await tap(t, 'Find a charger', 1800);
+      await tap(t, 'Next');
+      await tap(t, 'Next', 2400);
+      expect(find.byType(TripPanel), findsOneWidget);
+      await tap(t, 'Skip', 1200);
+      expect(find.byType(TripPanel), findsNothing);
+      expect(find.byType(TourView), findsNothing);
+      expect(map.cam.target.latitude, closeTo(13, 0.05));
+    });
+
+    testWidgets('no internet: the trip tip is on the search bar', (t) async {
+      await charge(t); // Google doesn't answer here
+      await tap(t, 'Find a charger', 1800);
+      await tap(t, 'Next');
+      await tap(t, 'Next', 5000);
+      expect(find.text('Plan a trip'), findsOneWidget);
+      expect(find.byType(TripPanel), findsNothing);
+      expect(target(t).height, 68);
+      await snap(t, 'no-route');
+    });
+
     testWidgets('no host near: the closest charger, honest words', (t) async {
       await charge(t, host: false);
-      await tap(t, 'Show me');
+      await tap(t, 'Find a charger', 1800);
       await tap(t, 'Next');
-      await tap(t, 'Next', 2000);
+      await tap(t, 'Next', 5000);
       await tap(t, 'Next', 2400);
       expect(find.textContaining('Powerbunk hosts also have'), findsOneWidget);
       expect(find.text('Request'), findsNothing);
@@ -459,10 +571,8 @@ void main() {
         ],
       );
       expect(map.cam.zoom, lessThan(13));
-      await tap(t, 'Show me');
-      await tap(t, 'Next');
-      await tap(t, 'Next', 2400);
-      expect(find.text('Tap a pin'), findsOneWidget);
+      await tap(t, 'Find a charger', 2400);
+      expect(find.text('Chargers near you'), findsOneWidget);
       expect(map.cam.zoom, greaterThanOrEqualTo(14.5));
       await snap(t, 'zoomed');
     });
@@ -477,9 +587,10 @@ void main() {
         );
         await run(t, 400);
       }
-      expect(find.textContaining('Here are 3 quick tips'), findsOneWidget);
-      await tap(t, 'Show me');
+      await tap(t, 'Find a charger');
+      expect(find.text('1 of 3'), findsOneWidget);
       await tap(t, 'Next');
+      expect(find.text('Plan a trip'), findsOneWidget);
       await tap(t, 'Next');
       expect(find.text('3 of 3'), findsOneWidget);
       expect(find.text('Your profile'), findsOneWidget);
@@ -507,11 +618,21 @@ void main() {
       (const Size(360, 640), 2.0),
       (const Size(800, 1200), 1.0),
     ]) {
-      testWidgets('fits $size, text x$text', (t) async {
+      online('fits $size, text x$text', (t) async {
         await charge(t, size: size, text: text);
         final String n = 'fit-${size.width.round()}-$text';
         await snap(t, '$n-0');
-        await tap(t, 'Show me');
+        expect(
+          t.getRect(find.text('What would you like to do?')).bottom,
+          lessThan(t.getRect(find.text('Find a charger')).top),
+        );
+        for (final String b in ['Find a charger', 'Share my charger', 'Skip']) {
+          expect(
+            (Offset.zero & size).contains(t.getRect(find.text(b)).bottomRight),
+            isTrue,
+          );
+        }
+        await tap(t, 'Find a charger', 2500);
         for (int i = 1; i <= 5; i++) {
           final String next = i == 5 ? 'Get Started' : 'Next';
           expect(find.text('$i of 5'), findsOneWidget);

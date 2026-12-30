@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// The sets of first-time tips. Each one shows by itself only once.
 enum TourSet {
-  /// The map: search, my EV, a pin, its card, profile.
+  /// The map: a pin, search, a trip, a charger's card, profile.
   driver('tour_driver_seen_v1'),
 
   /// The Host side before anything is listed.
