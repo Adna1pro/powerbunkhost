@@ -2,13 +2,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/charger_repository.dart';
+import 'package:powerbunkhost/services/side_store.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 
 /// Log out and delete account.
 ///
 /// OnboardingState already listens to FirebaseAuth: when the user becomes
-/// null it resets the app to the phone screen. So these methods only have to
-/// sign out / delete; the screens just need to close the Profile page.
+/// null it resets the app to the map. That news comes a moment later, so the
+/// screen goes to the map itself before it closes the Profile page.
 class AccountService {
   AccountService({
     required this._users,
@@ -19,6 +20,8 @@ class AccountService {
   final UserRepository _users;
   final ChargerRepository _chargers;
   final FirebaseAuth _auth;
+
+  static const Duration _limit = Duration(seconds: 30);
 
   Future<void> logOut() => _auth.signOut();
 
@@ -36,7 +39,9 @@ class AccountService {
   /// [DeleteResult.loginKept] when the data is gone but Firebase still
   /// refused to remove the sign-in (the user is signed out; the screen says
   /// so instead of claiming success).
-  /// Throws if the data could not be deleted; the user can tap again.
+  /// Throws [DeleteIncomplete] when it stopped while removing the data: some
+  /// of it may be gone and the user is still signed in. Tapping again removes
+  /// the rest. Throws anything else when nothing was deleted.
   Future<DeleteResult> deleteAccount() async {
     final User? user = _auth.currentUser;
     if (user == null) return DeleteResult.done;
@@ -51,8 +56,15 @@ class AccountService {
       await user.reauthenticateWithCredential(cred);
     }
 
-    await _chargers.deleteAllChargers(uid);
-    await _users.deleteUserData(uid);
+    try {
+      // Without a connection Firestore waits instead of failing.
+      await _chargers.deleteAllChargers(uid).timeout(_limit);
+      await _users.deleteUserData(uid).timeout(_limit);
+    } catch (e) {
+      debugPrint('Deleting the data stopped: $e');
+      throw const DeleteIncomplete();
+    }
+    await const SideStore().clear(uid);
 
     try {
       await user.delete();
@@ -63,6 +75,11 @@ class AccountService {
       return DeleteResult.loginKept;
     }
   }
+}
+
+/// The data was only partly deleted, or maybe not at all.
+class DeleteIncomplete implements Exception {
+  const DeleteIncomplete();
 }
 
 enum DeleteResult { done, cancelled, loginKept }

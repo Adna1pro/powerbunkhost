@@ -1423,9 +1423,16 @@ class _ChargeTabState extends State<ChargeTab> {
 
   void _closeDrawer() {
     if (_mapSize.isEmpty) return;
-    _moveDrawer(
-      ChargeDrawer.closedSize(context, _mapSize.height, _drawerExtra),
-    );
+    // Picking a charger makes the closed drawer lower. The drawer knows that
+    // after the next frame; before it, it would stop too high.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        _moveDrawer(
+          ChargeDrawer.closedSize(context, _mapSize.height, _drawerExtra),
+        );
+      })
+      ..ensureVisualUpdate();
   }
 
   void _moveDrawer(double size) {
@@ -3177,6 +3184,13 @@ class _ChargeTabState extends State<ChargeTab> {
                               box.maxHeight * (1 - e) -
                               12 -
                               (_dest != null ? 214 : 158));
+                  // On a small phone with large text a trip's panel comes
+                  // down to them: only as many as fit, the most useful ones.
+                  final double room =
+                      box.maxHeight - _closedPx - 24 - _chromeBottom();
+                  final bool showMic =
+                      _dest != null && _editing == _Edit.none;
+                  final int fits = (room + 10) ~/ 56 - (showMic ? 1 : 0);
                   return Positioned(
                     right: 16,
                     bottom: box.maxHeight * e + 12,
@@ -3189,7 +3203,7 @@ class _ChargeTabState extends State<ChargeTab> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // A trip replaces the search bar and its mic.
-                            if (_dest != null && _editing == _Edit.none) ...[
+                            if (showMic) ...[
                               MapControlButton(
                                 icon: LucideIcons.mic300,
                                 label: _listening
@@ -3200,13 +3214,17 @@ class _ChargeTabState extends State<ChargeTab> {
                               ),
                               const SizedBox(height: 10),
                             ],
-                            MapControlButton(
-                              icon: LucideIcons.layers300,
-                              label: 'Map layers',
-                              active: _mapType != MapType.normal || _traffic,
-                              onTap: _openLayers,
-                            ),
-                            const SizedBox(height: 10),
+                            if (fits >= 2) ...[
+                              MapControlButton(
+                                icon: LucideIcons.layers300,
+                                label: 'Map layers',
+                                active:
+                                    _mapType != MapType.normal || _traffic,
+                                onTap: _openLayers,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            if (fits >= 3) ...[
                             ValueListenableBuilder<double>(
                               valueListenable: _bearing,
                               builder: (context, b, _) => MapControlButton(
@@ -3221,6 +3239,7 @@ class _ChargeTabState extends State<ChargeTab> {
                               ),
                             ),
                             const SizedBox(height: 10),
+                            ],
                             MapControlButton(
                               icon: _follow == FollowMode.heading
                                   ? LucideIcons.navigation300

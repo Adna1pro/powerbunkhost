@@ -127,7 +127,11 @@ class _ChargeDrawerState extends State<ChargeDrawer> {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween<double>(end: widget.extra),
-    duration: pbReduceMotion(context) ? Duration.zero : PbMotion.sheet,
+    // While the drawer is open nobody sees the closed height change, so it
+    // changes at once: on its way down the drawer then stops at the new one.
+    duration: pbReduceMotion(context) || widget.extent.value - _min > 0.01
+        ? Duration.zero
+        : PbMotion.sheet,
     curve: PbMotion.curve,
     builder: (context, extra, _) {
       _extra = extra;

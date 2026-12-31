@@ -63,7 +63,16 @@ class PbHeader extends StatelessWidget {
             label: 'Back',
             onTap: onBack,
           ),
-          Expanded(child: Center(child: center ?? const SizedBox.shrink())),
+          // Shrinks with very large text instead of being cut off.
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: center ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
           const SizedBox(width: 44, height: 44),
         ],
       ),

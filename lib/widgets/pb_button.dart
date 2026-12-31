@@ -70,6 +70,7 @@ class _PbButtonState extends State<PbButton> {
               duration: PbMotion.quick,
               height: PbSpace.buttonHeight,
               width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
                 color: widget.gradient ? null : (widget.color ?? PbColors.brand),
                 gradient: widget.gradient ? PbColors.brandGradient : null,

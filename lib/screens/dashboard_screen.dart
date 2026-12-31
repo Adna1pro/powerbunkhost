@@ -96,14 +96,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _user = const Stream<AppUser?>.empty();
       _notifs = const Stream<List<AppNotification>>.empty();
     } else {
-      _chargers = _repo.watchChargers(_uid);
+      _watchChargers();
       _user = _users.watchUser(_uid);
       _notifs = _users.watchNotifications(_uid);
-      _stageSub = _repo.watchChargers(_uid).listen((list) {
-        _chargersNow = list;
-        _checkStages(list);
-        _syncPublic();
-      }, onError: (Object e) => debugPrint('Stage watch failed: $e'));
       _userSub = _users.watchUser(_uid).listen((u) {
         _accepting = u?.accepting ?? true;
         _firstNow = u?.firstName ?? '';
@@ -244,6 +239,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       default:
         break; // the map runs the others itself
     }
+  }
+
+  /// Also the way to try again: a stream that failed never comes back.
+  void _watchChargers() {
+    _stageSub?.cancel();
+    _chargers = _repo.watchChargers(_uid);
+    _stageSub = _repo.watchChargers(_uid).listen((list) {
+      _chargersNow = list;
+      _checkStages(list);
+      _syncPublic();
+    }, onError: (Object e) => debugPrint('Stage watch failed: $e'));
   }
 
   @override
@@ -547,6 +553,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onBell: _openNotifications,
                           onProfile: _openProfile,
                           onMap: _toMap,
+                          onRetry: () => setState(_watchChargers),
                           onAnswer: _answer,
                           onAccepting: _setAccepting,
                         ),

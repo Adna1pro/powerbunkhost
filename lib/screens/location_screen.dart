@@ -133,7 +133,7 @@ class _LocationScreenState extends State<LocationScreen>
     switch (i) {
       case LocationIssue.servicesOff:
         return "Your phone's location is switched off. Turn it on, or search "
-            'for your address below.';
+            'for your address above.';
       case LocationIssue.deniedForever:
         return 'Location permission is blocked. Allow it in Settings, or '
             'search for your address above.';
