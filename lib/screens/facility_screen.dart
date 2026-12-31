@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/option_row.dart';
@@ -114,8 +115,8 @@ class _FacilityScreenState extends State<FacilityScreen> {
           if (s.kindChanged) ...[
             const SizedBox(height: 16),
             const PbTip(
-              "This is a different charger. We'll ask for the price, hours "
-              'and place details again.',
+              "This is a different charger. We'll ask for the price, hours"
+              '${kHostPhotos ? ', photos' : ''} and place details again.',
             ),
           ],
         ],

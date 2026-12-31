@@ -10,7 +10,7 @@ import '../state/registration_controller.dart';
 import '../widgets/charger_summary_card.dart';
 import '../widgets/step_layout.dart';
 
-/// Step 3: the price of one unit, inside the range for this charger.
+/// Step 4: the price of one unit, inside the range for this charger.
 class PriceScreen extends ConsumerStatefulWidget {
   const PriceScreen({super.key, required this.index});
 
@@ -51,7 +51,7 @@ class _PriceState extends ConsumerState<PriceScreen> {
     );
 
     return StepLayout(
-      step: 3,
+      step: 4,
       title: 'Set your price',
       description: 'What a driver pays you for each unit of power.',
       onNext: () {

@@ -8,10 +8,11 @@ import 'package:powerbunkhost/widgets/pb_pressable.dart';
 import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
 import 'package:powerbunkhost/widgets/pb_tap_card.dart';
 import 'package:powerbunkhost/widgets/pb_text_field.dart';
+import '../data/photo_store.dart';
 import '../router.dart';
 
-/// The shell of all six steps: the same one the first three questions use,
-/// so both halves feel like one flow.
+/// The shell of all steps: the same one the first three questions use, so
+/// both halves feel like one flow. Without a photo step (2) there are six.
 class StepLayout extends ConsumerWidget {
   const StepLayout({
     super.key,
@@ -42,8 +43,8 @@ class StepLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => PbScreenLayout(
-    step: step,
-    total: 6,
+    step: step > 2 && ref.watch(photoStoreProvider) == null ? step - 1 : step,
+    total: ref.watch(photoStoreProvider) == null ? 6 : 7,
     title: title,
     description: description,
     scrollController: scrollController,

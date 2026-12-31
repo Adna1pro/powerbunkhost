@@ -10,6 +10,7 @@ import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/photo_store.dart';
 import 'package:powerbunkhost/p2/features/phase2/data/repositories.dart';
 import 'package:powerbunkhost/p2/features/phase2/models/models.dart'
     show RegStatus, Registration;
@@ -174,6 +175,9 @@ class ApiChargerRepository implements ChargerRepository {
             as JsonMap;
     return Charger.fromMap(_id(m), m);
   }
+
+  @override
+  PhotoStore? photosFor(String id) => null;
 
   @override
   RegistrationRepository registrationFor(String uid, String id) =>

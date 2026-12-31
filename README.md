@@ -1,17 +1,33 @@
-# powerbunkhost
+# Powerbunk
 
-A new Flutter project.
+Find EV chargers, plan trips, and share your own charger. Flutter app for Android and iOS.
 
-## Getting Started
+## Run it
 
-This project is a starting point for a Flutter application.
+1. Flutter with Dart 3.12 or newer.
+2. Copy `env.example.json` to `env.json` and fill it in. Never commit `env.json`.
+3. In Android Studio pick **Powerbunk** next to the Run button, or:
 
-A few resources to get you started if this is your first Flutter project:
+```
+flutter pub get
+flutter run --dart-define-from-file=env.json
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Which server it uses
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Build setting | Data comes from |
+| --- | --- |
+| `--dart-define=POWERBUNK_API_BASE=https://<api address>/api/v1` | The team backend (Node.js and MySQL), with photo upload |
+| none | Firebase, the old way |
+
+Sign-in is Firebase Authentication in both cases. Photos are sent with short-lived links from the server,
+so the app holds no AWS keys.
+
+## Check it
+
+```
+flutter analyze
+flutter test
+```
+
+Building for Google Play: [RELEASE.md](RELEASE.md).

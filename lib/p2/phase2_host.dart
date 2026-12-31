@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tokens.dart';
 import 'features/phase2/router.dart';
+import 'features/phase2/data/photo_store.dart';
 import 'features/phase2/data/repositories.dart';
 import 'features/phase2/models/models.dart';
 import 'features/phase2/state/registration_controller.dart';
@@ -12,15 +13,24 @@ import 'features/phase2/state/registration_controller.dart';
 /// It has its own state (Riverpod), its own routes (go_router) and its own
 /// look. Phase 1 is not touched.
 class Phase2Host extends StatelessWidget {
-  const Phase2Host({super.key, this.data, this.registration});
+  const Phase2Host({
+    super.key,
+    this.data,
+    this.registration,
+    this.photos,
+  });
 
   final Phase1Data? data; // answers from Phase 1
   final RegistrationRepository? registration; // where the answers are saved
+  final PhotoStore? photos; // where photos go; null = no photo step
 
   static Future<void> open(NavigatorState nav,
-      {Phase1Data? data, RegistrationRepository? registration}) =>
+      {Phase1Data? data,
+      RegistrationRepository? registration,
+      PhotoStore? photos}) =>
       nav.push(MaterialPageRoute<void>(
-          builder: (_) => Phase2Host(data: data, registration: registration)));
+          builder: (_) => Phase2Host(
+              data: data, registration: registration, photos: photos)));
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +42,7 @@ class Phase2Host extends StatelessWidget {
           phase1RepoProvider.overrideWithValue(_GivenPhase1(data!)),
         if (registration != null)
           registrationRepoProvider.overrideWithValue(registration!),
+        photoStoreProvider.overrideWithValue(photos),
       ],
       child: _Phase2App(onExit: outer.pop),
     );

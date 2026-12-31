@@ -736,9 +736,10 @@ class _ChargeTabState extends State<ChargeTab> {
   /// Areas outside the stations file (e.g. a search for "Pondicherry"):
   /// ask Open Charge Map live. The index then refreshes the map by itself.
   Future<void> _fetchArea(LatLngBounds b) async {
-    if (!_ocm.enabled || _cam.zoom < 9) return;
     final double lat = (b.northeast.latitude + b.southwest.latitude) / 2;
     final double lng = (b.northeast.longitude + b.southwest.longitude) / 2;
+    context.read<PublicChargerRepository>().near(lat, lng);
+    if (!_ocm.enabled || _cam.zoom < 9) return;
     final double radius =
         Geolocator.distanceBetween(
           lat,

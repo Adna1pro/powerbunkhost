@@ -54,7 +54,7 @@ class ChargerBasics {
 /// The Phase 2 answers a change starts with. Null = start empty.
 ///
 /// Home or business, or the type of charger, decides the price range, the
-/// plugs and the hours. When one of those changed, nothing old
+/// plugs, the photos and the hours. When one of those changed, nothing old
 /// can be trusted and every question is asked again. Otherwise the host
 /// sees the old answers and only confirms them.
 ///

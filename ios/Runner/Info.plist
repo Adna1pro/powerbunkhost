@@ -53,6 +53,10 @@
 	<string>Lets you search for chargers and use the app by speaking.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turns what you say into a search or a command, such as saving a charger.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Lets you take photos of your charger for its listing.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lets you add photos of your charger from your gallery.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Turns the map arrow to the way you are facing.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

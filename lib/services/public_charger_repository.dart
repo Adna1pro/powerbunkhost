@@ -30,6 +30,10 @@ class PublicChargerRepository {
     ],
   );
 
+  /// The map now shows this place. Only needed by a server that lists
+  /// chargers by area; Firestore gives all of them.
+  void near(double lat, double lng) {}
+
   @protected
   static Station? toStation(String id, Map<String, dynamic> m) {
     final double? lat = (m['lat'] as num?)?.toDouble();

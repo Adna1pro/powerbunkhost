@@ -45,7 +45,7 @@ class ApiClient {
 
   String? get uid => _uid();
 
-  Future<Object?> get(String path) => _send('GET', path);
+  Future<Object?> get(String path) => send('GET', path);
   Future<Object?> post(String path, [Object? body]) =>
       _write('POST', path, body);
   Future<Object?> put(String path, Object body) => _write('PUT', path, body);
@@ -55,14 +55,15 @@ class ApiClient {
 
   /// A write can change several lists, so all open ones refresh after it.
   Future<Object?> _write(String method, String path, [Object? body]) async {
-    final Object? out = await _send(method, path, body);
+    final Object? out = await send(method, path, body);
     for (final _Poller p in _pollers.values.toList()) {
       p.refresh();
     }
     return out;
   }
 
-  Future<Object?> _send(String method, String path, [Object? body]) async {
+  @protected
+  Future<Object?> send(String method, String path, [Object? body]) async {
     final http.Request req = http.Request(
       method,
       Uri.parse('$baseUrl/v1$path'),
@@ -95,6 +96,7 @@ class ApiClient {
   Stream<Object?> watch(
     String path, {
     Duration every = const Duration(seconds: 10),
+    Future<Object?> Function()? load, // default: get(path)
   }) {
     // Bound to the person signed in now; another account gets its own.
     final String? who = uid;
@@ -104,7 +106,7 @@ class ApiClient {
     out = StreamController<Object?>(
       onListen: () {
         poller = _pollers[key] ??= _Poller(
-          load: () => get(path),
+          load: load ?? () => get(path),
           active: () => uid == who,
           every: every,
         );

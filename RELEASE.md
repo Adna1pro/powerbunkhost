@@ -80,7 +80,7 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    the test number and its code (section 1c, step 2).
 
 > **MySQL instead of Firestore:** see `server/README.md`. Builds without
-> `API_BASE_URL` keep using Firebase, so don't set it for a store release
+> `API_BASE_URL` or `POWERBUNK_API_BASE` keep using Firebase, so don't set it for a store release
 > until the server is live on https.
 
 ## 1c. Before the first Play Store release
@@ -194,7 +194,7 @@ Hosting needs the team's approval, done in the Firebase console:
   REAL_OTP (section 1, step 7).
 - Requests reach the host only while the host's app is open (push needs
   Cloud Functions, i.e. the Blaze plan).
-- Charger photos are not uploaded yet (Storage also needs Blaze).
+- Charger photos are uploaded only in builds with POWERBUNK_API_BASE.
 - Payments are off: drivers pay hosts at the charger.
 - Filters: "Located at" (mall, hotel…) is read from names and addresses;
   ratings and "open now" come from Google, live "free now" only where
