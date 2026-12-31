@@ -4,6 +4,8 @@ import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
+import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/services/login_store.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
@@ -11,10 +13,13 @@ import 'package:provider/provider.dart';
 
 /// Sits above the whole app. Nobody has to log in to use the map, search,
 /// filters or routes (product vision 2.1):
-///   nobody logged in -> a silent guest (anonymous) login, then the map
+///   nobody logged in -> a silent guest (anonymous) login
+///   a guest          -> when the app starts, the login page (phone number and
+///                       code) with "Skip for now", then the map
 ///   any account      -> the map (or Host, if chosen in Profile)
-/// The phone number is asked only when needed: hosting, charging requests
-/// and vehicles call requirePhone() (screens/phone_login_page.dart).
+/// Logging out or deleting the account lands on the map, not on the login
+/// page. After a skip, hosting, charging requests and vehicles ask for the
+/// number with requirePhone() (screens/phone_login_page.dart).
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child});
 
@@ -30,6 +35,10 @@ class _AuthGateState extends State<AuthGate> {
   String? _error;
   String _syncKey = '';
   bool _guestStarting = false;
+
+  final LoginStore _login = const LoginStore();
+  bool _started = false; // the app's start is over: don't ask any more
+  bool _askLogin = false; // the login page is showing
 
   /// Linking Google to a guest keeps the uid, so the app stays where it is.
   /// Signing in to a different, existing account changes the uid: route again.
@@ -64,9 +73,12 @@ class _AuthGateState extends State<AuthGate> {
     Navigator.of(context).popUntil((r) => r.isFirst);
     try {
       if (!user.isAnonymous) await users.syncFromAuth(user);
+      final bool ask = !_started && await _login.shouldAsk(user);
       nav.goTo(OnboardingStep.dashboard, forward: true);
       if (!mounted) return;
       setState(() {
+        _started = true;
+        _askLogin = ask;
         _routedKey = _routeKeyOf(user);
         _syncKey = _keyOf(user);
         _error = null;
@@ -100,6 +112,11 @@ class _AuthGateState extends State<AuthGate> {
     } catch (e) {
       debugPrint('Profile sync failed: $e');
     }
+  }
+
+  void _loginDone({required bool skipped}) {
+    if (skipped) _login.skipped();
+    setState(() => _askLogin = false);
   }
 
   void _retry() => setState(() {
@@ -143,6 +160,13 @@ class _AuthGateState extends State<AuthGate> {
           body = _error == null
               ? const PbLoadingScreen()
               : _RouteError(message: _error!, onRetry: _retry);
+        } else if (_askLogin) {
+          _resync(user);
+          kind = 'login';
+          body = PhoneLoginPage(
+            reason: 'Save your vehicles, request a charger or share yours.',
+            onDone: _loginDone,
+          );
         } else {
           _resync(user);
           kind = 'app';

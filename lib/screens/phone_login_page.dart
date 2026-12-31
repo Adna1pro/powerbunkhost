@@ -6,10 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/services/login_store.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/widgets/otp_field.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
+import 'package:powerbunkhost/widgets/pb_wordmark.dart';
 import 'package:powerbunkhost/widgets/terms_note.dart';
 import 'package:provider/provider.dart';
 
@@ -25,9 +27,9 @@ Future<bool> requirePhone(
   final UserRepository users = context.read<UserRepository>();
   try {
     final AppUser? u = await users.getUser(fb.uid);
-    // With real SMS only a number Firebase has checked counts; numbers typed
-    // in during testing have to be verified once.
-    final bool verified = !kRealOtp || (fb.phoneNumber ?? '').isNotEmpty;
+    // Unless this is the demo, only a number on the login counts; numbers
+    // typed in during testing have to be verified once.
+    final bool verified = !kPhoneOnLogin || (fb.phoneNumber ?? '').isNotEmpty;
     if (verified && (u?.phone ?? '').trim().isNotEmpty) return true;
   } catch (e) {
     debugPrint('Phone check failed: $e');
@@ -43,10 +45,14 @@ Future<bool> requirePhone(
 }
 
 /// Phone number, then a 6-digit code. Pops true once verified and saved.
+///
+/// With [onDone] it is the login page after the splash instead: it has the
+/// logo and "Skip for now", and calls [onDone] rather than closing itself.
 class PhoneLoginPage extends StatefulWidget {
-  const PhoneLoginPage({super.key, required this.reason});
+  const PhoneLoginPage({super.key, required this.reason, this.onDone});
 
   final String reason;
+  final void Function({required bool skipped})? onDone;
 
   @override
   State<PhoneLoginPage> createState() => _PhoneLoginPageState();
@@ -62,6 +68,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   bool _busy = false;
   bool _badCode = false;
   String? _error;
+  String? _sentTo; // the number the last code went to
+  String? _checked; // this number's code was right, only saving is left
   int _resendIn = 0;
   Timer? _timer;
 
@@ -93,23 +101,29 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   Future<void> _send() async {
     if (_busy || !_valid.hasMatch(_number.text)) return;
     final OtpService otp = context.read<OtpService>();
+    final String phone = _e164;
     FocusScope.of(context).unfocus();
+    // Went back and changed nothing: the code from a moment ago still counts.
+    if (_sentTo == phone && _resendIn > 0 && otp.debugAutofillCode == null) {
+      setState(() => _codeStep = true);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await otp.sendOtp(_e164);
+      await otp.sendOtp(phone);
       if (!mounted) return;
       // Android can confirm the number without a code: no SMS arrives then.
-      if (kRealOtp &&
-          FirebaseAuth.instance.currentUser?.phoneNumber == _e164) {
-        await _finish(context.read<UserRepository>());
+      if (kRealOtp && FirebaseAuth.instance.currentUser?.phoneNumber == phone) {
+        await _finish(context.read<UserRepository>(), phone);
         return;
       }
       setState(() {
         _busy = false;
         _codeStep = true;
+        _sentTo = phone;
         _badCode = false;
       });
       _countdown();
@@ -122,19 +136,24 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         _verify(demo);
       }
     } on OtpException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      _failed(e.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = "Couldn't send the code. Please try again.");
-      }
-    } finally {
-      if (mounted && !_codeStep) setState(() => _busy = false);
+      _failed("Couldn't send the code. Please try again.");
     }
+  }
+
+  void _failed(String message) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = message;
+    });
   }
 
   Future<void> _verify(String code) async {
     if (_busy && _codeStep) return;
     final OtpService otp = context.read<OtpService>();
+    final String phone = _e164; // the field can change while we wait
     final UserRepository users = context.read<UserRepository>();
     if (FirebaseAuth.instance.currentUser == null || code.length != 6) return;
     setState(() {
@@ -143,12 +162,14 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       _error = null;
     });
     try {
-      final bool ok = await otp.verifyOtp(_e164, code);
-      if (!ok) {
-        if (mounted) setState(() => _badCode = true);
-        return;
+      if (_checked != phone) {
+        if (!await otp.verifyOtp(phone, code)) {
+          if (mounted) setState(() => _badCode = true);
+          return;
+        }
+        _checked = phone;
       }
-      await _finish(users);
+      await _finish(users, phone);
     } on OtpException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -164,15 +185,20 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   /// Saves the number and closes the page. The account is read here, not
   /// before the code check: a number that already has an account signs in to
   /// it, and that changes the uid.
-  Future<void> _finish(UserRepository users) async {
+  Future<void> _finish(UserRepository users, String phone) async {
     final User fb = FirebaseAuth.instance.currentUser!;
-    await users.ensureUser(fb, phone: _e164);
+    await users.ensureUser(fb, phone: phone);
     await users.setPhone(
       fb.uid,
-      _e164,
-      verified: kRealOtp,
+      phone,
+      verified: kPhoneOnLogin,
       acceptedTerms: true,
     );
+    await const LoginStore().signedIn(fb.uid);
+    if (widget.onDone != null) {
+      if (mounted) widget.onDone!(skipped: false);
+      return;
+    }
     // After an account switch AuthGate has already closed this page; a pop
     // would then close the page below it.
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
@@ -182,34 +208,70 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PbColors.sheet,
-      appBar: AppBar(
+    final bool first = widget.onDone != null;
+    final bool logo = first && !_codeStep;
+    return PopScope(
+      canPop: !_codeStep,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _changeNumber();
+      },
+      child: Scaffold(
         backgroundColor: PbColors.sheet,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: _codeStep ? 'Change number' : 'Close',
-          icon: Icon(
-            _codeStep ? LucideIcons.chevronLeft300 : LucideIcons.x300,
-            color: PbColors.ink,
-          ),
-          onPressed: _codeStep
-              ? () => setState(() {
-                  _codeStep = false;
-                  _error = null;
-                })
-              : () => Navigator.of(context).pop(false),
+        appBar: AppBar(
+          backgroundColor: PbColors.sheet,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          automaticallyImplyLeading: false,
+          titleSpacing: logo ? PbSpace.screenH : null,
+          title: logo
+              ? PbWordmark(height: PbWordmark.barHeight, color: PbColors.ink)
+              : null,
+          leading: logo
+              ? null
+              : IconButton(
+                  tooltip: _codeStep ? 'Change number' : 'Close',
+                  icon: Icon(
+                    _codeStep ? LucideIcons.chevronLeft300 : LucideIcons.x300,
+                    color: PbColors.ink,
+                  ),
+                  onPressed: _codeStep
+                      ? _changeNumber
+                      : () => Navigator.of(context).pop(false),
+                ),
+          actions: [
+            if (logo && kCanSkipLogin)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: TextButton(
+                  onPressed: _busy ? null : () => widget.onDone!(skipped: true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: PbColors.ink,
+                    minimumSize: const Size(48, 48),
+                    textStyle: PbText.link.copyWith(
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  child: const Text('Skip for now'),
+                ),
+              ),
+          ],
         ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          children: _codeStep ? _codeView() : _numberView(),
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(24, first ? 32 : 8, 24, 24),
+            children: _codeStep ? _codeView() : _numberView(),
+          ),
         ),
       ),
     );
   }
+
+  void _changeNumber() => setState(() {
+    _codeStep = false;
+    _busy = false;
+    _error = null;
+  });
 
   List<Widget> _numberView() => [
     Text('Sign in with your phone', style: PbText.h1),
@@ -233,7 +295,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         Expanded(
           child: TextField(
             controller: _number,
-            autofocus: true,
+            autofocus: widget.onDone == null, // the logo first, no keyboard
             keyboardType: TextInputType.phone,
             autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [
@@ -245,11 +307,15 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
             onSubmitted: (_) => _send(),
             decoration: InputDecoration(
               hintText: 'Mobile number',
+              hintStyle: PbText.input.copyWith(
+                color: PbColors.muted,
+                fontWeight: FontWeight.w400,
+              ),
               filled: true,
               fillColor: PbColors.white,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 18,
-                vertical: 20,
+                vertical: 17, // as tall as the +91 box
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(PbRadii.field),
@@ -302,6 +368,10 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       onCompleted: _verify,
     ),
     const SizedBox(height: 14),
+    if (context.read<OtpService>().testNote case final String note) ...[
+      Text(note, style: PbText.bodySmall),
+      const SizedBox(height: 8),
+    ],
     if (_badCode)
       Text(
         "That code didn't match. Try again.",
