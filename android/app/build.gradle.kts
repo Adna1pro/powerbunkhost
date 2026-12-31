@@ -114,7 +114,8 @@ gradle.taskGraph.whenReady {
         )
     }
     // The bundle is what goes to Google Play. Without real SMS codes anyone
-    // could sign in with any number and the code 123456.
+    // could sign in with any number and the code 123456. REAL_OTP also makes
+    // the app refuse a server that still uses its test code.
     val realOtp = (findProperty("dart-defines") as String? ?: "")
         .split(",")
         .any { String(Base64.getDecoder().decode(it)) == "REAL_OTP=true" }

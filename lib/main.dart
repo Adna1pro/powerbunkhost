@@ -20,6 +20,7 @@ import 'package:powerbunkhost/services/ev_catalog_sync.dart';
 import 'package:powerbunkhost/services/host_registration_service.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/station_repository.dart';
+import 'package:powerbunkhost/services/team_otp_service.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/services/ocm_service.dart';
@@ -72,12 +73,12 @@ class PowerbunkHostApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<ThemeController>.value(value: theme),
-        // Not used for login any more (the OTP screen is skipped); the
-        // onboarding state still expects an OtpService until real SMS exists.
-        // Real SMS once Firebase phone sign-in is set up:
-        // flutter run --dart-define=REAL_OTP=true …
+        // Who sends and checks the phone code: the team's server when the
+        // build has one, otherwise Firebase SMS (REAL_OTP) or the demo code.
         Provider<OtpService>(
-          create: (_) => kRealOtp
+          create: (_) => kOtpApiBase != ''
+              ? TeamOtpService()
+              : kRealOtp
               ? FirebaseOtpService()
               : DemoOtpService(),
         ),

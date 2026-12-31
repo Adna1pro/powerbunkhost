@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
 
 /// Real phone login using Firebase Authentication.
-/// Plugs in where MockOtpService was; no screen needs to change.
+/// Only for a Play Store build without the team's server.
 class FirebaseOtpService implements OtpService {
   FirebaseOtpService({FirebaseAuth? auth})
     : _auth = auth ?? FirebaseAuth.instance;
@@ -127,6 +127,8 @@ class FirebaseOtpService implements OtpService {
   /// Real SMS: no auto-fill simulation, no yellow demo hint.
   @override
   String? get debugAutofillCode => null;
+  @override
+  String? get testNote => null;
 
   OtpException _sendError(FirebaseAuthException e) {
     switch (e.code) {

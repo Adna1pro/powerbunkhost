@@ -62,9 +62,22 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    - Geocoding: long-press on the map drops a pin with its address, and
      backs up Text Search.
    Set a budget alert in Google Cloud → Billing.
-7. **Real SMS codes** (when ready): Firebase console → Authentication →
-   Phone ON; add the SHA-256 fingerprints next to the SHA-1s; then build with
-   `--dart-define=REAL_OTP=true`. Without the flag the demo code 123456 works.
+7. **Phone codes**: who sends and checks them depends on the build.
+
+   | Build | Code |
+   |---|---|
+   | nothing set | demo: no SMS, always 123456, fills in by itself |
+   | `POWERBUNK_API_BASE=https://host/api/v1` | the team's server (`/auth/phone/start` and `/verify`) |
+   | `REAL_OTP=true` only | Firebase SMS (needs Phone ON in Firebase, Blaze and the SHA-256 fingerprints) |
+
+   The team's server uses a fixed test code until the SMS service is added
+   there; the app needs no change for that. `REAL_OTP=true` together with the
+   server means "real codes only": the app then refuses a server that still
+   uses its test code. Every Play Store or App Store build must have it. The
+   Android bundle build checks this by itself, the iOS build does not.
+8. **Login page after the splash**: `kCanSkipLogin` in
+   `lib/services/login_store.dart`. `true` shows "Skip for now", `false` makes
+   signing in compulsory.
 
 > **MySQL instead of Firestore:** see `server/README.md`. Builds without
 > `API_BASE_URL` keep using Firebase, so don't set it for a store release
@@ -77,7 +90,7 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    database is Firestore Enterprise edition, where queries run without
    indexes. Until the rules are live,
    Delete account and Block fail with an error, and so does the last step of
-   phone sign-in in a `REAL_OTP` build.
+   phone sign-in in a `REAL_OTP` or `POWERBUNK_API_BASE` build.
 2. For Google's reviewers: Firebase console → Authentication → Sign-in method
    → Phone → Phone numbers for testing. Add a number with a fixed code and
    give both in Play Console → App content → App access.
@@ -172,7 +185,8 @@ Hosting needs the team's approval, done in the Firebase console:
 
 ## Known limits (v1)
 
-- OTP is a demo (code 123456) unless built with REAL_OTP=true.
+- OTP is a demo (code 123456) in builds without POWERBUNK_API_BASE and
+  REAL_OTP (section 1, step 7).
 - Requests reach the host only while the host's app is open (push needs
   Cloud Functions, i.e. the Blaze plan).
 - Charger photos are not uploaded yet (Storage also needs Blaze).
