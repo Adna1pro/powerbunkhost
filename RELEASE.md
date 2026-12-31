@@ -91,11 +91,14 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    indexes. Until the rules are live,
    Delete account and Block fail with an error, and so does the last step of
    phone sign-in in a `REAL_OTP` or `POWERBUNK_API_BASE` build.
-2. For Google's reviewers: Firebase console → Authentication → Sign-in method
-   → Phone → Phone numbers for testing. Add a number with a fixed code and
-   give both in Play Console → App content → App access. Signing in is
-   compulsory, so without it the review fails. With `POWERBUNK_API_BASE` this
-   Firebase list isn't used: the team's server has to accept the number.
+2. For Google's reviewers: signing in is compulsory, so they need a number
+   and a fixed code. Give both in Play Console → App content → App access,
+   and never put them in this repo.
+   - With `POWERBUNK_API_BASE`: set `OTP_REVIEW_PHONE` and `OTP_REVIEW_CODE`
+     on the team's server. They work in production too; an easy code such as
+     123456 stops the server from starting.
+   - With Firebase SMS: Firebase console → Authentication → Sign-in method →
+     Phone → Phone numbers for testing.
 3. To make old versions update: Firestore → `app_config/app_version` →
    `minBuildAndroid` (number) = the lowest build number that may still run
    (the number after `+` in pubspec.yaml). No document = all may run. Raise it
