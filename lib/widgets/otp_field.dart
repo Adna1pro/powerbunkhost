@@ -214,7 +214,11 @@ class OtpFieldState extends State<OtpField>
           children: List.generate(widget.length, (i) {
             return Expanded(
               child: Padding(
-                padding: EdgeInsets.only(left: i == 0 ? 0 : 9),
+                // Gaps of 9, shared out so every box is equally wide.
+                padding: EdgeInsets.only(
+                  left: 9 * i / widget.length,
+                  right: 9 * (widget.length - 1 - i) / widget.length,
+                ),
                 child: _box(i),
               ),
             );
