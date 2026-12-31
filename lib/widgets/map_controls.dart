@@ -147,13 +147,17 @@ Future<void> showMapLayersSheet(
                           color: on ? PbColors.blue : PbColors.indigo),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontFamily: PbText.family,
-                        fontSize: 13,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                        color: on ? PbColors.blue : PbColors.indigo,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: PbText.family,
+                          fontSize: 13,
+                          fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                          color: on ? PbColors.blue : PbColors.indigo,
+                        ),
                       ),
                     ),
                   ],

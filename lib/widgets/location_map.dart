@@ -275,7 +275,8 @@ class _LocationMapState extends State<LocationMap> {
 }
 
 /// The classic map pin: a black teardrop with a white centre dot (44 x 54).
-/// Fixed colours, so it reads the same on the map in both themes.
+/// Fixed colours with a white ring, like the charger pins, so it also reads
+/// on the dark map.
 class _PinPainter extends CustomPainter {
   const _PinPainter();
 
@@ -288,6 +289,14 @@ class _PinPainter extends CustomPainter {
           radius: const Radius.circular(19), clockwise: true)
       ..cubicTo(41, 34, 22, 52, 22, 52)
       ..close();
+    canvas.drawPath(
+      p,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round,
+    );
     canvas.drawPath(p, Paint()..color = PbColors.pin);
     canvas.drawCircle(
         const Offset(22, 20), 6, Paint()..color = Colors.white);

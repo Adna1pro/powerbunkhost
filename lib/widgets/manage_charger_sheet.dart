@@ -98,6 +98,22 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _savePrice() => _run(() async {
+    final int price = _price!;
+    await widget.repo.setPrice(widget.uid, widget.charger.id, price);
+    _savedPrice = price;
+  });
+
+  /// A new price is saved on the way out. When that fails the sheet stays
+  /// open and says so.
+  Future<void> _done() async {
+    if (_price != null && _price != _savedPrice) {
+      await _savePrice();
+      if (_error != null) return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   Widget _switch(bool value, ValueChanged<bool>? onChanged) => Switch(
     value: value,
     onChanged: onChanged,
@@ -264,13 +280,7 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
                           const Spacer(),
                           if (price != _savedPrice)
                             TextButton(
-                              onPressed: canEdit
-                                  ? () => _run(() async {
-                                await widget.repo.setPrice(widget.uid,
-                                    widget.charger.id, price);
-                                _savedPrice = price;
-                              })
-                                  : null,
+                              onPressed: canEdit ? _savePrice : null,
                               child: Text('Save price',
                                   style: PbText.link),
                             ),
@@ -296,7 +306,9 @@ class _ManageChargerSheetState extends State<ManageChargerSheet> {
               ),
               const SizedBox(height: 8),
               PbButton(
-                  label: 'Done', onPressed: () => Navigator.of(context).pop()),
+                  label: 'Done',
+                  loading: _busy && _price != _savedPrice,
+                  onPressed: _done),
             ],
           ),
         ),

@@ -50,8 +50,6 @@ class HostRequestTile extends StatelessWidget {
                   style: PbText.input.copyWith(fontSize: 16),
                 ),
               ),
-              const SizedBox(width: 8),
-              ChargeLiveBadge(text: r.etaLabel, free: true),
               if (r.driverUid.isNotEmpty)
                 PopupMenuButton<HostAnswer>(
                   tooltip: 'Report or block',
@@ -78,7 +76,9 @@ class HostRequestTile extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 3),
+          // Under the name, so a long name has the whole line.
+          ChargeLiveBadge(text: r.etaLabel, free: true),
+          const SizedBox(height: 4),
           Text(
             [r.chargerName, if (r.vehicle.isNotEmpty) r.vehicle].join(' · '),
             maxLines: 2,

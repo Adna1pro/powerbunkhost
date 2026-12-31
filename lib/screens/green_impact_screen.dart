@@ -22,8 +22,6 @@ Color get kLeafGreen =>
 
 /// The same green on the black savings panel.
 const Color _panelGreen = Color(0xFF5CCB85);
-final Color _greenTint = PbColors.greenTint;
-final Color _greenSoft = PbColors.greenLine;
 
 /// "₹1,23,456" (Indian grouping, no paise).
 String inr(double v) {
@@ -687,7 +685,9 @@ class _StatsGrid extends StatelessWidget {
     final GreenImpact g = impact;
     return Column(
       children: [
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _Stat(
@@ -709,8 +709,11 @@ class _StatsGrid extends StatelessWidget {
             ),
           ],
         ),
+        ),
         const SizedBox(height: 10),
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _Stat(
@@ -731,6 +734,7 @@ class _StatsGrid extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ],
     );
@@ -1064,6 +1068,7 @@ class _Estimator extends StatelessWidget {
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               for (final double k in _options)
                 PbPressable(

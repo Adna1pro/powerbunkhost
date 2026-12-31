@@ -33,7 +33,7 @@ class SupportTab extends StatelessWidget {
     ('How do I find a charger that fits my car?',
         'Add your car under Profile › My vehicles and pick it from the vehicle chip above the map. The map then shows only chargers with a plug that fits. Use Filters for fast chargers, free-now ports or a network.'),
     ('How do I plan a trip with charging stops?',
-        'Search for a place and tap it, or long-press the map. Open "On the way" to see chargers along the route, add up to 3 as stops, then tap Start to open Google Maps.'),
+        'Search for a place and tap it, or long-press the map. You see the chargers along the route. Add up to 3 as stops, then tap Start to open Google Maps.'),
     ('What is a charging request?',
         'Powerbunk chargers belong to hosts. Tap Request on one to ask the host if you can charge. You see their answer under Profile › Charging requests.'),
     ('How do I pay?',
@@ -41,7 +41,7 @@ class SupportTab extends StatelessWidget {
     ('What does "In review" mean?',
         'Powerbunk checks the details of every new charger. While that happens it shows as In review. Once it is checked, it goes Live and drivers can see it.'),
     ('How do I rename a charger?',
-        'Open the Host tab and tap the charger. Type a new name and it saves by itself. Leave it empty to go back to the automatic name.'),
+        'In Profile, switch to Host and tap the charger. Type a new name and it saves by itself. Leave it empty to go back to the automatic name.'),
     ('How do I change a charger\'s type or location?',
         'Tap the charger, then tap Change next to Charger details. You will go through the same steps as when you added it. If you pick another kind of place or charger, the details start empty. Then we check it again.'),
     ('How do I delete a charger?',
@@ -60,9 +60,9 @@ class SupportTab extends StatelessWidget {
     final StringBuffer b = StringBuffer()
       ..writeln('Hi Powerbunk Support, I need help with: $topic.')
       ..writeln()
-      ..writeln('Host: ${u?.displayName ?? data.firstName}')
+      ..writeln('Name: ${u?.displayName ?? data.firstName}')
       ..writeln('Email: ${u?.email ?? 'not added'}')
-      ..writeln('Host ID: ${uid.isEmpty ? 'n/a' : uid.substring(0, uid.length < 6 ? uid.length : 6)}');
+      ..writeln('User ID: ${uid.isEmpty ? 'n/a' : uid.substring(0, uid.length < 6 ? uid.length : 6)}');
     if (list.isNotEmpty) {
       b.writeln(only != null ? 'Charger:' : 'Chargers (${data.chargers.length}):');
       for (int i = 0; i < list.length; i++) {
@@ -112,7 +112,7 @@ class SupportTab extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Support', style: PbText.h1),
               const SizedBox(height: 6),
-              Text('We are here to help with your chargers.', style: PbText.body),
+              Text('We are here to help, whether you drive or host.', style: PbText.body),
               const SizedBox(height: 20),
               PbButton(
                 label: 'Chat on WhatsApp',
@@ -123,7 +123,7 @@ class SupportTab extends StatelessWidget {
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text('Pick a topic. We add your host details to the message for you.',
+                child: Text('Pick a topic. We add your account details to the message for you.',
                     style: PbText.bodySmall),
               ),
               const SizedBox(height: 16),

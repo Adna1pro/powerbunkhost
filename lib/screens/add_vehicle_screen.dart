@@ -408,7 +408,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
         ),
         if (_brand != _other)
           SizedBox(
-            height: 128,
+            // Grows with the phone's text size.
+            height: 62 + MediaQuery.textScalerOf(context).scale(66),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 24),
