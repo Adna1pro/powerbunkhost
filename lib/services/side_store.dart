@@ -24,6 +24,15 @@ class SideStore {
     }
   }
 
+  /// The account is gone: its choice goes with it.
+  Future<void> clear(String uid) async {
+    try {
+      await (await SharedPreferences.getInstance()).remove(_key(uid));
+    } catch (e) {
+      debugPrint('Clearing the side failed: $e');
+    }
+  }
+
   Future<void> save(String? uid, HomeTab side) async {
     if (uid == null) return;
     try {
