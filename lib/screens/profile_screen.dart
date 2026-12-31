@@ -178,8 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     chargers: context.read<ChargerRepository>(),
   );
 
-  /// Back to the root route; OnboardingState (listening to FirebaseAuth)
-  /// has already moved the app to the phone screen.
+  /// Back to the root route: the map or the Host side.
   void _closeToRoot() {
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
@@ -264,11 +263,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmLabel: 'Log out',
     );
     if (!ok || !mounted) return;
+    final OnboardingState nav = context.read<OnboardingState>();
     setState(() => _accountBusy = true);
     try {
       await _save(); // keep the last edit
       _leaving = true;
       await _account.logOut();
+      nav.setTab(HomeTab.charge); // before this page slides away
       _closeToRoot();
     } catch (e) {
       debugPrint('Log out failed: $e');
@@ -295,6 +296,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmLabel: 'Delete',
     );
     if (!ok || !mounted) return;
+    final OnboardingState nav = context.read<OnboardingState>();
     _debounce?.cancel();
     setState(() {
       _accountBusy = true;
@@ -317,6 +319,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'and tap Delete account once more.',
         );
       }
+      nav.setTab(HomeTab.charge);
+      _closeToRoot();
+    } on DeleteIncomplete {
+      // The chargers may be gone already: an empty Host side helps nobody.
+      nav.switchTo(HomeTab.charge);
+      if (!mounted) return;
+      _toast(
+        "Your account isn't fully deleted yet. Check your connection, then "
+        'tap Delete account in Profile again.',
+      );
       _closeToRoot();
     } catch (e) {
       debugPrint('Deleting the account failed: $e');
