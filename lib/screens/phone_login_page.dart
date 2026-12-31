@@ -15,8 +15,8 @@ import 'package:powerbunkhost/widgets/pb_wordmark.dart';
 import 'package:powerbunkhost/widgets/terms_note.dart';
 import 'package:provider/provider.dart';
 
-/// Browsing needs no account. Hosting, charging requests and vehicles do:
-/// call this first. Returns true when the user has a verified number
+/// Everybody signs in with a number when the app starts. Hosting, charging
+/// requests and vehicles still make sure of it: call this first. Returns true when the user has a verified number
 /// (already, or just now). [reason] says why we ask, in one short line.
 Future<bool> requirePhone(
   BuildContext context, {
@@ -47,12 +47,19 @@ Future<bool> requirePhone(
 /// Phone number, then a 6-digit code. Pops true once verified and saved.
 ///
 /// With [onDone] it is the login page after the splash instead: it has the
-/// logo and "Skip for now", and calls [onDone] rather than closing itself.
+/// logo, can't be closed, and calls [onDone] once signed in. [onUseAnother]
+/// is for somebody with an older login that has no number yet.
 class PhoneLoginPage extends StatefulWidget {
-  const PhoneLoginPage({super.key, required this.reason, this.onDone});
+  const PhoneLoginPage({
+    super.key,
+    required this.reason,
+    this.onDone,
+    this.onUseAnother,
+  });
 
   final String reason;
-  final void Function({required bool skipped})? onDone;
+  final VoidCallback? onDone;
+  final VoidCallback? onUseAnother;
 
   @override
   State<PhoneLoginPage> createState() => _PhoneLoginPageState();
@@ -196,7 +203,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     );
     await const LoginStore().signedIn(fb.uid);
     if (widget.onDone != null) {
-      if (mounted) widget.onDone!(skipped: false);
+      if (mounted) widget.onDone!();
       return;
     }
     // After an account switch AuthGate has already closed this page; a pop
@@ -240,11 +247,11 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                       : () => Navigator.of(context).pop(false),
                 ),
           actions: [
-            if (logo && kCanSkipLogin)
+            if (logo && widget.onUseAnother != null)
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: TextButton(
-                  onPressed: _busy ? null : () => widget.onDone!(skipped: true),
+                  onPressed: _busy ? null : widget.onUseAnother,
                   style: TextButton.styleFrom(
                     foregroundColor: PbColors.ink,
                     minimumSize: const Size(48, 48),
@@ -252,7 +259,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                       decoration: TextDecoration.none,
                     ),
                   ),
-                  child: const Text('Skip for now'),
+                  child: const Text('Use another account'),
                 ),
               ),
           ],

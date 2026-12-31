@@ -18,6 +18,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/demo_otp_service.dart';
 import 'package:powerbunkhost/services/login_store.dart';
 import 'package:powerbunkhost/services/otp_service.dart';
@@ -34,13 +35,14 @@ import 'support/fake_services.dart';
 class _User extends Fake
     with MockPlatformInterfaceMixin
     implements UserPlatform {
-  _User(this.uid, {this.phoneNumber});
+  _User(this.uid, {this.phoneNumber, this.google = false});
+  final bool google;
   @override
   final String uid;
   @override
   final String? phoneNumber;
   @override
-  bool get isAnonymous => phoneNumber == null;
+  bool get isAnonymous => phoneNumber == null && !google;
   @override
   String? get email => null;
   @override
@@ -103,11 +105,17 @@ class _Auth extends Fake
   Future<void> signOut() async => say(null);
 }
 
+class _AuthService extends FakeNothing implements AuthService {
+  @override
+  Future<void> signOut() => _auth.signOut();
+}
+
 class _Users extends FakeNothing implements UserRepository {
   final Map<String, String> phones = {};
   int fails = 0;
   @override
-  Future<AppUser?> getUser(String uid) async => null;
+  Future<AppUser?> getUser(String uid) async =>
+      AppUser(uid: uid, phone: phones[uid] ?? '');
   @override
   Future<AppUser> syncFromAuth(User u) async => AppUser(uid: u.uid, phone: '');
   @override
@@ -207,6 +215,7 @@ void main() {
           ChangeNotifierProvider<OnboardingState>.value(value: nav),
           Provider<UserRepository>.value(value: users),
           Provider<OtpService>.value(value: otp),
+          Provider<AuthService>.value(value: _AuthService()),
         ],
         child: RepaintBoundary(
           key: _screen,
@@ -270,26 +279,66 @@ void main() {
     expect(map, findsOneWidget);
   });
 
-  testWidgets('skip: the map, now and on the next start', (t) async {
+  testWidgets('there is no way around it', (t) async {
     await start(t, DemoOtpService());
-    await t.tap(find.text('Skip for now'));
-    await settle(t);
+    expect(find.textContaining('Skip'), findsNothing);
+    expect(find.byTooltip('Close'), findsNothing);
+    expect(find.text('Use another account'), findsNothing);
+    await start(t, DemoOtpService());
+    expect(loginPage, findsOneWidget);
+    expect(map, findsNothing);
+  });
+
+  testWidgets('host logs out: login page, then the map, not Host', (t) async {
+    SharedPreferences.setMockInitialValues({'home_side_asha': 'host'});
+    _auth.user = _User('asha', phoneNumber: _phone);
+    final _Server server = _Server()..account = 'asha';
+    await start(t, server.service());
     expect(map, findsOneWidget);
-    expect(loginPage, findsNothing);
+    expect(nav.tab, HomeTab.host);
+    await _auth.signOut();
+    await settle(t);
+    expect(loginPage, findsOneWidget);
+    expect(map, findsNothing);
+    await send(t);
+    await type(t, '246810'); // the same account again
+    expect(_auth.user?.uid, 'asha');
+    expect(map, findsOneWidget);
+    expect(nav.tab, HomeTab.charge);
+  });
+
+  testWidgets('a guest from before keeps the same login', (t) async {
+    _auth.user = _User('old-guest');
+    final _Server server = _Server()..account = 'old-guest';
+    await start(t, server.service());
+    expect(loginPage, findsOneWidget);
+    await send(t);
+    await type(t, '246810');
+    expect(
+      server.calls.last.headers['authorization'],
+      'Bearer login-of-old-guest',
+    );
+    expect(_auth.user?.uid, 'old-guest');
+    expect(users.phones, {'old-guest': _phone});
+    expect(map, findsOneWidget);
+  });
+
+  testWidgets('demo: a number saved before counts', (t) async {
+    _auth.user = _User('old-guest');
+    users.phones['old-guest'] = _phone;
     await start(t, DemoOtpService());
     expect(map, findsOneWidget);
   });
 
-  testWidgets('log out: the map, and the next start asks again', (t) async {
-    await start(t, DemoOtpService());
-    await send(t);
-    await _auth.signOut();
-    await settle(t);
-    expect(_auth.user?.uid, 'guest2');
-    expect(map, findsOneWidget);
-    expect(loginPage, findsNothing);
+  testWidgets('Google without a number: asked, or another account', (t) async {
+    _auth.user = _User('g', google: true);
     await start(t, DemoOtpService());
     expect(loginPage, findsOneWidget);
+    await t.tap(find.text('Use another account'));
+    await settle(t);
+    expect(_auth.user?.uid, 'guest1');
+    expect(loginPage, findsOneWidget);
+    expect(find.text('Use another account'), findsNothing);
   });
 
   testWidgets('a real login never sees the page', (t) async {
@@ -397,11 +446,18 @@ void main() {
     expect(await said(), contains('Too many'));
   });
 
-  test('a login page answer that was not saved asks again', () async {
+  test('with a server only a number on the login counts', () async {
+    users.phones['g'] = _phone; // typed in during testing
+    const LoginStore store = LoginStore(phoneOnLogin: true);
     _auth.user = _User('g');
     expect(
-      await const LoginStore().shouldAsk(FirebaseAuth.instance.currentUser!),
+      await store.needsNumber(FirebaseAuth.instance.currentUser!, users),
       isTrue,
+    );
+    _auth.user = _User('g', phoneNumber: _phone);
+    expect(
+      await store.needsNumber(FirebaseAuth.instance.currentUser!, users),
+      isFalse,
     );
   });
 
@@ -428,7 +484,6 @@ void main() {
       await t.binding.handlePopRoute();
       await settle(t);
       expect(loginPage, findsOneWidget);
-      expect(find.text('Skip for now').hitTestable(), findsOneWidget);
     });
   }
 }
