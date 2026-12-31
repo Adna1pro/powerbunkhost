@@ -186,6 +186,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Guest = silent anonymous login. Signed in = a verified phone, or Google.
   bool get _anon => FirebaseAuth.instance.currentUser?.isAnonymous ?? true;
+  /// Null = Google isn't linked. Signing in with a number alone leaves it so.
+  String? get _googleEmail {
+    for (final UserInfo p
+        in FirebaseAuth.instance.currentUser?.providerData ?? <UserInfo>[]) {
+      if (p.providerId == GoogleAuthProvider.PROVIDER_ID) return p.email ?? '';
+    }
+    return null;
+  }
+
   bool get _phoneVerified =>
       (FirebaseAuth.instance.currentUser?.phoneNumber ?? '').isNotEmpty;
   bool get _signedIn => _phone.trim().isNotEmpty || !_anon;
@@ -258,8 +267,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       title: 'Log out?',
       message:
-          'You can log back in on any phone with the same number, '
-          'Google account or email. Your chargers stay saved.',
+          kPhoneOnLogin
+          ? 'You can log back in on any phone with the same number. '
+                'Your chargers stay saved.'
+          : 'Test version: to come back, enter a number and then link the '
+                'same Google account in Profile. Your chargers stay saved.',
       confirmLabel: 'Log out',
     );
     if (!ok || !mounted) return;
@@ -539,7 +551,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Widget> _accountView() {
     final String email = _savedEmail.isNotEmpty
         ? _savedEmail
-        : (FirebaseAuth.instance.currentUser?.email ?? '');
+        : (FirebaseAuth.instance.currentUser?.email ?? _googleEmail ?? '');
     return [
       Center(
         child: ListenableBuilder(
@@ -558,7 +570,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               text: _phoneShown,
               // A number checked by SMS is the login, so it can't be typed
               // over. One typed in during testing can still be verified.
-              onEdit: !kRealOtp
+              onEdit: !kPhoneOnLogin
                   ? _editPhone
                   : _phoneVerified
                   ? null
@@ -577,7 +589,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: _decoration('Your full name'),
       ),
       const SizedBox(height: 20),
-      if (_anon) ...[
+      if (_anon || (email.isEmpty && _googleEmail == null)) ...[
         const _Label('Google account'),
         _ActionButton(
           label: 'Link Google account',
@@ -864,7 +876,15 @@ class _ActionButton extends StatelessWidget {
                     children: [
                       Icon(icon, size: 19, color: c),
                       const SizedBox(width: 10),
-                      Text(label, style: PbText.button.copyWith(color: c)),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: PbText.button.copyWith(color: c),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
           ),

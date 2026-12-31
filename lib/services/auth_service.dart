@@ -136,13 +136,20 @@ class AuthService {
 
   Future<void> _signInOrLink(AuthCredential cred) async {
     final User? cur = _auth.currentUser;
-    if (cur != null && cur.isAnonymous) {
+    if (cur != null) {
       try {
         await cur.linkWithCredential(cred);
         return;
       } on FirebaseAuthException catch (e) {
         if (e.code == 'credential-already-in-use' ||
             e.code == 'email-already-in-use') {
+          // Signed in with a number: stay in that account.
+          if (!cur.isAnonymous) {
+            throw const AuthException(
+              'This Google account belongs to another Powerbunk account. '
+              'Please choose a different one.',
+            );
+          }
           // That account already exists: log in to it.
           await _auth.signInWithCredential(e.credential ?? cred);
           return;

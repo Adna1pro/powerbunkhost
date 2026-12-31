@@ -5,21 +5,20 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:powerbunkhost/widgets/pb_wordmark.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
+import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/services/login_store.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:provider/provider.dart';
 
-/// Sits above the whole app. Nobody has to log in to use the map, search,
-/// filters or routes (product vision 2.1):
-///   nobody logged in -> a silent guest (anonymous) login
-///   a guest          -> when the app starts, the login page (phone number and
-///                       code) with "Skip for now", then the map
-///   any account      -> the map (or Host, if chosen in Profile)
-/// Logging out or deleting the account lands on the map, not on the login
-/// page. After a skip, hosting, charging requests and vehicles ask for the
-/// number with requirePhone() (screens/phone_login_page.dart).
+/// Sits above the whole app. Signing in with a phone number is compulsory:
+///   nobody logged in   -> a silent guest (anonymous) login, so the number is
+///                         added to it and nothing a guest saved is lost
+///   no number yet      -> the login page (phone number and code)
+///   a number           -> the map (or Host, if chosen in Profile)
+/// Logging out or deleting the account leads to the login page, and from
+/// there to the map, never to the Host side.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child});
 
@@ -37,7 +36,7 @@ class _AuthGateState extends State<AuthGate> {
   bool _guestStarting = false;
 
   final LoginStore _login = const LoginStore();
-  bool _started = false; // the app's start is over: don't ask any more
+  bool _started = false; // somebody was let in or asked before
   bool _askLogin = false; // the login page is showing
 
   /// Linking Google to a guest keeps the uid, so the app stays where it is.
@@ -73,7 +72,9 @@ class _AuthGateState extends State<AuthGate> {
     Navigator.of(context).popUntil((r) => r.isFirst);
     try {
       if (!user.isAnonymous) await users.syncFromAuth(user);
-      final bool ask = !_started && await _login.shouldAsk(user);
+      final bool ask = await _login.needsNumber(user, users);
+      // Somebody else than at the app's start: on the map, not on Host.
+      if (_started) nav.setTab(HomeTab.charge);
       nav.goTo(OnboardingStep.dashboard, forward: true);
       if (!mounted) return;
       setState(() {
@@ -114,9 +115,13 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
-  void _loginDone({required bool skipped}) {
-    if (skipped) _login.skipped();
-    setState(() => _askLogin = false);
+  /// For a login without a number whose number is on another account.
+  Future<void> _useAnother() async {
+    try {
+      await context.read<AuthService>().signOut();
+    } catch (e) {
+      debugPrint('Sign-out failed: $e');
+    }
   }
 
   void _retry() => setState(() {
@@ -165,7 +170,8 @@ class _AuthGateState extends State<AuthGate> {
           kind = 'login';
           body = PhoneLoginPage(
             reason: 'Save your vehicles, request a charger or share yours.',
-            onDone: _loginDone,
+            onDone: () => setState(() => _askLogin = false),
+            onUseAnother: user.isAnonymous ? null : _useAnother,
           );
         } else {
           _resync(user);

@@ -75,9 +75,9 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    server means "real codes only": the app then refuses a server that still
    uses its test code. Every Play Store or App Store build must have it. The
    Android bundle build checks this by itself, the iOS build does not.
-8. **Login page after the splash**: `kCanSkipLogin` in
-   `lib/services/login_store.dart`. `true` shows "Skip for now", `false` makes
-   signing in compulsory.
+8. **Signing in is compulsory**: the login page comes after the splash, and
+   again after logging out or deleting the account. So Google's reviewers need
+   the test number and its code (section 1c, step 2).
 
 > **MySQL instead of Firestore:** see `server/README.md`. Builds without
 > `API_BASE_URL` or `POWERBUNK_API_BASE` keep using Firebase, so don't set it for a store release
@@ -91,9 +91,14 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
    indexes. Until the rules are live,
    Delete account and Block fail with an error, and so does the last step of
    phone sign-in in a `REAL_OTP` or `POWERBUNK_API_BASE` build.
-2. For Google's reviewers: Firebase console → Authentication → Sign-in method
-   → Phone → Phone numbers for testing. Add a number with a fixed code and
-   give both in Play Console → App content → App access.
+2. For Google's reviewers: signing in is compulsory, so they need a number
+   and a fixed code. Give both in Play Console → App content → App access,
+   and never put them in this repo.
+   - With `POWERBUNK_API_BASE`: set `OTP_REVIEW_PHONE` and `OTP_REVIEW_CODE`
+     on the team's server. They work in production too; an easy code such as
+     123456 stops the server from starting.
+   - With Firebase SMS: Firebase console → Authentication → Sign-in method →
+     Phone → Phone numbers for testing.
 3. To make old versions update: Firestore → `app_config/app_version` →
    `minBuildAndroid` (number) = the lowest build number that may still run
    (the number after `+` in pubspec.yaml). No document = all may run. Raise it

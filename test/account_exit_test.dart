@@ -173,6 +173,8 @@ void main() {
 
   testWidgets('log out: the map, before Profile is gone', (t) async {
     await profile(t);
+    // Signed in with a number only: Google can still be added.
+    expect(find.text('Link Google account'), findsOneWidget);
     await confirm(t, 'Log out', 'Log out');
     expect(nav.tab, HomeTab.charge); // Firebase hasn't reported it yet
     await newGuest(t);
