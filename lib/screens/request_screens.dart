@@ -314,14 +314,24 @@ class _ChargerSummary extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Status of one request (live)
 
-class RequestStatusScreen extends StatelessWidget {
+class RequestStatusScreen extends StatefulWidget {
   const RequestStatusScreen({super.key, required this.requestId});
 
   final String requestId;
 
+  @override
+  State<RequestStatusScreen> createState() => _RequestStatusScreenState();
+}
+
+class _RequestStatusScreenState extends State<RequestStatusScreen> {
+  late Stream<ChargeRequest?> _request = _watch();
+
+  Stream<ChargeRequest?> _watch() =>
+      context.read<RequestRepository>().watchOne(widget.requestId);
+
   Future<void> _cancel(BuildContext context) async {
     try {
-      await context.read<RequestRepository>().cancel(requestId);
+      await context.read<RequestRepository>().cancel(widget.requestId);
     } catch (e) {
       debugPrint('[request] cancel failed: $e');
       if (context.mounted) {
@@ -363,7 +373,7 @@ class RequestStatusScreen extends StatelessWidget {
       backgroundColor: PbColors.cream,
       body: SafeArea(
         child: StreamBuilder<ChargeRequest?>(
-          stream: context.read<RequestRepository>().watchOne(requestId),
+          stream: _request,
           builder: (context, snap) {
             final ChargeRequest? r = snap.data;
             return Column(
@@ -376,7 +386,22 @@ class RequestStatusScreen extends StatelessWidget {
                     center: Text('Your request', style: PbText.cardTitle),
                   ),
                 ),
-                if (r == null)
+                if (r == null &&
+                    snap.connectionState != ConnectionState.waiting)
+                  Expanded(
+                    child: snap.hasError
+                        ? _LoadProblem(
+                            text:
+                                "Couldn't load your request. Check your "
+                                'connection.',
+                            onRetry: () =>
+                                setState(() => _request = _watch()),
+                          )
+                        : const _LoadProblem(
+                            text: 'This request is no longer here.',
+                          ),
+                  )
+                else if (r == null)
                   Expanded(
                     child: Center(
                       child: SizedBox(
@@ -603,8 +628,18 @@ class _Steps extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // History (Profile → My charging requests)
 
-class MyRequestsScreen extends StatelessWidget {
+class MyRequestsScreen extends StatefulWidget {
   const MyRequestsScreen({super.key});
+
+  @override
+  State<MyRequestsScreen> createState() => _MyRequestsScreenState();
+}
+
+class _MyRequestsScreenState extends State<MyRequestsScreen> {
+  late Stream<List<ChargeRequest>> _requests = _watch();
+
+  Stream<List<ChargeRequest>> _watch() =>
+      context.read<RequestRepository>().watchMine();
 
   @override
   Widget build(BuildContext context) {
@@ -625,9 +660,17 @@ class MyRequestsScreen extends StatelessWidget {
             ),
             Expanded(
               child: StreamBuilder<List<ChargeRequest>>(
-                stream: context.read<RequestRepository>().watchMine(),
+                stream: _requests,
                 builder: (context, snap) {
                   final List<ChargeRequest> list = snap.data ?? const [];
+                  if (snap.hasError) {
+                    return _LoadProblem(
+                      text:
+                          "Couldn't load your requests. Check your "
+                          'connection.',
+                      onRetry: () => setState(() => _requests = _watch()),
+                    );
+                  }
                   if (!snap.hasData) {
                     return Center(
                       child: SizedBox(
@@ -718,6 +761,33 @@ class MyRequestsScreen extends StatelessWidget {
 
 // ---------------------------------------------------------------------------
 // Small pieces
+
+/// Says that loading failed, with a way out: a spinner would turn forever.
+class _LoadProblem extends StatelessWidget {
+  const _LoadProblem({required this.text, this.onRetry});
+
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text, style: PbText.body),
+        if (onRetry != null) ...[
+          const SizedBox(height: 16),
+          PbButton(
+            label: 'Try again',
+            icon: LucideIcons.refreshCw300,
+            onPressed: onRetry,
+          ),
+        ],
+      ],
+    ),
+  );
+}
 
 class _Heading extends StatelessWidget {
   const _Heading(this.text);
@@ -827,8 +897,7 @@ class _Pill extends StatelessWidget {
         child: AnimatedContainer(
           duration: PbMotion.quick,
           height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
             color: on ? PbColors.brand : PbColors.white,
             borderRadius: BorderRadius.circular(PbRadii.chip),
@@ -837,13 +906,17 @@ class _Pill extends StatelessWidget {
               width: 1.5,
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: PbText.family,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: on ? PbColors.onBrand : PbColors.ink,
+          // As wide as its words, so the choices sit side by side.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: on ? PbColors.onBrand : PbColors.ink,
+              ),
             ),
           ),
         ),

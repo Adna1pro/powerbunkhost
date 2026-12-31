@@ -33,6 +33,7 @@ class HostTab extends StatefulWidget {
     required this.onBell,
     required this.onProfile,
     this.onMap,
+    this.onRetry,
     this.onAnswer,
     this.onAccepting,
     this.active = false,
@@ -50,6 +51,9 @@ class HostTab extends StatefulWidget {
 
   /// Back to the map (there is no bottom bar).
   final VoidCallback? onMap;
+
+  /// Loads the chargers again after they couldn't be loaded.
+  final VoidCallback? onRetry;
 
   final HomeData data;
   final VoidCallback onAdd;
@@ -318,7 +322,13 @@ class _HostTabState extends State<HostTab> {
           Expanded(child: _body()),
           if (!hasChargers)
             PbFooter(
-              child: PbButton(
+              child: data.hasError && widget.onRetry != null
+                  ? PbButton(
+                      label: 'Try again',
+                      icon: LucideIcons.refreshCw300,
+                      onPressed: widget.onRetry,
+                    )
+                  : PbButton(
                 key: _listKey,
                 label: 'List my charging space',
                 icon: LucideIcons.plus300,
@@ -420,7 +430,7 @@ class _HostTabState extends State<HostTab> {
     if (data.hasError) {
       return const _Message(
         title: "Couldn't load your chargers",
-        body: 'Check your connection and reopen the app.',
+        body: 'Check your connection and try again.',
       );
     }
     if (data.isEmpty) {

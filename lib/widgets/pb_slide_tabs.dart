@@ -109,10 +109,9 @@ class PbSlideTabs extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: fg,
                     ),
-                    child: Text(
-                      t.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(t.label, maxLines: 1),
                     ),
                   ),
                 ),

@@ -749,11 +749,18 @@ class _PhoneTile extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              text,
-              style: PbText.input.copyWith(color: PbColors.muted),
+            // A long email shrinks to one line; it is never cut in half.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: PbText.input.copyWith(color: PbColors.muted),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           if (onEdit == null)
             Icon(LucideIcons.lock300, size: 18, color: PbColors.muted)
           else

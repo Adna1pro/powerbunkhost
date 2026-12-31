@@ -78,7 +78,7 @@ class WelcomeCard extends StatelessWidget {
                 _Choice(
                   icon: LucideIcons.mapPin300,
                   title: 'Find a charger',
-                  showDetail: room > 340,
+                  showDetail: room > 460,
                   detail: 'Near you, or on your trip',
                   filled: true,
                   onTap: onFind,
@@ -87,7 +87,7 @@ class WelcomeCard extends StatelessWidget {
                 _Choice(
                   icon: LucideIcons.housePlug300,
                   title: 'Share my charger',
-                  showDetail: room > 340,
+                  showDetail: room > 460,
                   detail: 'List your charger and earn',
                   onTap: onShare,
                 ),

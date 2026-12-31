@@ -14,6 +14,7 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/theme.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_drawer.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
 import 'package:powerbunkhost/features/charge/search_hints.dart';
@@ -315,6 +316,28 @@ void main() {
       expect(drawer(t), lessThan(0.2));
       expect(find.byType(StationCallout).hitTestable(), findsOneWidget);
     }
+
+    testWidgets('picked in the open list: the drawer closes all the way', (
+      t,
+    ) async {
+      await map(t);
+      await t.tap(find.text('See all'));
+      await run(t, 900);
+      await t.tap(find.text('Tata Power 1').first);
+      await run(t, 2500);
+      final DraggableScrollableSheet sheet = t.widget(
+        find.byType(DraggableScrollableSheet),
+      );
+      // Stopping higher shows two half-faded texts on top of each other.
+      expect(sheet.controller!.size, closeTo(sheet.minChildSize, 0.005));
+      expect(
+        sheet.controller!.pixels,
+        closeTo(
+          ChargeDrawer.closedHeight(t.element(find.byType(ChargeDrawer))),
+          2,
+        ),
+      );
+    });
 
     testWidgets('its details wait in the drawer, no photos asked', (t) async {
       final double home = await pick(t);

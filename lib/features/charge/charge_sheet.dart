@@ -561,17 +561,21 @@ class _TripHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                eta.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 20,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.5,
-                  color: detail == null ? PbColors.muted : PbColors.ink,
+              // Shrinks with large text, so AM or PM is never cut off.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  eta.title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: PbText.family,
+                    fontSize: 20,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.5,
+                    color: detail == null ? PbColors.muted : PbColors.ink,
+                  ),
                 ),
               ),
               if (detail != null)
